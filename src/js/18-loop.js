@@ -131,7 +131,7 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   readInput();
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
   $('touch').classList.toggle('dlg', S.mode === 'dialog');   // the box is at the bottom: keep the pads out of the way while it is open
-  if (S.mode === 'play') { S.time += dt; update(dt); }
+  if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
     S.endT -= dt;
@@ -170,10 +170,27 @@ function update(dt) {
   updateInteraction();
   const p = S.p, scr = S.screen;   // crossing an edge moves to the next screen; the camera just keeps following Pip
   const sx = Math.floor(p.x / SW), sz = Math.floor(p.z / SH);
-  if (sx !== scr.sx || sz !== scr.sz) {   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
+  if (sx !== scr.sx || sz !== scr.sz) {
     const ns = S.screens.find(s => s.sx === sx && s.sz === sz);
-    if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);
+    if (ns && zoneOf(ns) !== zoneOf(scr)) S.fade = { t: 0, to: ns, done: false };   // into the cave or out of it: black out first
+    else if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
   }
+}
+// Crossing between zones: Pip freezes, the screen goes black, the zone changes behind the black, and he comes out just inside the other side.
+const FADE_T = 0.35;
+function stepFade(dt) {
+  const f = S.fade, p = S.p; f.t += dt;
+  if (!f.done && f.t >= FADE_T) {
+    f.done = true;
+    const from = S.screen, ns = f.to;
+    enterScreen(ns, true);   // light, background, music and camera change while nothing is visible
+    p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9; p.kx = p.kz = 0;
+    p.root.position.set(p.x, 0, p.z);
+    keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the crossing
+    S.grace = 0.8;
+  }
+  fadeEl.style.opacity = f.done ? clamp(1 - (f.t - FADE_T) / FADE_T, 0, 1) : clamp(f.t / FADE_T, 0, 1);
+  if (f.t >= FADE_T * 2) { S.fade = null; fadeEl.style.opacity = 0; }
 }
 
 // Phones: on the first tap go fullscreen and lock landscape, so the game fills the screen with the phone held sideways.
@@ -218,5 +235,5 @@ window.__game = {
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
   look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
-  tp(id, tx, tz) { const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
+  tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };

@@ -19,7 +19,7 @@ function objective() {
   if (f.door) return 'Derrota al Rey Gloomcrown';
   if (S.p.hasKey) return 'Abre la puerta del Hollow';
   if (f.entered) return 'Encuentra la llave pequeña';
-  return 'Entra al Viejo Hollow (al oeste del bosque y luego al norte)';
+  return 'Entra en la cueva del cerro (al noroeste del bosque)';
 }
 function setObjective() { $('obj').textContent = objective(); }
 function showEnd(win) {

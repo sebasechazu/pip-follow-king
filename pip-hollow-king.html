@@ -877,7 +877,7 @@ const SCREENS = [
     '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#.5#', '#..#............#..#', '#..####...6..####..#', '#..................#', 
     '####################'] },
   { id: 'F3', sx: 0, sz: 2, kind: 'forest', posts: ['9', '11'], hasSeal: true, map: [
-    '##########.#########', '#...b....tX.....a...', '#........t..........', '#..t.2..............', '#.......bb........t.', '#.r...........t.....', '#....3..............', 
+    '##########.#########', '#...b....rX.....a...', '#........r..........', '#..t.2..............', '#.......bb........t.', '#.r...........t.....', '#....3..............', 
     '#........,,,,,,,,,,,', '#..t......,o3.......', '#.....bb..,.....t.b.', '#.........,.........', '#.t.......,...b.1...', '#....a...b,......6r.', '#..o.b....,....t..b.', 
     '#........,,,........'] },
   { id: 'F1', sx: 1, sz: 2, kind: 'forest', sign: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.', 'Las bellotas doradas crecen donde los arbustos son espesos.'], map: [
@@ -926,8 +926,8 @@ const NPCS = {
 };
 const TALK = {
   M() { return S.flags.quest
-    ? ['La puerta del Hollow está abierta. Ve al norte, entra al bosque, luego al oeste y después otra vez al norte, hacia el Hollow.', 'El Rey es peligroso cuando está furioso. ¡Espera a que se canse y entonces golpea!']
-    : ['¡Pip! Por fin. El Rey del Hollow ha despertado bajo el Bosque de Elderwood y su penumbra se arrastra hacia nuestra aldea.', 'El Viejo Hollow queda más allá del bosque, hacia el oeste. Sellé su puerta para que ningún aldeano se aventurara a entrar.', 'Pero tú tienes una espada y un escudo, pequeño. Yo levantaré el sello por ti.', 'Ve al norte, entra al bosque y luego al oeste. ¡Golpea al Rey cuando esté cansado después de sus grandes saltos!']; },
+    ? ['El sello está roto: la cueva del cerro te espera. Ve al norte hasta el bosque, camina al oeste y busca la boca de piedra en la ladera.', 'El Rey es peligroso cuando está furioso. ¡Espera a que se canse y entonces golpea!']
+    : ['¡Pip! Por fin. El Rey del Hollow ha despertado bajo el Bosque de Elderwood y su penumbra se arrastra hacia nuestra aldea.', 'El Viejo Hollow está bajo el cerro, al noroeste del bosque. Sellé la boca de la cueva para que ningún aldeano se aventurara a entrar.', 'Pero tú tienes una espada y un escudo, pequeño. Yo levantaré el sello por ti.', 'Ve al norte hasta el bosque, luego al oeste, y entra en la cueva. ¡Golpea al Rey cuando esté cansado después de sus grandes saltos!']; },
   N() { const p = S.p; return p.lvl >= 2 ? ['Ese filo aguantará. Dale un buen pinchazo al Rey del Hollow de mi parte.']
     : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
     : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
@@ -993,6 +993,18 @@ function addTree(B, x, z, tall, rnd, hProp) {
   } else {   // round
     B.add(GEO.sph, g1, x, h * 0.6, z, 0.6 * w, h * 0.4, 0.6 * w).add(GEO.sph, g2, x + 0.24, h * 0.82, z - 0.08, 0.4, h * 0.26, 0.4).add(GEO.sph, g3, x - 0.22, h * 0.86, z + 0.06, 0.34, h * 0.22, 0.34);
   }
+}
+const CLIFF = [0x7a6a58, 0x6b5d4e, 0x857565, 0x5f5346], TURF = [0x4f9e3f, 0x5aa845, 0x479238], STONE = [0x8a847c, 0x7d7770, 0x6f6a66, 0x948d84];
+// One tile of the cliff that closes the forest to the north: rock and earth in strata, out of line with each other so the face is not flat,
+// darker at the foot, grass hanging over the top, a ledge and a few stones fallen at the base.
+function addCliff(B, x, z, rnd) {
+  const h = 2.6 + rnd() * 0.9, c = (k) => CLIFF[(rnd() * k) | 0];
+  B.add(GEO.box, 0x4f4438, x, h * 0.16, z, 1.08, h * 0.32, 1.04, (rnd() - 0.5) * 0.1)
+    .add(GEO.box, c(4), x + (rnd() - 0.5) * 0.1, h * 0.5, z + 0.03, 1.04, h * 0.36, 1.08, (rnd() - 0.5) * 0.12)
+    .add(GEO.box, c(4), x + (rnd() - 0.5) * 0.12, h * 0.82, z + 0.06, 1.1, h * 0.3, 1.12, (rnd() - 0.5) * 0.1)
+    .add(GEO.box, TURF[(rnd() * 3) | 0], x, h + 0.06, z + 0.1, 1.14, 0.18, 1.2);
+  if (rnd() < 0.55) B.add(GEO.sph, c(4), x + (rnd() - 0.5) * 0.7, 0.2, z + 0.5, 0.3 + rnd() * 0.14, 0.22, 0.26);
+  if (rnd() < 0.4) B.add(GEO.sph, c(4), x + (rnd() - 0.5) * 0.6, h * (0.45 + rnd() * 0.3), z + 0.52, 0.34, 0.2, 0.2);
 }
 const HOUSE_ROOFS = [0xe2553d, 0x3d7fd9, 0x8e5bd0, 0x2f9e6b, 0xd98b2b], HOUSE_WALLS = [0xfff1d0, 0xf3e2c0, 0xe6d3b3, 0xdfe6f0];
 function addHouse(B, x, z, w, d, rnd) {   // footprint of w x d tiles; door and windows on the camera side
@@ -1250,10 +1262,9 @@ function buildScreen(def, idx) {
           const low = walk(x, z - 1), h = low ? 0.45 : 1.5;
           B.add(GEO.box, low ? 0x353c58 : [0x434c6e, 0x3d4566, 0x474f73, 0x394160][(rnd() * 4) | 0], lx, h / 2, lz, 1, h, 1).add(GEO.box, low ? 0x56618a : 0x626d96, lx, h + 0.04, lz, 1.04, 0.1, 1.04);
           if (!low && rnd() < 0.14) B.add(GEO.sph, 0x56618a, lx + (rnd() - 0.5) * 0.5, h + 0.1, lz + (rnd() - 0.5) * 0.5, 0.16, 0.1, 0.16);
-        } else if (def.posts && z === 0 && def.posts.includes(x)) {   // stone gate posts
-          B.add(GEO.box, 0x8b8fa3, lx, 0.9, lz, 0.7, 1.8, 0.7).add(GEO.box, 0xa3a7b8, lx, 1.85, lz, 0.85, 0.14, 0.85);
-          if (x === def.posts[0]) B.add(GEO.box, 0x9a9eb2, def.posts[0] + 1, 2.05, lz, 2.7, 0.3, 0.8);
-        } else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
+        } else if (def.posts && z === 0 && def.posts.includes(x)) {   // flank of the cave mouth: the arch comes with the hillside
+        } else if (!dun && def.sz === 2 && z === 0) addCliff(B, lx, lz, rnd);   // the north edge of the forest is the cliff the dungeon is buried in
+        else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
       case '~': water.push([x, z]); break;
       case 't': addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4); break;
@@ -1267,7 +1278,7 @@ function buildScreen(def, idx) {
         const d = { kind: 'door', gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeDoor()), label: 'Examinar' };
         scr.doors.push(d); scr.interact.push(d); break;
       }
-      case 'X': { const s = { kind: 'seal', gi, x: wx, z: wz, open: false, fade: 0, mesh: put(makeSeal()), label: 'Examinar' }; scr.seal = s; scr.interact.push(s); break; }
+      case 'X': { const s = { kind: 'seal', gi, x: wx, z: wz, open: false, fade: 0, mesh: put(makeSeal()), label: 'Examinar' }; s.mesh.scale.set(2.3, 1.4, 1); scr.seal = s; scr.interact.push(s); break; }   // wide enough to cover the cave mouth
       case 'c': { const c = { kind: 'chest', x: wx, z: wz, hx: 0.38, hz: 0.3, open: false, mesh: put(makeChest()), label: 'Abrir', content: def.chest || 'coins' }; scr.chests.push(c); scr.interact.push(c); break; }
       case 's': { const s = { kind: 'sign', x: wx, z: wz, hx: 0.3, hz: 0.2, mesh: put(makeSign()), label: 'Leer', text: def.sign }; scr.signs.push(s); scr.interact.push(s); break; }
       case 'B': { const b = { x: wx, z: wz, hx: 0.45, hz: 0.45, home: { x: wx, z: wz }, ax: wx, az: wz, at: 0, mesh: put(makeBlock()) }; scr.blocks.push(b); break; }
@@ -1316,22 +1327,59 @@ function buildScreen(def, idx) {
   return scr;
 }
 
-// The 16:9 view reaches past the world grid: the empty cells around it get the look of the zone they belong to,
-// so the extra width is scenery instead of bare ground. One mesh per cell, so the off-screen ones are culled.
+// Scenery beyond the playable cells, one group per zone: only the zone Pip is in is drawn.
+// Outside, where the dungeon sits there is a hillside of earth and rock rising to the north, with the cave mouth in the F3 passage column.
+// Inside, the dungeon is walled in by solid rock, kept low to the south so it never hides Pip, and the way out to the forest glows with daylight.
+const zoneOf = (s) => s.kind === 'dungeon' ? 1 : 0;
 function buildOutskirts() {
-  for (let sz = -1; sz <= GH / SH; sz++) for (let sx = -1; sx <= GW / SW; sx++) {
+  const out = new THREE.Group(), inn = new THREE.Group();
+  const ROCK = [0x434c6e, 0x3d4566, 0x474f73, 0x394160], DARK = [0x2b2420, 0x33291f, 0x262019], EARTH = [0x6b4f35, 0x75583b, 0x5f4630];
+  for (let sz = -1; sz <= GH / SH; sz++) for (let sx = -1; sx <= GW / SW; sx++) {   // one mesh per cell, so the off-screen ones are culled
     if (SCREENS.some(d => d.sx === sx && d.sz === sz)) continue;
-    const ref = SCREENS.find(d => d.sz === sz) || SCREENS.find(d => d.sz === sz - 1) || SCREENS.find(d => d.sz === sz + 1) || SCREENS[0];
     const B = new Builder(), rnd = rng(9001 + sx * 17 + sz * 131);
-    if (ref.kind === 'dungeon') for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++)   // solid rock, same blocks as the screen walls
-      B.add(GEO.box, [0x434c6e, 0x3d4566, 0x474f73, 0x394160][(rnd() * 4) | 0], x + 0.5, 0.75, z + 0.5, 1, 1.5, 1).add(GEO.box, 0x626d96, x + 0.5, 1.54, z + 0.5, 1.04, 0.1, 1.04);
-    else for (let z = 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // pines only: cheap, and they read as thick forest from a distance
+    if (sz <= 1) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++)   // dungeon side: solid rock, same blocks as the screen walls
+      B.add(GEO.box, ROCK[(rnd() * 4) | 0], x + 0.5, 0.75, z + 0.5, 1, 1.5, 1).add(GEO.box, 0x626d96, x + 0.5, 1.54, z + 0.5, 1.04, 0.1, 1.04);
+    else for (let z = sz === 2 ? 1.5 : 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // forest side: pines only: cheap, and they read as thick forest from a distance
       const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
       B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
       for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
     }
-    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); world.add(g);
+    if (sz === 2) for (let x = 0; x < SW; x++) addCliff(B, x + 0.5, 0.5, rnd);   // the cliff goes on past the sides of the world, into the forest edge
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); (sz <= 1 ? inn : out).add(g);
   }
+  const H = new Builder(), hr = rng(5150);   // the hill above the dungeon: steps of earth and rock rising to the north, grass on top, rocks and pines
+  for (let z = 30; z > -15; z -= 2) for (let x = -20; x < 80; x += 2) {
+    const h = Math.min(11, 3.3 + (30 - z) * 0.26) + hr() * 0.6, cs = 1.6 + hr() * 0.55;   // the turf patch is smaller than its step and off-centre, so the top is never a flat plate
+    H.add(GEO.box, EARTH[(hr() * 3) | 0], x + 1, h / 2, z - 1, 2, h, 2).add(GEO.box, TURF[(hr() * 3) | 0], x + 1 + (hr() - 0.5) * 0.4, h + 0.06, z - 1 + (hr() - 0.5) * 0.4, cs, 0.14 + hr() * 0.1, cs, (hr() - 0.5) * 0.5);
+    if (hr() < 0.17) H.add(GEO.sph, STONE[(hr() * 4) | 0], x + 0.4 + hr() * 1.2, h + 0.2, z - 0.4 - hr() * 1.2, 0.5, 0.32, 0.45);
+    if (hr() < 0.17) {
+      const px = x + 0.5 + hr(), pz = z - 0.5 - hr(), th = 1.5 + hr() * 0.7, g1 = GREENS[(hr() * GREENS.length) | 0], g2 = GREENS[(hr() * GREENS.length) | 0];
+      H.add(GEO.cyl, 0x8a5a2b, px, h + th * 0.22, pz, 0.13, th * 0.44, 0.13);
+      for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * 1.1; H.add(GEO.cone, i & 1 ? g2 : g1, px, h + th * (0.5 + i * 0.2), pz, r, th * 0.36, r); }
+    }
+  }
+  H.add(GEO.box, TURF[1], 30, 5.8, -37.5, 140, 11.6, 45);   // plateau behind the crest, so nothing behind the hill shows the void
+  // the cave mouth, cut into the cliff of F3 at the passage column: black inside, dirt floor going in, a continuous arch of stones over it
+  H.add(GEO.box, 0x020203, 10.5, 1.15, 29.9, 2.9, 2.3, 1.9).add(GEO.box, 0x4a3828, 10.5, 0.03, 30.3, 2.5, 0.06, 2.2).add(GEO.box, CLIFF[1], 10.5, 2.9, 30.4, 3.5, 1.2, 1.6, 0, 0.06);
+  for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; H.add(GEO.box, STONE[i % 4], 10.5 - Math.cos(a) * 1.62, 0.1 + Math.sin(a) * 2.3, 30.95, 0.58, 0.62, 1.15, 0, 0, Math.atan2(2.3 * Math.cos(a), 1.62 * Math.sin(a))); }
+  for (const [sx, sz] of [[8.5, 31.3], [12.6, 31.25], [9.3, 31.45]]) H.add(GEO.sph, STONE[(sx * 7 | 0) % 4], sx, 0.2, sz, 0.34, 0.24, 0.3);   // stones fallen at the foot of the arch
+  const hg = H.buildChunks(10); hg.traverse(o => { o.castShadow = false; }); out.add(hg);
+  const F = new Builder(), fr = rng(31337);   // south of the dungeon: solid dark earth, low like the walls that face the camera
+  for (let z = 30; z < 48; z += 2) for (let x = -20; x < 80; x += 2) F.add(GEO.box, DARK[(fr() * 3) | 0], x + 1, 0.2 + fr() * 0.08, z + 1, 2, 0.4, 2);
+  const fg = F.buildChunks(10); fg.traverse(o => { o.castShadow = false; }); inn.add(fg);
+  // the way out to the forest: a low stone arch in the south wall of D1, daylight in the opening and warm light spilling over the floor
+  const EX = new Builder();
+  for (const x of [9.5, 11.5]) EX.add(GEO.box, 0x56618a, x, 0.6, 29.6, 0.5, 1.2, 0.95);
+  for (let i = 0; i <= 6; i++) { const a = Math.PI * i / 6; EX.add(GEO.box, i % 2 ? 0x626d96 : 0x4c567d, 10.5 - Math.cos(a) * 1.0, 0.6 + Math.sin(a) * 0.62, 29.6, 0.56, 0.42, 0.95, 0, 0, Math.atan2(0.62 * Math.cos(a), 1.0 * Math.sin(a))); }
+  const eg = EX.buildChunks(CHUNK); eg.traverse(o => { o.castShadow = false; }); inn.add(eg);
+  const glow = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0xffe6a8 })); glow.position.set(10.5, 0.5, 29.95); glow.scale.set(1.5, 1.0, 0.12);
+  const gc = document.createElement('canvas'); gc.width = gc.height = 64;
+  const gg = gc.getContext('2d'), gr = gg.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, 'rgba(255,214,130,0.9)'); gr.addColorStop(1, 'rgba(255,214,130,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64);
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  spill.rotation.x = -Math.PI / 2; spill.position.set(10.5, 0.03, 28.4);
+  inn.add(glow, spill);
+  S.scenery = { in: inn, out };
+  world.add(inn, out);
 }
 
 // ============================================================
@@ -1341,6 +1389,9 @@ const world = new THREE.Group(); scene.add(world);
 const SPEED = 4.3, ATK_DUR = 0.24, ATK_CD = 0.3;
 let S = null, hudKey = '';
 
+const fadeEl = document.createElement('div');   // black curtain for the crossing between zones
+fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:99';
+document.body.appendChild(fadeEl);
 const pmats = new Map();
 function pmat(c) { let m = pmats.get(c); if (!m) { m = mat(c, { rough: 0.4 }); pmats.set(c, m); } return m; }
 function burst(x, y, z, color, n = 6, speed = 3) {
@@ -1379,7 +1430,7 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: new Array(GW * GH).fill('#'), solid: new Uint8Array(GW * GH).fill(1), screens: [], screen: null, solids: [], proj: [], fx: [], rings: [],
-        shake: 0, hitstop: 0, grace: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
+        shake: 0, hitstop: 0, grace: 0, fade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
   S.screens = SCREENS.map(buildScreen);
   buildOutskirts();
   const h = buildHero();
@@ -1388,6 +1439,7 @@ function newGame() {
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
   h.root.position.set(S.p.x, 0, S.p.z); h.root.rotation.y = S.p.dir;
+  fadeEl.style.opacity = 0;
   hudKey = ''; updateHUD(); $('bossbar').classList.add('hidden');
 }
 
@@ -1439,13 +1491,15 @@ function depopulate(s) {   // left behind: everything comes back fresh the next 
   s.enemies.length = 0;
   if (s.boss) { s.group.remove(s.boss.root); for (const m of s.boss.mats) m.dispose(); world.remove(s.boss.mark); s.boss.mark.material.dispose(); s.boss = null; }
 }
-function showOnly(cur) {
+function showOnly(cur) {   // only the current zone: from outside the dungeon is a hillside, from inside there is no forest
+  const z = zoneOf(cur);
   for (const s of S.screens) {
-    const vis = s === cur || near(s, cur);
+    const vis = s === cur || (near(s, cur) && zoneOf(s) === z);
     s.group.visible = vis;
     if (vis && !s.populated) populate(s);
     if (!vis && s.populated) depopulate(s);
   }
+  S.scenery.in.visible = z === 1; S.scenery.out.visible = z === 0;
 }
 function setLook(scr, instant) {   // light and background glide from what is on screen now to the theme of the new screen
   const to = LOOKS[scr.isBoss ? 'boss' : scr.kind];
@@ -1988,7 +2042,7 @@ function doInteract(it) {
   } else if (it.kind === 'door') {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
-  } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra el paso. Quizá la anciana de la aldea sepa cómo romperlo.']);
+  } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra la boca de la cueva. Quizá la anciana de la aldea sepa cómo romperlo.']);
 }
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
 function typeLine(line, n) { $('dlgtext').replaceChildren(line.slice(0, n), Object.assign(document.createElement('span'), { className: 'rest', textContent: line.slice(n) })); }
@@ -2030,7 +2084,7 @@ function objective() {
   if (f.door) return 'Derrota al Rey Gloomcrown';
   if (S.p.hasKey) return 'Abre la puerta del Hollow';
   if (f.entered) return 'Encuentra la llave pequeña';
-  return 'Entra al Viejo Hollow (al oeste del bosque y luego al norte)';
+  return 'Entra en la cueva del cerro (al noroeste del bosque)';
 }
 function setObjective() { $('obj').textContent = objective(); }
 function showEnd(win) {
@@ -2337,7 +2391,7 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   readInput();
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
   $('touch').classList.toggle('dlg', S.mode === 'dialog');   // the box is at the bottom: keep the pads out of the way while it is open
-  if (S.mode === 'play') { S.time += dt; update(dt); }
+  if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
     S.endT -= dt;
@@ -2376,10 +2430,27 @@ function update(dt) {
   updateInteraction();
   const p = S.p, scr = S.screen;   // crossing an edge moves to the next screen; the camera just keeps following Pip
   const sx = Math.floor(p.x / SW), sz = Math.floor(p.z / SH);
-  if (sx !== scr.sx || sz !== scr.sz) {   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
+  if (sx !== scr.sx || sz !== scr.sz) {
     const ns = S.screens.find(s => s.sx === sx && s.sz === sz);
-    if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);
+    if (ns && zoneOf(ns) !== zoneOf(scr)) S.fade = { t: 0, to: ns, done: false };   // into the cave or out of it: black out first
+    else if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
   }
+}
+// Crossing between zones: Pip freezes, the screen goes black, the zone changes behind the black, and he comes out just inside the other side.
+const FADE_T = 0.35;
+function stepFade(dt) {
+  const f = S.fade, p = S.p; f.t += dt;
+  if (!f.done && f.t >= FADE_T) {
+    f.done = true;
+    const from = S.screen, ns = f.to;
+    enterScreen(ns, true);   // light, background, music and camera change while nothing is visible
+    p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9; p.kx = p.kz = 0;
+    p.root.position.set(p.x, 0, p.z);
+    keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the crossing
+    S.grace = 0.8;
+  }
+  fadeEl.style.opacity = f.done ? clamp(1 - (f.t - FADE_T) / FADE_T, 0, 1) : clamp(f.t / FADE_T, 0, 1);
+  if (f.t >= FADE_T * 2) { S.fade = null; fadeEl.style.opacity = 0; }
 }
 
 // Phones: on the first tap go fullscreen and lock landscape, so the game fills the screen with the phone held sideways.
@@ -2424,7 +2495,7 @@ window.__game = {
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
   look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
-  tp(id, tx, tz) { const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
+  tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };
 </script>
 </body>

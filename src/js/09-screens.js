@@ -16,13 +16,15 @@ function depopulate(s) {   // left behind: everything comes back fresh the next 
   s.enemies.length = 0;
   if (s.boss) { s.group.remove(s.boss.root); for (const m of s.boss.mats) m.dispose(); world.remove(s.boss.mark); s.boss.mark.material.dispose(); s.boss = null; }
 }
-function showOnly(cur) {
+function showOnly(cur) {   // only the current zone: from outside the dungeon is a hillside, from inside there is no forest
+  const z = zoneOf(cur);
   for (const s of S.screens) {
-    const vis = s === cur || near(s, cur);
+    const vis = s === cur || (near(s, cur) && zoneOf(s) === z);
     s.group.visible = vis;
     if (vis && !s.populated) populate(s);
     if (!vis && s.populated) depopulate(s);
   }
+  S.scenery.in.visible = z === 1; S.scenery.out.visible = z === 0;
 }
 function setLook(scr, instant) {   // light and background glide from what is on screen now to the theme of the new screen
   const to = LOOKS[scr.isBoss ? 'boss' : scr.kind];

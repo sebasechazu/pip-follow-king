@@ -19,7 +19,7 @@ function doInteract(it) {
   } else if (it.kind === 'door') {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
-  } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra el paso. Quizá la anciana de la aldea sepa cómo romperlo.']);
+  } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra la boca de la cueva. Quizá la anciana de la aldea sepa cómo romperlo.']);
 }
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
 function typeLine(line, n) { $('dlgtext').replaceChildren(line.slice(0, n), Object.assign(document.createElement('span'), { className: 'rest', textContent: line.slice(n) })); }

@@ -5,6 +5,9 @@ const world = new THREE.Group(); scene.add(world);
 const SPEED = 4.3, ATK_DUR = 0.24, ATK_CD = 0.3;
 let S = null, hudKey = '';
 
+const fadeEl = document.createElement('div');   // black curtain for the crossing between zones
+fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:99';
+document.body.appendChild(fadeEl);
 const pmats = new Map();
 function pmat(c) { let m = pmats.get(c); if (!m) { m = mat(c, { rough: 0.4 }); pmats.set(c, m); } return m; }
 function burst(x, y, z, color, n = 6, speed = 3) {
@@ -43,7 +46,7 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: new Array(GW * GH).fill('#'), solid: new Uint8Array(GW * GH).fill(1), screens: [], screen: null, solids: [], proj: [], fx: [], rings: [],
-        shake: 0, hitstop: 0, grace: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
+        shake: 0, hitstop: 0, grace: 0, fade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
   S.screens = SCREENS.map(buildScreen);
   buildOutskirts();
   const h = buildHero();
@@ -52,6 +55,7 @@ function newGame() {
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
   h.root.position.set(S.p.x, 0, S.p.z); h.root.rotation.y = S.p.dir;
+  fadeEl.style.opacity = 0;
   hudKey = ''; updateHUD(); $('bossbar').classList.add('hidden');
 }
 

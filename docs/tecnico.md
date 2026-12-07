@@ -134,3 +134,13 @@ No hay tests automáticos. Pasos:
 - Píxeles: `pr = pixelRatio * min(1, sqrt(1.15 * w43 * h43 / (w * h)))`, así el render target no pasa en más de 15 % los píxeles de la vista 4:3. La bajada automática por FPS sigue igual.
 - Táctil: `layoutTouch()` centra palanca y botones en la franja libre al costado del escenario si entran; si no, los pega al borde con `opacity:.6` (`#touch.over`) y respeta `env(safe-area-inset-*)`. Con el diálogo abierto los controles se ocultan (`#touch.dlg`) para no tapar el cuadro.
 
+
+## Zonas: afuera y adentro
+
+El mundo se divide en dos zonas: **afuera** (aldea y bosque, `kind` distinto de `'dungeon'`) y **adentro** (mazmorra y jefe). `zoneOf(scr)` (`src/js/06-world.js`) devuelve 1 para la mazmorra y 0 para el resto, y `showOnly` (`src/js/09-screens.js`) solo muestra las pantallas vecinas de la misma zona.
+
+- **El acantilado es el borde.** Las casillas `#` de la fila norte de F3, F1 y F2 (`def.sz === 2 && z === 0`) se dibujan con `addCliff`: tres estratos de roca y tierra fuera de línea, pie oscuro, pasto colgando arriba, un saliente y piedras caídas al pie. La cumbre sigue hacia el norte en escalones de 2x2 con parches de pasto irregulares, rocas y pinos (`buildOutskirts`, grupo `S.scenery.out`), y el acantilado se prolonga por las celdas de los costados.
+- **Boca de cueva** en la columna del paso de F3 (x=10): arco continuo de 13 piedras de 3 casillas de ancho por 2,3 de alto, interior negro con profundidad, piso de tierra y roca encima (`buildOutskirts`). El sello (`case 'X'`) se dibuja a escala 2,3x1,4 para tapar la boca. Los dos arboles `t` pegados a la entrada en F3 (filas 1 y 2, columna 9) son rocas `r`: misma colision, nada tapa la boca.
+- **Desde adentro** (`S.scenery.in`) las celdas vacias son roca maciza, al sur hay tierra oscura baja (no tapa a Pip) y la salida de D1 es un arco de piedra bajo con luz calida que se derrama en degrade sobre el piso (plano aditivo, sin luces nuevas).
+- **Cruce:** al pasar el borde entre zonas, `update` no cambia de pantalla: arranca `S.fade` y `stepFade` (`src/js/18-loop.js`) congela a Pip, oscurece a negro 0,35 s, cambia zona, luz, fondo, musica y camara con la pantalla en negro, deja a Pip 0,9 casillas adentro del otro lado y suelta las teclas; despues 0,35 s de vuelta. Con el sello cerrado no se llega a la boca.
+- Cargar partida, reaparecer y `__game.tp` usan `enterScreen(scr, true)`: zona correcta, sin fundido.
