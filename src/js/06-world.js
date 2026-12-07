@@ -2,40 +2,36 @@
 //  WORLD: 9 screens (village, 3 forest, 5 dungeon) on a 3x4 grid
 // ============================================================
 const SCREENS = [
-  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, map: [
+  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, torchX: [4, 15], map: [
     '####################', '#..................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#',
     '...................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', '####################'] },
-  { id: 'D4', sx: 0, sz: 0, kind: 'dungeon', map: [
+  { id: 'D4', sx: 0, sz: 0, kind: 'dungeon', torchX: [3, 16], chest: 'heart', map: [
     '####################', '#..................#', '#.c....2......3....#', '#..................#', '#...####....####...#', '#...#..........#...#', '#...#..........#...#',
     '#...................', '#...#..........#...#', '#...#..........#...#', '#...####....####...#', '#..................#', '#......3....2......#', '#..................#', '##########.#########'] },
-  { id: 'D1', sx: 0, sz: 1, kind: 'dungeon', map: [
+  { id: 'D1', sx: 0, sz: 1, kind: 'dungeon', torchX: [5, 14], entered: true, map: [
     '##########.#########', '#.........D........#', '#..................#', '#..##..........##..#', '#..#......1.....#..#', '#.........##.......#', '#....1....##.......#',
     '#...................', '#.........##.......#', '#.........##....3..#', '#..#............#..#', '#..##..........##..#', '#..................#', '#........1.........#', '##########.#########'] },
-  { id: 'D2', sx: 1, sz: 1, kind: 'dungeon', map: [
+  { id: 'D2', sx: 1, sz: 1, kind: 'dungeon', torchX: [4, 16], map: [
     '####################', '#..................#', '#........#.........#', '#........#.........#', '#....S...#......S..#', '#........#.........#', '#........#.........#',
     '..............r.r..G', '#........#.........#', '#........#.........#', '#........#.........#', '#....B...#...B.....#', '#........#.........#', '#.R...............##', '####################'] },
-  { id: 'D3', sx: 2, sz: 1, kind: 'dungeon', map: [
+  { id: 'D3', sx: 2, sz: 1, kind: 'dungeon', torchX: [6, 13], map: [
     '####################', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#',
     '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#..#', '#..#............#..#', '#..####......####..#', '#..................#', '####################'] },
-  { id: 'F3', sx: 0, sz: 2, kind: 'forest', map: [
+  { id: 'F3', sx: 0, sz: 2, kind: 'forest', posts: [9, 11], hasSeal: true, map: [
     '##########.#########', '#...b....tX.....a..#', '#........t.........#', '#..t.........2.....#', '#.......bb.........#', '#.r...........t....#', '#....3.............#',
     '#...................', '#..t.......o.......#', '#.....bb........t..#', '#..........3.......#', '#.t...........b....#', '#....a...b.........#', '#..o........1..t...#', '####################'] },
-  { id: 'F1', sx: 1, sz: 2, kind: 'forest', map: [
+  { id: 'F1', sx: 1, sz: 2, kind: 'forest', sign: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.', 'Las bellotas doradas crecen donde los arbustos son espesos.'], map: [
     '####################', '#..t.....b.......a.#', '#....bb.......t....#', '#..........1.......#', '#.t............bb..#', '#......r...........#', '#...o.......1..t...#',
     '....................', '#.........3........#', '#.bb.........t.....#', '#....t...~~~~..r...#', '#........~~~~......#', '#..t.......s....o..#', '#.......b..........#', '##########.#########'] },
   { id: 'F2', sx: 2, sz: 2, kind: 'forest', map: [
     '####################', '#..t.........b.....#', '#.....bb......2....#', '#..r.....b.........#', '#.......~~~~~~.....#', '#.t....~~~~~~~~.t..#', '#......~~~.a.~~....#',
     '.............~.....#', '#......~~~~~~~~....#', '#..o....~~~~...2...#', '#..............b...#', '#...t...1..........#', '#.b.........t......#', '#a............c....#', '####################'] },
-  { id: 'V', sx: 1, sz: 3, kind: 'village', map: [
+  { id: 'V', sx: 1, sz: 3, kind: 'village', sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
     '##########.#########', '#....l...,,...s....#', '#.hh......,,.......#', '#.hh...M..,,...hhh.#', '#.hh......,,...hhh.#', '#.....N..,,,...hhh.#', '#..ff...,,,,.......#',
     '#..f....,,,,...O...#', '#..m....,,,,..l....#', '#......,,,,,,....w.#', '#....,,,,,,,,,,....#', '#...,,,~~~~,,,,....#', '#...,,,~~~~,,,.....#', '#......,,P,,.......#', '####################'] },
 ];
-const SIGN_TEXT = {
-  V: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'],
-  F1: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.', 'Las bellotas doradas crecen donde los arbustos son espesos.'],
-};
 const SOLID_CH = new Set('#~trhfbGDXcsBMNOwlmo'.split(''));
-const TORCH_X = [[4, 15], [3, 16], [5, 14], [4, 16], [6, 13]];   // torch columns per dungeon screen
+const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
   village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
   forest: { sky: 0xf4ffe8, gnd: 0x7fae5a, hi: 0.95, sun: 0xfff4c8, si: 2.5, bg: 0x3f9a3a, song: 'forest' },
@@ -70,6 +66,43 @@ const TALK = {
     : p.acorns >= 3 ? ['¡Tres bellotas doradas! Qué maravilla. Aquí tienes un contenedor de corazón, como te prometí.']
     : ['¡Soy Odo y colecciono bellotas doradas! El bosque esconde seis.', `Tráeme tres y te cambio un contenedor de corazón. Tienes ${p.acorns}.`]; },
 };
+
+const VALID_CH = new Set([...SOLID_CH, ...'.,P123akSR']);
+const NPC_CH = new Set(['M', 'N', 'O']);
+const PASS_CH = new Set(['.', ',', 'P', '1', '2', '3', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
+// Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime.
+function validateScreens() {
+  const fail = (m) => { throw new Error(m); };
+  const at = (x, z) => `fila ${z + 1}, columna ${x + 1}`;
+  const cell = new Map(), starts = [];
+  for (const d of SCREENS) {
+    if (d.sx < 0 || d.sz < 0 || d.sx * SW >= GW || d.sz * SH >= GH) fail(`Pantalla ${d.id}: la celda (${d.sx},${d.sz}) está fuera de la grilla de ${GW / SW}×${GH / SH} pantallas`);
+    const k = d.sx + ',' + d.sz;
+    if (cell.has(k)) fail(`Pantalla ${d.id}: la celda (${k}) ya la ocupa la pantalla ${cell.get(k)}`);
+    cell.set(k, d.id);
+    if (d.map.length !== SH) fail(`Pantalla ${d.id}: tiene ${d.map.length} filas (se esperaban ${SH})`);
+    d.map.forEach((row, z) => {
+      if (row.length !== SW) fail(`Pantalla ${d.id}: la fila ${z + 1} tiene ${row.length} columnas (se esperaban ${SW})`);
+      for (let x = 0; x < SW; x++) {
+        const ch = row[x];
+        if (!VALID_CH.has(ch)) fail(`Pantalla ${d.id}: carácter desconocido '${ch}' en ${at(x, z)}`);
+        if (ch === 's' && !d.sign) fail(`Pantalla ${d.id}: cartel sin texto en ${at(x, z)} (falta el campo sign)`);
+        if (NPC_CH.has(ch) && (!NPCS[ch] || !TALK[ch])) fail(`Pantalla ${d.id}: NPC '${ch}' en ${at(x, z)} sin entrada en NPCS o TALK`);
+        if (ch === 'P') starts.push(d.id);
+      }
+    });
+  }
+  if (starts.length !== 1) fail(`Tiene que haber exactamente una casilla P en todo el mundo; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
+  for (const d of SCREENS) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+    if (!PASS_CH.has(d.map[z][x])) continue;
+    for (const [dx, dz, ox, oz] of [[-1, 0, SW - 1, z], [1, 0, 0, z], [0, -1, x, SH - 1], [0, 1, x, 0]]) {
+      if ((dx < 0 && x !== 0) || (dx > 0 && x !== SW - 1) || (dz < 0 && z !== 0) || (dz > 0 && z !== SH - 1)) continue;
+      const n = SCREENS.find(s => s.sx === d.sx + dx && s.sz === d.sz + dz);
+      if (!n) fail(`Pantalla ${d.id}: la casilla ${at(x, z)} da a la celda (${d.sx + dx},${d.sz + dz}) que no tiene pantalla`);
+      if (!PASS_CH.has(n.map[oz][ox])) fail(`Pantalla ${d.id}: la casilla ${at(x, z)} da al sólido '${n.map[oz][ox]}' de ${n.id} en fila ${oz + 1}, columna ${ox + 1}`);
+    }
+  }
+}
 
 const GREENS = [0x2f9e44, 0x37b24d, 0x2b8a3e, 0x40c057, 0x2a8f4a, 0x4caf50, 0x57b85a];
 function addTree(B, x, z, tall, rnd, hProp) {
@@ -246,7 +279,6 @@ function buildScreen(def, idx) {
   const B = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
-  if (rows.length !== SH || rows.some(r => r.length !== SW)) console.error('Bad map size in screen ' + def.id);
   const tufts = [], flowers = [], water = [];
   for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
     const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
@@ -264,9 +296,9 @@ function buildScreen(def, idx) {
           const low = walk(x, z - 1), h = low ? 0.45 : 1.5;
           B.add(GEO.box, low ? 0x353c58 : [0x434c6e, 0x3d4566, 0x474f73, 0x394160][(rnd() * 4) | 0], lx, h / 2, lz, 1, h, 1).add(GEO.box, low ? 0x56618a : 0x626d96, lx, h + 0.04, lz, 1.04, 0.1, 1.04);
           if (!low && rnd() < 0.14) B.add(GEO.sph, 0x56618a, lx + (rnd() - 0.5) * 0.5, h + 0.1, lz + (rnd() - 0.5) * 0.5, 0.16, 0.1, 0.16);
-        } else if (def.id === 'F3' && z === 0 && (x === 9 || x === 11)) {   // stone gate posts of the Hollow
+        } else if (def.posts && z === 0 && def.posts.includes(x)) {   // stone gate posts
           B.add(GEO.box, 0x8b8fa3, lx, 0.9, lz, 0.7, 1.8, 0.7).add(GEO.box, 0xa3a7b8, lx, 1.85, lz, 0.85, 0.14, 0.85);
-          if (x === 9) B.add(GEO.box, 0x9a9eb2, 10, 2.05, lz, 2.7, 0.3, 0.8);
+          if (x === def.posts[0]) B.add(GEO.box, 0x9a9eb2, def.posts[0] + 1, 2.05, lz, 2.7, 0.3, 0.8);
         } else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
       case '~': water.push([x, z]); break;
@@ -282,8 +314,8 @@ function buildScreen(def, idx) {
         scr.doors.push(d); scr.interact.push(d); break;
       }
       case 'X': { const s = { kind: 'seal', gi, x: wx, z: wz, open: false, fade: 0, mesh: put(makeSeal()), label: 'Examinar' }; scr.seal = s; scr.interact.push(s); break; }
-      case 'c': { const c = { kind: 'chest', x: wx, z: wz, hx: 0.38, hz: 0.3, open: false, mesh: put(makeChest()), label: 'Abrir', content: def.id === 'D4' ? 'heart' : 'coins' }; scr.chests.push(c); scr.interact.push(c); break; }
-      case 's': { const s = { kind: 'sign', x: wx, z: wz, hx: 0.3, hz: 0.2, mesh: put(makeSign()), label: 'Leer', text: SIGN_TEXT[def.id] }; scr.signs.push(s); scr.interact.push(s); break; }
+      case 'c': { const c = { kind: 'chest', x: wx, z: wz, hx: 0.38, hz: 0.3, open: false, mesh: put(makeChest()), label: 'Abrir', content: def.chest || 'coins' }; scr.chests.push(c); scr.interact.push(c); break; }
+      case 's': { const s = { kind: 'sign', x: wx, z: wz, hx: 0.3, hz: 0.2, mesh: put(makeSign()), label: 'Leer', text: def.sign }; scr.signs.push(s); scr.interact.push(s); break; }
       case 'B': { const b = { x: wx, z: wz, hx: 0.45, hz: 0.45, home: { x: wx, z: wz }, ax: wx, az: wz, at: 0, mesh: put(makeBlock()) }; scr.blocks.push(b); break; }
       case 'w': { addWell(B, lx, lz); const b = put(mk(GEO.cyl, mat(0x9a6b3c), 0, 0, 0, 0.13, 0.2, 0.13)); b.position.y = 0.95; b.add(mk(GEO.cyl, mat(0xd9c9a0), 0, 0.35, 0, 0.015, 0.5, 0.015)); scr.wells.push(b); break; }
       case 'm': addCrates(B, lx, lz, rnd); break;
@@ -299,7 +331,7 @@ function buildScreen(def, idx) {
       if (rnd() < (def.kind === 'forest' ? 0.75 : 0.3)) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.8 + rnd() * 0.7, rnd() * TAU]);
       if (rnd() < (def.kind === 'forest' ? 0.12 : 0.3)) flowers.push([lx + (rnd() - 0.5) * 0.7, lz + (rnd() - 0.5) * 0.7, rnd()]);
     }
-    if (dun && z === 0 && TORCH_X[idx % TORCH_X.length].includes(x) && walk(x, 1)) {   // wall torches
+    if (dun && z === 0 && (def.torchX || TORCH_X).includes(x) && walk(x, 1)) {   // wall torches
       B.add(GEO.cyl, 0x3d4257, lx, 1.0, lz + 0.6, 0.05, 0.3, 0.05, 0, 0.6);
       const col = scr.isBoss ? 0xc77dff : 0xffa62b, f = new THREE.Mesh(GEO.cone, new THREE.MeshBasicMaterial({ color: col }));
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));

@@ -43,7 +43,7 @@ El juego **no guarda nada**: no usa `localStorage`, `sessionStorage`, IndexedDB 
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v1`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v4`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -57,6 +57,25 @@ El juego **no guarda nada**: no usa `localStorage`, `sessionStorage`, IndexedDB 
 | Silenciar | M o el botón ♫ del HUD | Botón ♫ |
 
 En el título arranca con cualquier tecla o toque; en la pantalla de fin, Enter o Espacio reinician. La capa táctil aparece si el puntero es grueso o al primer toque; en ese primer toque se pide pantalla completa y orientación horizontal.
+
+## Cómo agregar una pantalla
+
+Se agrega una entrada al final del array `SCREENS` (`src/js/06-world.js`): el índice en el array es la semilla del aspecto (piso, árboles, arbustos), así que **no se reordenan ni se mueven las pantallas existentes**.
+
+| Campo | Para qué |
+|---|---|
+| `id`, `sx`, `sz`, `kind` | Nombre, celda en la grilla de 3×4 y tema (`village`, `forest`, `dungeon`) |
+| `map` | 15 filas × 20 caracteres |
+| `sign` | Texto del cartel `s` (obligatorio si hay un `s`) |
+| `chest` | `'heart'` o `'coins'` (por defecto, monedas) |
+| `posts` | Columnas de los postes de piedra de la entrada, en la fila 1 |
+| `hasSeal` | `true` en la pantalla cuyo sello abre `openSeal()` |
+| `entered` | `true` en la pantalla que marca "entró al Hollow" |
+| `torchX` | Columnas de antorchas de una mazmorra (por defecto `[4, 15]`) |
+
+Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `P` inicio (una sola en todo el mundo), `1`/`2`/`3` enemigos, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
+
+`validateScreens()` corre antes de construir el mundo y corta el arranque con un mensaje en pantalla si el mapa no es de 20×15, hay un carácter desconocido, un cartel sin texto, un NPC sin `NPCS`/`TALK`, dos pantallas en la misma celda o fuera de la grilla, una casilla de borde que da a una celda sin pantalla o a un sólido fijo de la vecina, o no hay exactamente una `P`.
 
 ## Cómo probar a mano
 

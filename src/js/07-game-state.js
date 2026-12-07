@@ -34,6 +34,7 @@ function updateFx(dt) {
 }
 
 function newGame() {
+  validateScreens();
   if (S) {   // free GPU resources of the previous run (shared geometry/materials simply re-upload)
     world.traverse(o => {
       if (o.geometry) o.geometry.dispose();
@@ -48,7 +49,7 @@ function newGame() {
   S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1,
           atk: 0, atkHit: false, atkCd: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
   world.add(h.root);
-  enterScreen(S.screens.find(s => s.id === 'V'), true);
+  enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
   h.root.position.set(S.p.x, 0, S.p.z); h.root.rotation.y = S.p.dir;
   hudKey = ''; updateHUD(); $('bossbar').classList.add('hidden');
 }

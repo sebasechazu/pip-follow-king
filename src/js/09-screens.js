@@ -19,7 +19,7 @@ function enterScreen(scr, instant) {
   sun.color.set(t.sun); sun.intensity = t.si;
   ground.material.color.set(t.bg); scene.background.set(t.bg);
   Sound.play(t.song);
-  if (scr.id === 'D1') S.flags.entered = true;
+  if (scr.entered) S.flags.entered = true;
   $('bossbar').classList.toggle('hidden', !scr.boss);
   if (scr.boss) $('bossfill').style.width = '100%';
   if (instant) { c.fx = c.tx = scr.ox + SW / 2; c.fz = c.tz = scr.oz + SH / 2; c.t = 1; c.axis = null; showOnly(scr, null); }

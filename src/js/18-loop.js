@@ -166,7 +166,10 @@ async function lockLandscape() {
 }
 
 // ---- boot ----
-newGame(); resize();
+try { newGame(); } catch (e) {   // a broken screen must be visible on the page, not only in the console
+  const d = document.createElement('div'); d.id = 'err'; d.textContent = e.message; document.body.appendChild(d); throw e;
+}
+resize();
 addEventListener('resize', resize);
 $('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lockLandscape(); startPlay(); });
 $('dlg').addEventListener('pointerdown', () => pressed.add('interact'));

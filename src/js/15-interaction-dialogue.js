@@ -1,5 +1,5 @@
 // ---- interaction & dialogue ----
-function openSeal() { const s = S.screens.find(x => x.id === 'F3'); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; } }
+function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; } }
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
   for (const it of S.screen.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }
@@ -19,20 +19,22 @@ function doInteract(it) {
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3;
   } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra el paso. Quizá la anciana de la aldea sepa cómo romperlo.']);
 }
+// The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
+function typeLine(line, n) { $('dlgtext').replaceChildren(line.slice(0, n), Object.assign(document.createElement('span'), { className: 'rest', textContent: line.slice(n) })); }
 function say(name, lines, done) {
   S.mode = 'dialog'; S.dlg = { name, lines, i: 0, n: 0, done };
-  $('dlgname').textContent = name; $('dlgtext').textContent = ''; $('dlg').classList.remove('hidden'); promptEl.classList.remove('on');
+  $('dlgname').textContent = name; typeLine(lines[0], 0); $('dlg').classList.remove('hidden'); promptEl.classList.remove('on');
 }
 function updateDialog(dt) {
   const d = S.dlg, line = d.lines[d.i];
   if (d.n < line.length) {
     const before = Math.floor(d.n); d.n = Math.min(line.length, d.n + dt * 50);
-    if (Math.floor(d.n) > before) { $('dlgtext').textContent = line.slice(0, Math.floor(d.n)); if (Math.floor(d.n) % 3 === 0) sfx.blip(); }
+    if (Math.floor(d.n) > before) { typeLine(line, Math.floor(d.n)); if (Math.floor(d.n) % 3 === 0) sfx.blip(); }
   }
   if (pressed.has('interact') || pressed.has('attack')) {
-    if (d.n < line.length) { d.n = line.length; $('dlgtext').textContent = line; }
+    if (d.n < line.length) { d.n = line.length; typeLine(line, d.n); }
     else if (++d.i >= d.lines.length) { $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play'; if (d.done) d.done(); updateHUD(); setObjective(); }
-    else { d.n = 0; $('dlgtext').textContent = ''; }
+    else { d.n = 0; typeLine(d.lines[d.i], 0); }
   }
 }
 
