@@ -199,6 +199,6 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries }),
   tp(id, tx, tz) { const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; },
 };

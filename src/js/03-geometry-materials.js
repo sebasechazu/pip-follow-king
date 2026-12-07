@@ -58,3 +58,18 @@ class Builder {
   build(material = MAT.static) { const m = new THREE.Mesh(this.geometry(), material); m.castShadow = m.receiveShadow = true; return m; }
 }
 
+// Enemy parts: each rigid piece is one vertex-coloured mesh, and the merged geometry is built once and shared by every instance.
+const PART_GEOS = new Map();
+function partGeo(key, build) { let g = PART_GEOS.get(key); if (!g) { g = build().geometry(); PART_GEOS.set(key, g); } return g; }
+function piece(geo, material, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, material); m.position.set(x, y, z); m.castShadow = true; return m; }
+const enemyMat = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? 0.3, metalness: o.metal ?? 0, transparent: !!o.opacity, opacity: o.opacity ?? 1, envMapIntensity: 0.6 });
+function fanGeo(pts, tris) {   // flat two-sided membrane: every triangle gets its own vertices and both windings
+  const pos = [], idx = [];
+  for (const t of tris) for (const w of [t, [t[0], t[2], t[1]]]) for (const i of w) { pos.push(pts[i][0], pts[i][1], pts[i][2]); idx.push(idx.length); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+

@@ -20,7 +20,7 @@ Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export
 | `01-constants.js` | Medidas (pantalla 20×15, mundo 60×60), cámara fija inclinada y helpers (`$`, `clamp`, `lerp`, `rng`, `angDiff`, `turn`). |
 | `02-renderer-post.js` | Renderer WebGL, escena, cámara 4:3, luces y sombras, entorno PMREM y pase de posproceso tilt-shift. |
 | `03-geometry-materials.js` | Geometrías y materiales compartidos, más el helper para fusionar mallas. |
-| `04-models.js` | Modelos armados con primitivas: Pip, aldeanos, los tres enemigos, el jefe, ítems, cofre, cartel, reja, puerta, sello y bloque. |
+| `04-models.js` | Modelos armados con primitivas: Pip, aldeanos, los seis enemigos, el jefe, ítems, cofre, cartel, reja, puerta, sello y bloque. |
 | `05-audio.js` | Música y efectos sintetizados con Web Audio; `Sound.toggle()` silencia. |
 | `06-world.js` | Las 11 pantallas (mapas ASCII, enemigos, objetos, NPC) y su construcción. |
 | `07-game-state.js` | Estado `S`, efectos (partículas y anillos) y `newGame()`. |
@@ -56,7 +56,7 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v11`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v12`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -93,6 +93,10 @@ Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `P` inici
 ## Cómo agregar un enemigo
 
 Modelo en `src/js/04-models.js`, función de comportamiento y una entrada en `ENEMY_TYPES` (`src/js/13-enemies.js`): `build`, `update`, `r`, `hp` y, si hace falta, `spin`, `guard`, `split`. El número de la entrada es su carácter en el mapa; la validación lo toma solo.
+
+Los modelos usan los helpers de `src/js/03-geometry-materials.js`: `partGeo(clave, fn)` fusiona con el `Builder` las partes rígidas en una geometría con colores por vértice y la cachea por clave (se construye una sola vez y la comparten todas las instancias), `piece(geo, material, x, y, z)` crea la malla y `enemyMat()` da el material del enemigo (uno por instancia, en la lista `mats` que usa `glow`). Solo van sueltas las partes que anima `update`: `eyes`, `mouth`, `sprout`, `capM`, `mand`, `legs`, `wingL`/`wingR`, `footL`/`footR`.
+
+Ojo con las mallas cuyo `scale` anima `update` (`mouth`, `capM`): `scale.y` es un valor absoluto, así que su geometría tiene que estar en tamaño unidad.
 
 ## Cómo probar a mano
 
