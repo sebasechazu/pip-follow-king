@@ -22,7 +22,7 @@ Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export
 | `03-geometry-materials.js` | Geometrías y materiales compartidos, más el helper para fusionar mallas. |
 | `04-models.js` | Modelos armados con primitivas: Pip, aldeanos, los tres enemigos, el jefe, ítems, cofre, cartel, reja, puerta, sello y bloque. |
 | `05-audio.js` | Música y efectos sintetizados con Web Audio; `Sound.toggle()` silencia. |
-| `06-world.js` | Las 9 pantallas (mapas ASCII, enemigos, objetos, NPC) y su construcción. |
+| `06-world.js` | Las 11 pantallas (mapas ASCII, enemigos, objetos, NPC) y su construcción. |
 | `07-game-state.js` | Estado `S`, efectos (partículas y anillos) y `newGame()`. |
 | `08-collision.js` | Colisión de cajas contra la grilla de tiles y otros sólidos (`moveEnt`). |
 | `09-screens.js` | Cambio de pantalla (`enterScreen`), paneo de cámara y limpieza de lo transitorio al salir. |
@@ -43,7 +43,7 @@ El juego **no guarda nada**: no usa `localStorage`, `sessionStorage`, IndexedDB 
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v4`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v7`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -75,7 +75,7 @@ Se agrega una entrada al final del array `SCREENS` (`src/js/06-world.js`): el í
 
 Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `P` inicio (una sola en todo el mundo), `1`/`2`/`3` enemigos, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
 
-`validateScreens()` corre antes de construir el mundo y corta el arranque con un mensaje en pantalla si el mapa no es de 20×15, hay un carácter desconocido, un cartel sin texto, un NPC sin `NPCS`/`TALK`, dos pantallas en la misma celda o fuera de la grilla, una casilla de borde que da a una celda sin pantalla o a un sólido fijo de la vecina, o no hay exactamente una `P`.
+`validateScreens()` corre antes de construir el mundo y corta el arranque con un mensaje en pantalla si el mapa no es de 20×15, hay un carácter desconocido, un cartel sin texto, un NPC sin `NPCS`/`TALK`, dos pantallas en la misma celda o fuera de la grilla, una casilla de borde que da a una celda sin pantalla o a un sólido fijo de la vecina, no hay exactamente una `P`, o no hay exactamente una pantalla con `hasSeal` con su casilla `X`.
 
 ## Cómo probar a mano
 
@@ -85,5 +85,5 @@ No hay tests automáticos. Pasos:
 2. Servir `dist/` por HTTP (el manifest y el service worker no funcionan con `file://`): por ejemplo `npx serve dist` o `python -m http.server -d dist 8000`.
 3. La primera carga necesita internet para bajar Three.js del CDN; después funciona sin conexión desde la caché.
 4. Recorrido: hablar con la Anciana Marla → entrar al Viejo Hollow → encontrar la llave → abrir la puerta → vencer al Rey Gloomcrown. El HUD muestra el objetivo actual.
-5. Atajos desde la consola: `__game.tp('D5', 10, 7)` salta a la sala del jefe (pantallas `V`, `F1`–`F3`, `D1`–`D5`), `__game.S` expone el estado y `__game.tick(dt)` avanza un paso.
+5. Atajos desde la consola: `__game.tp('D5', 10, 7)` salta a la sala del jefe (pantallas `V`, `F1`–`F5`, `D1`–`D5`), `__game.S` expone el estado y `__game.tick(dt)` avanza un paso.
 6. Para el táctil: emular un dispositivo en las DevTools y recargar.

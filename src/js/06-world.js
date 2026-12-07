@@ -1,5 +1,5 @@
 // ============================================================
-//  WORLD: 9 screens (village, 3 forest, 5 dungeon) on a 3x4 grid
+//  WORLD: 11 screens (village, 5 forest, 5 dungeon) on a 3x4 grid
 // ============================================================
 const SCREENS = [
   { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, torchX: [4, 15], map: [
@@ -19,16 +19,22 @@ const SCREENS = [
     '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#..#', '#..#............#..#', '#..####......####..#', '#..................#', '####################'] },
   { id: 'F3', sx: 0, sz: 2, kind: 'forest', posts: [9, 11], hasSeal: true, map: [
     '##########.#########', '#...b....tX.....a..#', '#........t.........#', '#..t.........2.....#', '#.......bb.........#', '#.r...........t....#', '#....3.............#',
-    '#...................', '#..t.......o.......#', '#.....bb........t..#', '#..........3.......#', '#.t...........b....#', '#....a...b.........#', '#..o........1..t...#', '####################'] },
+    '#.........,.........', '#..t......,o.......#', '#.....bb..,.....t..#', '#.........,3.......#', '#.t.......,...b....#', '#....a...b,........#', '#..o......,.1..t...#', '##########,#########'] },
   { id: 'F1', sx: 1, sz: 2, kind: 'forest', sign: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.', 'Las bellotas doradas crecen donde los arbustos son espesos.'], map: [
     '####################', '#..t.....b.......a.#', '#....bb.......t....#', '#..........1.......#', '#.t............bb..#', '#......r...........#', '#...o.......1..t...#',
     '....................', '#.........3........#', '#.bb.........t.....#', '#....t...~~~~..r...#', '#........~~~~......#', '#..t.......s....o..#', '#.......b..........#', '##########.#########'] },
   { id: 'F2', sx: 2, sz: 2, kind: 'forest', map: [
     '####################', '#..t.........b.....#', '#.....bb......2....#', '#..r.....b.........#', '#.......~~~~~~.....#', '#.t....~~~~~~~~.t..#', '#......~~~.a.~~....#',
-    '.............~.....#', '#......~~~~~~~~....#', '#..o....~~~~...2...#', '#..............b...#', '#...t...1..........#', '#.b.........t......#', '#a............c....#', '####################'] },
+    '......,......~.....#', '#.....,~~~~~~~~....#', '#..o..,.~~~~...2...#', '#.....,........b...#', '#...t.,.1..........#', '#.b...,,,,,.t......#', '#a........,...c....#', '##########,#########'] },
   { id: 'V', sx: 1, sz: 3, kind: 'village', sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '##########.#########', '#....l...,,...s....#', '#.hh......,,.......#', '#.hh...M..,,...hhh.#', '#.hh......,,...hhh.#', '#.....N..,,,...hhh.#', '#..ff...,,,,.......#',
-    '#..f....,,,,...O...#', '#..m....,,,,..l....#', '#......,,,,,,....w.#', '#....,,,,,,,,,,....#', '#...,,,~~~~,,,,....#', '#...,,,~~~~,,,.....#', '#......,,P,,.......#', '####################'] },
+    '##########.#########', '#....l...,,...s....#', '#.hh......,,.......#', '#.hh...M..,,...hhh.#', '#.hh......,,...hhh.#', '#.....N..,,,.O.hhh.#', '#..ff...,,,,.......#',
+    ',,,,,,,,,,,,,,,,,,,,', '#..m....,,,,.......#', '#......,,,,,,.l..w.#', '#....,,,,,,,,,,....#', '#...,,,~~~~,,,,....#', '#...,,,~~~~,,,.....#', '#......,,P,,.......#', '####################'] },
+  { id: 'F4', sx: 0, sz: 3, kind: 'forest', map: [
+    '##########,#########', '#..t.....b,...t...##', '#....bb...,.......##', '#..1.....t,....t..##', '#.........,bb.....##', '#.t.......,........#', '#.........,t..2...##',
+    '#........c,,,,,,,,,,', '#..t.....b........##', '#......bb....t....##', '#..........3......##', '#.t...........b...##', '#....o........t...##', '#..t.........1....##', '####################'] },
+  { id: 'F5', sx: 2, sz: 3, kind: 'forest', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'El cofre de la orilla guarda monedas. ¡Cuidado con los enemigos!'], map: [
+    '##########,#########', '#....t....,....b...#', '#..1,,,,,,,...t...##', '#...,.b...........##', '#.t.,..~~~~........#', '#...,.~~~~~~..t...##', '#...,..~~~~~......##',
+    ',,,,,..~~~~~~..s...#', '#.....~~~~~~...3..##', '#..t...~~~~..c....##', '#...........2.....##', '#.b......t.......o##', '#...............3.##', '#...t.....b.......##', '####################'] },
 ];
 const SOLID_CH = new Set('#~trhfbGDXcsBMNOwlmo'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
@@ -44,7 +50,7 @@ const NPCS = {
     after() { if (S.flags.quest) return; S.flags.quest = true; openSeal(); sfx.seal(); toast('¡El sello del Hollow se ha roto!'); } },
   N: { name: 'Bruna', roam: 1.0, top: 0xc94f3d, bottom: 0x4a4a5a, hair: 0x3b2a20, acc: 0xe8dcc0, hat: 'bandana', apron: true,
     after() { const p = S.p; if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; p.blade.color.set(0x9fe8ff); sfx.key(); toast('¡Espada mejorada!'); } } },
-  O: { name: 'Odo', roam: 1.3, top: 0x4c9a2a, hair: 0xd9a441, acc: 0xf08c2e, hat: 'cap', pack: true,
+  O: { name: 'Odo', roam: 1.0, top: 0x4c9a2a, hair: 0xd9a441, acc: 0xf08c2e, hat: 'cap', pack: true,
     after() {
       const p = S.p, f = S.flags;
       let n = 0;   // both rewards at once if all six arrive in the first visit
@@ -92,6 +98,9 @@ function validateScreens() {
       }
     });
   }
+  const sealed = SCREENS.filter(d => d.hasSeal);
+  if (sealed.length !== 1) fail(`Tiene que haber exactamente una pantalla con hasSeal; hay ${sealed.length}`);
+  if (!sealed[0].map.some(r => r.includes('X'))) fail(`Pantalla ${sealed[0].id}: tiene hasSeal pero no tiene casilla X`);
   if (starts.length !== 1) fail(`Tiene que haber exactamente una casilla P en todo el mundo; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
   for (const d of SCREENS) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
     if (!PASS_CH.has(d.map[z][x])) continue;
