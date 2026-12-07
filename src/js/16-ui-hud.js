@@ -30,18 +30,19 @@ function showEnd(win) {
   $('endtext').innerHTML = win
     ? `El Rey Gloomcrown fue derrotado y el Bosque de Elderwood está a salvo.<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
     : 'Pip cayó en batalla... pero todo héroe merece otra oportunidad.';
-  if (win) sfx.win();
+  $('again').textContent = win ? 'Jugar de nuevo' : 'Seguir desde la aldea';
+  if (win) { sfx.win(); clearSave(); }
 }
 function startPlay() {
   if (S.mode !== 'title') return;
   Sound.init();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
-  S.mode = 'play'; Sound.play(THEMES[S.screen.kind].song); setObjective();
+  S.mode = 'play'; pressed.clear(); Sound.play(THEMES[S.screen.kind].song); setObjective();
 }
 function restart() {
   if (S.mode !== 'win' && S.mode !== 'over') return;
   $('end').classList.add('hidden');
-  newGame(); startPlay();
+  if (S.mode === 'over') respawn(); else { newGame(); startPlay(); }   // dying keeps the progress; winning starts over
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 

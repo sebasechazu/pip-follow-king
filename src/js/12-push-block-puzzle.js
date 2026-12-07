@@ -31,7 +31,7 @@ function checkSwitches(scr) {
   if (all && !scr.solved && scr.gates.length) {
     scr.solved = true;
     for (const g of scr.gates) { g.open = true; S.solid[g.gi] = 0; }
-    sfx.gate(); toast('¡La reja se abre con un chirrido!'); S.shake = 0.3;
+    sfx.gate(); toast('¡La reja se abre con un chirrido!'); S.shake = 0.3; saveGame();
   }
 }
 function updatePlates() {   // stepping on the purple plate sends the blocks home

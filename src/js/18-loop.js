@@ -177,7 +177,17 @@ try { newGame(); } catch (e) {   // a broken screen must be visible on the page,
 }
 resize();
 addEventListener('resize', resize);
-$('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lockLandscape(); startPlay(); });
+const showTitle = () => {   // with a save the title offers Continuar / Nueva partida; without one it stays as it was
+  const has = hasSave();
+  $('menu').classList.toggle('hidden', !has); $('go').classList.toggle('hidden', has); $('ask').classList.add('hidden');
+  if (has) $('cont').focus();
+};
+showTitle();
+$('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lockLandscape(); titleStart(); });
+$('cont').addEventListener('click', continueGame);
+$('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); $('no').focus(); });
+$('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });
+$('yes').addEventListener('click', () => { clearSave(); showTitle(); startPlay(); });   // fresh world: nothing was applied at the title
 $('dlg').addEventListener('pointerdown', () => pressed.add('interact'));
 $('again').addEventListener('click', restart);
 $('mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });

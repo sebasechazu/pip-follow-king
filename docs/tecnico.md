@@ -34,16 +34,29 @@ Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export
 | `15-interaction-dialogue.js` | Interacción (NPC, carteles, cofres, puertas, sello) y cuadros de diálogo. |
 | `16-ui-hud.js` | HUD, objetivo, toast, pantallas de título y fin, `startPlay`, `restart`, `toggleMute`. |
 | `17-input.js` | Teclado y controles táctiles. |
+| `17b-save.js` | Guardado en `localStorage` (una clave con versión), carga de la partida, Continuar / Nueva partida del título y reaparición tras morir. |
 | `18-loop.js` | Animación del mundo, cámara, `resize`, `tick`/`frame`, `update`, arranque y hook `window.__game`. |
 
 ## Datos guardados en el dispositivo
 
-El juego **no guarda nada**: no usa `localStorage`, `sessionStorage`, IndexedDB ni cookies (búsqueda en `src/` y `pwa/` sin resultados). El estado vive en memoria en `S` (`src/js/07-game-state.js`, `newGame()`) y se pierde al recargar. Lo único que queda en el dispositivo es la caché del service worker.
+La partida se guarda en `localStorage`, en una sola clave con número de versión (`pip-hollow-king.save`, `SAVE_V`), desde `src/js/17b-save.js`.
+
+| Se guarda | No se guarda |
+|---|---|
+| `flags` (menos `bossDead`), vida y vida máxima, monedas, bellotas, llave, nivel de espada, tiempo de juego | enemigos, arbustos cortados, corazones y monedas sueltos, el jefe (vuelve entero) |
+| pantalla actual y casilla de entrada | |
+| cofres abiertos, ítems permanentes ya recogidos (bellotas y llave), puerta abierta, sello roto, rejas resueltas | |
+
+- **Guardado automático** (`saveGame()`) al cambiar de pantalla y en cada hito: ítem, cofre, puerta, sello, reja resuelta, charla con recompensa y compra. Si `localStorage` no está disponible o está lleno, el juego sigue igual, sin guardar.
+- **Continuar / Nueva partida:** con partida guardada el título muestra dos botones `<button>` (Enter = Continuar, y una tecla cualquiera no pisa la partida); sin partida, el título queda como antes y arranca con cualquier tecla o toque. "Nueva partida" pide confirmación dentro de la página antes de borrar.
+- **Al morir**, "otra vez" vuelve a la aldea con la vida llena y conserva monedas, bellotas, llave, mejoras, corazones, cofres abiertos y progreso (`respawn()`). **Al ganar**, la partida guardada se borra.
+- **Ids estables:** cofres e ítems se identifican por id de pantalla + casilla (`tileId`), no por índice del array, así que agregar pantallas no invalida los guardados.
+- **Datos inválidos** (JSON roto, otra versión, tipos equivocados, ids que ya no existen) se ignoran sin romper: `readSave()` devuelve `null` y el título arranca como si no hubiera partida; los ids desconocidos se descartan al cargar.
 
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v10`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v11`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -56,7 +69,7 @@ El juego **no guarda nada**: no usa `localStorage`, `sessionStorage`, IndexedDB 
 | Interactuar | E, Enter o L | Botón `bC` (se ilumina cuando hay algo cerca) |
 | Silenciar | M o el botón ♫ del HUD | Botón ♫ |
 
-En el título arranca con cualquier tecla o toque; en la pantalla de fin, Enter o Espacio reinician. La capa táctil aparece si el puntero es grueso o al primer toque; en ese primer toque se pide pantalla completa y orientación horizontal.
+En el título, sin partida guardada, arranca con cualquier tecla o toque; con partida guardada, Enter o el botón Continuar. En la pantalla de fin, Enter o Espacio reinician (tras morir, desde la aldea con la vida llena). La capa táctil aparece si el puntero es grueso o al primer toque; en ese primer toque se pide pantalla completa y orientación horizontal.
 
 ## Cómo agregar una pantalla
 

@@ -3,13 +3,15 @@ const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: fals
 const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact' };
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE']);
 addEventListener('keydown', (e) => {
-  if (GAME_KEYS.has(e.code)) e.preventDefault();
+  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over';
+  const btn = menu && document.activeElement instanceof HTMLButtonElement;   // a focused button handles Enter and Space itself
+  if (GAME_KEYS.has(e.code) && !(btn && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault();
   if (e.repeat) return;
   keys.add(e.code);
-  const a = KEYMAP[e.code]; if (a && a !== 'block') pressed.add(a);
+  const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn) pressed.add(a);
   if (e.code === 'KeyM') toggleMute();
-  if (S.mode === 'title') startPlay();
-  else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space')) restart();
+  if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
+  else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); tj.b = false; });
@@ -47,7 +49,7 @@ const stickEnd = (e) => {
 stickZone.addEventListener('pointerup', stickEnd); stickZone.addEventListener('pointercancel', stickEnd);
 for (const [id, act] of [['bA', 'attack'], ['bB', 'block'], ['bC', 'interact']]) {
   const el = $(id);
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else pressed.add(act); if (S.mode === 'title') startPlay(); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else pressed.add(act); titleStart(); });
   const up = () => { el.classList.remove('dn'); if (act === 'block') tj.b = false; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
 }

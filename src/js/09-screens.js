@@ -25,6 +25,7 @@ function enterScreen(scr, instant) {
   if (instant) { c.fx = c.tx = scr.ox + SW / 2; c.fz = c.tz = scr.oz + SH / 2; c.t = 1; c.axis = null; showOnly(scr, null); }
   else { c.fx = camX(); c.fz = camZ(); c.tx = scr.ox + SW / 2; c.tz = scr.oz + SH / 2; c.t = 0; showOnly(scr, old); }
   setObjective();
+  saveGame();   // changing screen is a milestone; ignored at the title and while a save is being applied
 }
 const camK = () => { const t = S.cam.t; return t * t * (3 - 2 * t); };
 const camX = () => lerp(S.cam.fx, S.cam.tx, camK());

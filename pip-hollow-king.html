@@ -56,8 +56,11 @@ h2{margin:0 0 calc(var(--u)*1.5);font-size:calc(var(--u)*8);font-weight:900;colo
 .keys{font-size:calc(var(--u)*2);line-height:1.7;font-weight:700;background:#1b2033cc;border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*1.2) calc(var(--u)*2.4)}
 body:has(#touch:not(.hidden)) .keys{display:none}
 .keys b{display:inline-block;background:#fff;color:#26304d;border-radius:calc(var(--u)*.6);padding:0 calc(var(--u)*.8);margin:0 calc(var(--u)*.2)}
-#again{margin-top:calc(var(--u)*2.4);font:inherit;font-weight:900;font-size:calc(var(--u)*3);color:#2b2f45;background:#ffd23c;border:0;border-radius:99px;padding:calc(var(--u)*1.2) calc(var(--u)*4);box-shadow:0 calc(var(--u)*.6) 0 #c2410c;cursor:pointer}
-#again:active{transform:translateY(calc(var(--u)*.4));box-shadow:0 calc(var(--u)*.2) 0 #c2410c}
+.btn{margin-top:calc(var(--u)*2.4);font:inherit;font-weight:900;font-size:calc(var(--u)*3);color:#2b2f45;background:#ffd23c;border:0;border-radius:99px;padding:calc(var(--u)*1.2) calc(var(--u)*4);box-shadow:0 calc(var(--u)*.6) 0 #c2410c;cursor:pointer}
+.btn:active{transform:translateY(calc(var(--u)*.4));box-shadow:0 calc(var(--u)*.2) 0 #c2410c}
+.btn.alt{background:#e9ecf5;box-shadow:0 calc(var(--u)*.6) 0 #8a90a8}
+#menu,#ask{display:flex;flex-direction:column;align-items:center}
+#ask p{font-size:calc(var(--u)*2.6);font-weight:700;margin:calc(var(--u)*2) 0 0;max-width:80%}
 #endtext{font-size:calc(var(--u)*2.6);font-weight:700;margin:0;line-height:1.5}
 #touch{position:fixed;inset:0;pointer-events:none;z-index:10}
 #stickzone{position:absolute;left:0;bottom:0;width:50%;height:62%;pointer-events:auto}
@@ -95,10 +98,19 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
   <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
   <div id="title" class="overlay">
     <h1>Pip<small>y el Rey del Hollow</small></h1>
-    <p class="go">Presiona cualquier tecla o toca para empezar</p>
+    <p class="go" id="go">Presiona cualquier tecla o toca para empezar</p>
+    <div id="menu" class="hidden">
+      <button class="btn" id="cont">Continuar</button>
+      <button class="btn alt" id="new">Nueva partida</button>
+    </div>
+    <div id="ask" class="hidden">
+      <p>¿Borrar la partida guardada y empezar de cero?</p>
+      <button class="btn" id="yes">Sí, borrar</button>
+      <button class="btn alt" id="no">Cancelar</button>
+    </div>
     <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> silenciar</div>
   </div>
-  <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button id="again">Jugar de nuevo</button></div>
+  <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button class="btn" id="again">Jugar de nuevo</button></div>
 </div>
 <div id="touch" class="hidden">
   <div id="stickzone"><div id="stick"><div id="knob"></div></div></div>
@@ -1093,7 +1105,7 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: new Array(GW * GH).fill('#'), solid: new Uint8Array(GW * GH).fill(1), screens: [], screen: null, solids: [], proj: [], fx: [], rings: [],
-        shake: 0, hitstop: 0, dlg: null, toastT: 0, endT: 0, time: 0, p: null, cam: { fx: 0, fz: 0, tx: 0, tz: 0, t: 1, dur: 0.6, axis: null, px: 0, pz: 0 } };
+        shake: 0, hitstop: 0, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], p: null, cam: { fx: 0, fz: 0, tx: 0, tz: 0, t: 1, dur: 0.6, axis: null, px: 0, pz: 0 } };
   S.screens = SCREENS.map(buildScreen);
   const h = buildHero();
   S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1,
@@ -1161,6 +1173,7 @@ function enterScreen(scr, instant) {
   if (instant) { c.fx = c.tx = scr.ox + SW / 2; c.fz = c.tz = scr.oz + SH / 2; c.t = 1; c.axis = null; showOnly(scr, null); }
   else { c.fx = camX(); c.fz = camZ(); c.tx = scr.ox + SW / 2; c.tz = scr.oz + SH / 2; c.t = 0; showOnly(scr, old); }
   setObjective();
+  saveGame();   // changing screen is a milestone; ignored at the title and while a save is being applied
 }
 const camK = () => { const t = S.cam.t; return t * t * (3 - 2 * t); };
 const camX = () => lerp(S.cam.fx, S.cam.tx, camK());
@@ -1183,7 +1196,9 @@ function updateItems(dt) {
     else if (it.kind === 'heart') { p.hp = Math.min(p.maxHp, p.hp + 2); sfx.heart(); }
     else if (it.kind === 'acorn') { p.acorns++; sfx.acorn(); toast(`¡Bellota dorada! (${p.acorns}/6)`); }
     else if (it.kind === 'key') { p.hasKey = true; sfx.key(); toast('¡Obtuviste la llave pequeña!'); setObjective(); }
+    if (it.perm) S.taken.push(tileId(scr, it.x, it.z));
     scr.group.remove(it.mesh); scr.items.splice(i, 1);
+    saveGame();
   }
 }
 
@@ -1326,7 +1341,7 @@ function checkSwitches(scr) {
   if (all && !scr.solved && scr.gates.length) {
     scr.solved = true;
     for (const g of scr.gates) { g.open = true; S.solid[g.gi] = 0; }
-    sfx.gate(); toast('¡La reja se abre con un chirrido!'); S.shake = 0.3;
+    sfx.gate(); toast('¡La reja se abre con un chirrido!'); S.shake = 0.3; saveGame();
   }
 }
 function updatePlates() {   // stepping on the purple plate sends the blocks home
@@ -1628,7 +1643,7 @@ function hitBoss(b, dmg) {
 }
 
 // ---- interaction & dialogue ----
-function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; } }
+function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; saveGame(); } }
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
   for (const it of S.screen.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }
@@ -1644,9 +1659,10 @@ function doInteract(it) {
   else if (it.kind === 'chest') {
     it.open = true; sfx.door(); burst(it.x, 0.6, it.z, 0xffd23c, 10, 3);
     if (it.content === 'heart') { p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); } else { p.coins += 20; sfx.coin(); toast('¡Encontraste 20 monedas!'); }
+    saveGame();
   } else if (it.kind === 'door') {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
-    it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3;
+    it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra el paso. Quizá la anciana de la aldea sepa cómo romperlo.']);
 }
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
@@ -1663,7 +1679,7 @@ function updateDialog(dt) {
   }
   if (pressed.has('interact') || pressed.has('attack')) {
     if (d.n < line.length) { d.n = line.length; typeLine(line, d.n); }
-    else if (++d.i >= d.lines.length) { $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play'; if (d.done) d.done(); updateHUD(); setObjective(); }
+    else if (++d.i >= d.lines.length) { $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play'; if (d.done) d.done(); updateHUD(); setObjective(); saveGame(); }
     else { d.n = 0; typeLine(d.lines[d.i], 0); }
   }
 }
@@ -1700,18 +1716,19 @@ function showEnd(win) {
   $('endtext').innerHTML = win
     ? `El Rey Gloomcrown fue derrotado y el Bosque de Elderwood está a salvo.<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
     : 'Pip cayó en batalla... pero todo héroe merece otra oportunidad.';
-  if (win) sfx.win();
+  $('again').textContent = win ? 'Jugar de nuevo' : 'Seguir desde la aldea';
+  if (win) { sfx.win(); clearSave(); }
 }
 function startPlay() {
   if (S.mode !== 'title') return;
   Sound.init();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
-  S.mode = 'play'; Sound.play(THEMES[S.screen.kind].song); setObjective();
+  S.mode = 'play'; pressed.clear(); Sound.play(THEMES[S.screen.kind].song); setObjective();
 }
 function restart() {
   if (S.mode !== 'win' && S.mode !== 'over') return;
   $('end').classList.add('hidden');
-  newGame(); startPlay();
+  if (S.mode === 'over') respawn(); else { newGame(); startPlay(); }   // dying keeps the progress; winning starts over
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 
@@ -1720,13 +1737,15 @@ const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: fals
 const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact' };
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE']);
 addEventListener('keydown', (e) => {
-  if (GAME_KEYS.has(e.code)) e.preventDefault();
+  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over';
+  const btn = menu && document.activeElement instanceof HTMLButtonElement;   // a focused button handles Enter and Space itself
+  if (GAME_KEYS.has(e.code) && !(btn && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault();
   if (e.repeat) return;
   keys.add(e.code);
-  const a = KEYMAP[e.code]; if (a && a !== 'block') pressed.add(a);
+  const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn) pressed.add(a);
   if (e.code === 'KeyM') toggleMute();
-  if (S.mode === 'title') startPlay();
-  else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space')) restart();
+  if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
+  else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); tj.b = false; });
@@ -1764,11 +1783,99 @@ const stickEnd = (e) => {
 stickZone.addEventListener('pointerup', stickEnd); stickZone.addEventListener('pointercancel', stickEnd);
 for (const [id, act] of [['bA', 'attack'], ['bB', 'block'], ['bC', 'interact']]) {
   const el = $(id);
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else pressed.add(act); if (S.mode === 'title') startPlay(); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else pressed.add(act); titleStart(); });
   const up = () => { el.classList.remove('dn'); if (act === 'block') tj.b = false; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
 }
 
+// ============================================================
+//  SAVE GAME: one localStorage key with a version number; anything unreadable is ignored
+// ============================================================
+const SAVE_KEY = 'pip-hollow-king.save', SAVE_V = 1;
+const tileId = (scr, x, z) => scr.id + ':' + Math.floor(x - scr.ox) + ',' + Math.floor(z - scr.oz);   // stable id: screen + tile
+const homeScreen = () => S.screens.find(s => s.map.some(r => r.includes('P')));
+
+function readSave() {   // null when there is nothing usable: missing, corrupt, another version or wrong types
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!d || d.v !== SAVE_V || !d.flags || typeof d.flags !== 'object' || !d.screen || typeof d.screen.id !== 'string') return null;
+    for (const k of ['hp', 'maxHp', 'coins', 'acorns', 'lvl', 'time']) if (typeof d[k] !== 'number' || !isFinite(d[k])) return null;
+    return typeof d.hasKey === 'boolean' ? d : null;
+  } catch (e) { return null; }
+}
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* no storage: nothing to clear */ } }
+function hasSave() { return !!readSave(); }
+
+function snapshot() {
+  const p = S.p, scr = S.screen;
+  return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
+    screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
+    taken: [...S.taken],                                                          // permanent items already picked up
+    chests: S.screens.flatMap(s => s.chests.filter(c => c.open).map(c => tileId(s, c.x, c.z))),
+    doors: S.screens.filter(s => s.doors.some(d => d.open)).map(s => s.id),
+    seal: S.screens.some(s => s.seal && s.seal.open),
+    gates: S.screens.filter(s => s.solved).map(s => s.id) };
+}
+function saveGame() {   // every milestone calls this; without storage, or once the king is dead, it does nothing
+  if (!S || S.mode === 'title' || S.flags.bossDead) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage missing or full: the game goes on without saving */ }
+}
+
+function solvePuzzle(scr) {   // a solved puzzle comes back solved: blocks on the plates, plates green, gate open
+  const free = scr.switches.filter(w => !scr.blocks.some(b => Math.floor(b.x) === w.gx && Math.floor(b.z) === w.gz));
+  for (const b of scr.blocks) {
+    const w = free.shift(); if (!w) break;
+    S.solid[Math.floor(b.z) * GW + Math.floor(b.x)] = 0;
+    b.x = b.ax = w.x; b.z = b.az = w.z; b.at = 0; S.solid[w.gz * GW + w.gx] = 1;
+  }
+  for (const w of scr.switches) { w.pressed = true; w.mesh.material.color.set(0x4cd964); w.mesh.position.y = 0.02; }
+  for (const g of scr.gates) { g.open = true; S.solid[g.gi] = 0; }
+  scr.solved = true;
+}
+function nearestFree(scr, x, z) {   // closest tile of the screen where Pip fits, so a save never drops him inside a solid
+  let best = [S.start.x, S.start.z], bd = Infinity;
+  for (let tz = 0; tz < SH; tz++) for (let tx = 0; tx < SW; tx++) {
+    const cx = scr.ox + tx + 0.5, cz = scr.oz + tz + 0.5;
+    if (!freeAt(cx, cz, S.p.r)) continue;
+    const d = (cx - x) ** 2 + (cz - z) ** 2; if (d < bd) { bd = d; best = [cx, cz]; }
+  }
+  return best;
+}
+function applySave(d, home) {   // put a save into the freshly built world; home = back to the village with full life (after dying)
+  const p = S.p, ids = (a) => new Set(Array.isArray(a) ? a.filter(x => typeof x === 'string') : []);
+  for (const k in d.flags) if (typeof d.flags[k] === 'boolean' && k !== 'bossDead') S.flags[k] = d.flags[k];
+  p.maxHp = clamp(Math.round(d.maxHp), 2, 40); p.hp = clamp(Math.round(d.hp), 1, p.maxHp);
+  p.coins = clamp(Math.round(d.coins), 0, 99999); p.acorns = clamp(Math.round(d.acorns), 0, 99);
+  p.lvl = d.lvl >= 2 ? 2 : 1; if (p.lvl > 1) p.blade.color.set(0x9fe8ff);
+  p.hasKey = d.hasKey; S.time = Math.max(0, d.time);
+  S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
+  const chests = ids(d.chests), doors = ids(d.doors), gates = ids(d.gates);
+  for (const s of S.screens) {
+    s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
+    for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
+    for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
+    if (d.seal === true && s.seal) { s.seal.open = true; S.solid[s.seal.gi] = 0; }
+    if (gates.has(s.id)) solvePuzzle(s);
+  }
+  const scr = home ? homeScreen() : S.screens.find(s => s.id === d.screen.id) || homeScreen();
+  enterScreen(scr, true);
+  let x = home ? S.start.x : scr.ox + clamp(Math.floor(d.screen.tx) || 0, 0, SW - 1) + 0.5, z = home ? S.start.z : scr.oz + clamp(Math.floor(d.screen.tz) || 0, 0, SH - 1) + 0.5;
+  if (!freeAt(x, z, p.r)) [x, z] = nearestFree(scr, x, z);
+  p.x = x; p.z = z; p.kx = p.kz = 0;
+  if (home) p.hp = p.maxHp;
+}
+
+function continueGame() {   // title, with a save: start where it was saved
+  if (S.mode !== 'title') return;
+  const d = readSave();
+  if (d) applySave(d);
+  startPlay(); saveGame();
+}
+function titleStart() { if (S.mode === 'title' && !hasSave()) startPlay(); }   // any key or tap only starts when nothing is saved
+function respawn() {   // after dying: the village, full life, everything else kept
+  const d = snapshot();
+  newGame(); applySave(d, true); startPlay(); saveGame();
+}
 // ---- per-frame world animation that runs in every mode ----
 function animateWorld(dt) {
   const scr = S.screen, t = timeU.value, p = S.p;
@@ -1948,7 +2055,17 @@ try { newGame(); } catch (e) {   // a broken screen must be visible on the page,
 }
 resize();
 addEventListener('resize', resize);
-$('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lockLandscape(); startPlay(); });
+const showTitle = () => {   // with a save the title offers Continuar / Nueva partida; without one it stays as it was
+  const has = hasSave();
+  $('menu').classList.toggle('hidden', !has); $('go').classList.toggle('hidden', has); $('ask').classList.add('hidden');
+  if (has) $('cont').focus();
+};
+showTitle();
+$('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lockLandscape(); titleStart(); });
+$('cont').addEventListener('click', continueGame);
+$('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); $('no').focus(); });
+$('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });
+$('yes').addEventListener('click', () => { clearSave(); showTitle(); startPlay(); });   // fresh world: nothing was applied at the title
 $('dlg').addEventListener('pointerdown', () => pressed.add('interact'));
 $('again').addEventListener('click', restart);
 $('mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });

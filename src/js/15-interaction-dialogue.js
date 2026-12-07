@@ -1,5 +1,5 @@
 // ---- interaction & dialogue ----
-function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; } }
+function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; saveGame(); } }
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
   for (const it of S.screen.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }
@@ -15,9 +15,10 @@ function doInteract(it) {
   else if (it.kind === 'chest') {
     it.open = true; sfx.door(); burst(it.x, 0.6, it.z, 0xffd23c, 10, 3);
     if (it.content === 'heart') { p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); } else { p.coins += 20; sfx.coin(); toast('¡Encontraste 20 monedas!'); }
+    saveGame();
   } else if (it.kind === 'door') {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
-    it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3;
+    it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra el paso. Quizá la anciana de la aldea sepa cómo romperlo.']);
 }
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
@@ -34,7 +35,7 @@ function updateDialog(dt) {
   }
   if (pressed.has('interact') || pressed.has('attack')) {
     if (d.n < line.length) { d.n = line.length; typeLine(line, d.n); }
-    else if (++d.i >= d.lines.length) { $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play'; if (d.done) d.done(); updateHUD(); setObjective(); }
+    else if (++d.i >= d.lines.length) { $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play'; if (d.done) d.done(); updateHUD(); setObjective(); saveGame(); }
     else { d.n = 0; typeLine(d.lines[d.i], 0); }
   }
 }

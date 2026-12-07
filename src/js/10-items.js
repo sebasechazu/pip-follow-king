@@ -15,7 +15,9 @@ function updateItems(dt) {
     else if (it.kind === 'heart') { p.hp = Math.min(p.maxHp, p.hp + 2); sfx.heart(); }
     else if (it.kind === 'acorn') { p.acorns++; sfx.acorn(); toast(`¡Bellota dorada! (${p.acorns}/6)`); }
     else if (it.kind === 'key') { p.hasKey = true; sfx.key(); toast('¡Obtuviste la llave pequeña!'); setObjective(); }
+    if (it.perm) S.taken.push(tileId(scr, it.x, it.z));
     scr.group.remove(it.mesh); scr.items.splice(i, 1);
+    saveGame();
   }
 }
 
