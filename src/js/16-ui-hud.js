@@ -17,7 +17,7 @@ function objective() {
   if (f.bossDead) return '';
   if (!f.quest) return 'Habla con la Anciana Marla';
   if (f.door) return 'Derrota al Rey Gloomcrown';
-  if (f.key) return 'Abre la puerta del Hollow';
+  if (S.p.hasKey) return 'Abre la puerta del Hollow';
   if (f.entered) return 'Encuentra la llave pequeña';
   return 'Entra al Viejo Hollow (al oeste del bosque y luego al norte)';
 }

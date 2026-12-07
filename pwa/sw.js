@@ -1,5 +1,5 @@
 // Offline copy of the game: network first, cache fallback. Bump CACHE when the game changes so old copies are dropped.
-const CACHE = 'pip-v1';
+const CACHE = 'pip-v2';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

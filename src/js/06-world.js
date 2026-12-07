@@ -4,7 +4,7 @@
 const SCREENS = [
   { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, map: [
     '####################', '#..................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#',
-    '....................', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', '####################'] },
+    '...................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', '####################'] },
   { id: 'D4', sx: 0, sz: 0, kind: 'dungeon', map: [
     '####################', '#..................#', '#.c....2......3....#', '#..................#', '#...####....####...#', '#...#..........#...#', '#...#..........#...#',
     '#...................', '#...#..........#...#', '#...#..........#...#', '#...####....####...#', '#..................#', '#......3....2......#', '#..................#', '##########.#########'] },
@@ -51,7 +51,10 @@ const NPCS = {
   O: { name: 'Odo', roam: 1.3, top: 0x4c9a2a, hair: 0xd9a441, acc: 0xf08c2e, hat: 'cap', pack: true,
     after() {
       const p = S.p, f = S.flags;
-      if ((!f.odo1 && p.acorns >= 3) || (f.odo1 && !f.odo2 && p.acorns >= 6)) { f.odo1 = true; if (p.acorns >= 6) f.odo2 = true; p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); }
+      let n = 0;   // both rewards at once if all six arrive in the first visit
+      if (!f.odo1 && p.acorns >= 3) { f.odo1 = true; n++; }
+      if (!f.odo2 && p.acorns >= 6) { f.odo2 = true; n++; }
+      if (n) { p.maxHp += 2 * n; p.hp = p.maxHp; sfx.heart(); toast(n > 1 ? '¡Obtuviste dos contenedores de corazón!' : '¡Obtuviste un contenedor de corazón!'); }
     } },
 };
 const TALK = {
@@ -62,6 +65,7 @@ const TALK = {
     : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
     : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
   O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Seis bellotas doradas, y el bosque vuelve a estar a salvo! ¡Eres una maravilla, Pip!']
+    : !f.odo1 && p.acorns >= 6 ? ['¡¿Las seis de una vez?! Nunca había visto tal botín. ¡Toma mis dos contenedores de corazón!']
     : f.odo1 && p.acorns >= 6 ? ['¡¿Las seis?! Nunca había visto tal botín. ¡Toma mi último contenedor de corazón!']
     : p.acorns >= 3 ? ['¡Tres bellotas doradas! Qué maravilla. Aquí tienes un contenedor de corazón, como te prometí.']
     : ['¡Soy Odo y colecciono bellotas doradas! El bosque esconde seis.', `Tráeme tres y te cambio un contenedor de corazón. Tienes ${p.acorns}.`]; },
