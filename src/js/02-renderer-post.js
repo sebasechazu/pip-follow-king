@@ -72,7 +72,7 @@ let camDist = 40;
 (function fitCamera() {
   const dir = new THREE.Vector3(0, Math.sin(TILT), Math.cos(TILT)), center = new THREE.Vector3(SW / 2, 0, SH / 2);
   const pts = [[0, 0, 0], [SW, 0, 0], [0, 0, SH + 0.15], [SW, 0, SH + 0.15], [0, 1.5, 0], [SW, 1.5, 0]].map(p => new THREE.Vector3(...p));
-  const c = camera.clone(); let lo = 5, hi = 300;
+  const c = camera.clone(); c.aspect = 4 / 3; c.updateProjectionMatrix(); let lo = 5, hi = 300;   // the fit stays 4:3: a wider view only adds scenery on the sides
   for (let i = 0; i < 30; i++) {
     const mid = (lo + hi) / 2;
     c.position.copy(dir).multiplyScalar(mid).add(center); c.lookAt(center); c.updateMatrixWorld();

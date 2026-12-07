@@ -2,39 +2,50 @@
 //  WORLD: 11 screens (village, 5 forest, 5 dungeon) on a 3x4 grid
 // ============================================================
 const SCREENS = [
-  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, torchX: [4, 15], map: [
-    '####################', '#..................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#',
-    '...................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', '####################'] },
-  { id: 'D4', sx: 0, sz: 0, kind: 'dungeon', torchX: [3, 16], chest: 'heart', map: [
-    '####################', '#..................#', '#.c....2......3....#', '#..................#', '#...####....####...#', '#...#..........#...#', '#...#....4.....#...#',
-    '#...................', '#...#..........#...#', '#...#..........#...#', '#...####....####...#', '#..................#', '#......3....2......#', '#..................#', '##########.#########'] },
-  { id: 'D1', sx: 0, sz: 1, kind: 'dungeon', torchX: [5, 14], entered: true, map: [
-    '##########.#########', '#.........D........#', '#..................#', '#..##..........##..#', '#..#......1.....#..#', '#.........##.......#', '#....1....##.......#',
-    '#...................', '#.........##.......#', '#.........##....3..#', '#..#............#..#', '#..##..........##..#', '#...............5..#', '#........1.........#', '##########.#########'] },
-  { id: 'D2', sx: 1, sz: 1, kind: 'dungeon', torchX: [4, 16], map: [
-    '####################', '#..................#', '#....4...#.........#', '#........#.........#', '#....S...#......S..#', '#........#.........#', '#........#.........#',
-    '..............r.r..G', '#........#.........#', '#........#.........#', '#........#.........#', '#....B...#...B.....#', '#........#....6....#', '#.R...............##', '####################'] },
-  { id: 'D3', sx: 2, sz: 1, kind: 'dungeon', torchX: [6, 13], map: [
-    '####################', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#',
-    '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#.5#', '#..#............#..#', '#..####...6..####..#', '#..................#', '####################'] },
-  { id: 'F3', sx: 0, sz: 2, kind: 'forest', posts: [9, 11], hasSeal: true, map: [
-    '##########.#########', '#...b....tX.....a..#', '#........t.........#', '#..t.........2.....#', '#.......bb.........#', '#.r...........t....#', '#....3.............#',
-    '#.........,.........', '#..t......,o.......#', '#.....bb..,.....t..#', '#.........,3.......#', '#.t.......,...b....#', '#....a...b,......6.#', '#..o......,.1..t...#', '##########,#########'] },
+  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, torchX: ['4', '15'], map: [
+    '####################', '#..................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', 
+    '...................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', 
+    '####################'] },
+  { id: 'D4', sx: 0, sz: 0, kind: 'dungeon', torchX: ['3', '16'], chest: 'heart', map: [
+    '####################', '#..................#', '#.c....2......3....#', '#..................#', '#...####....####...#', '#...#..........#...#', '#...#....4.....#...#', 
+    '#...................', '#...#..........#...#', '#...#..........#...#', '#...####....####...#', '#..................#', '#......3....2......#', '#..................#', 
+    '##########.#########'] },
+  { id: 'D1', sx: 0, sz: 1, kind: 'dungeon', torchX: ['5', '14'], entered: true, map: [
+    '##########.#########', '#.........D........#', '#..................#', '#..##..........##..#', '#..#......1.....#..#', '#.........##.......#', '#....1....##.......#', 
+    '#...................', '#.........##.......#', '#.........##....3..#', '#..#............#..#', '#..##..........##..#', '#...............5..#', '#........1.........#', 
+    '##########.#########'] },
+  { id: 'D2', sx: 1, sz: 1, kind: 'dungeon', torchX: ['4', '16'], map: [
+    '####################', '#..................#', '#....4...#.........#', '#........#.........#', '#....S...#......S..#', '#........#.........#', '#........#.........#', 
+    '..............r.r..G', '#........#.........#', '#........#.........#', '#........#.........#', '#....B...#...B.....#', '#........#....6....#', '#.R...............##', 
+    '####################'] },
+  { id: 'D3', sx: 2, sz: 1, kind: 'dungeon', torchX: ['6', '13'], map: [
+    '####################', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#', 
+    '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#.5#', '#..#............#..#', '#..####...6..####..#', '#..................#', 
+    '####################'] },
+  { id: 'F3', sx: 0, sz: 2, kind: 'forest', posts: ['9', '11'], hasSeal: true, map: [
+    '##########.#########', '#...b....tX.....a...', '#........t..........', '#..t.2..............', '#.......bb........t.', '#.r...........t.....', '#....3..............', 
+    '#........,,,,,,,,,,,', '#..t......,o3.......', '#.....bb..,.....t.b.', '#.........,.........', '#.t.......,...b.1...', '#....a...b,......6r.', '#..o.b....,....t..b.', 
+    '#........,,,........'] },
   { id: 'F1', sx: 1, sz: 2, kind: 'forest', sign: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.', 'Las bellotas doradas crecen donde los arbustos son espesos.'], map: [
-    '####################', '#..t.....b.......a.#', '#.4..bb.......t....#', '#..........1.......#', '#.t............bb..#', '#......r...........#', '#...o.......1..t...#',
-    '....................', '#.........3........#', '#.bb.........t.....#', '#....t...~~~~..r...#', '#........~~~~......#', '#..t.......s....o.6#', '#.......b..........#', '##########.#########'] },
+    '####################', '...t.....b.......a..', '..4..bb.......t...r.', '...........1........', '..t............bb...', '.......r............', '....o.......1..t....', 
+    ',,,,,,,,,,,,,,,,,,,,', '..........3.........', '..bb.........t....t.', '.t...t...~~~~..r....', '.........~~~~.......', '...t.......s....o.6.', '.b......b........t..', 
+    '.........,,,........'] },
   { id: 'F2', sx: 2, sz: 2, kind: 'forest', map: [
-    '####################', '#..t.........b.....#', '#.....bb......2....#', '#..r.....b.......5.#', '#.......~~~~~~.....#', '#.t....~~~4~~~~.t..#', '#......~~~.a.~~....#',
-    '......,......~.....#', '#.....,~~~~~~~~....#', '#..o..,.~~~~...2...#', '#.....,........b...#', '#...t.,.1..........#', '#.b...,,,,,.t......#', '#a........,...c....#', '##########,#########'] },
+    '####################', '...t.........b.....#', '......bb......2....#', '.t.r.....b.......5.#', '........~~~~~~.....#', '..t....~~~4~~~~.t..#', '.......~~~.a.~~....#', 
+    ',,,,,,,......~.....#', '......,~~~~~~~~....#', '...o..,.~~~~...2...#', '......,........b...#', '....t.,..........1.#', '.bb...,,,,,.t....t.#', '.a........,...c....#', 
+    '.........,,,.......#'] },
   { id: 'V', sx: 1, sz: 3, kind: 'village', sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '##########.#########', '#....l...,,...s....#', '#.hh......,,.......#', '#.hh...M..,,...hhh.#', '#.hh......,,...hhh.#', '#.....N..,,,.O.hhh.#', '#..ff...,,,,.......#',
-    ',,,,,,,,,,,,,,,,,,,,', '#..m....,,,,.......#', '#......,,,,,,.l..w.#', '#....,,,,,,,,,,....#', '#...,,,~~~~,,,,....#', '#...,,,~~~~,,,.....#', '#......,,P,,.......#', '####################'] },
+    '.........,,,........', '.t...l...,,...s...b.', '..hh......,,........', '..hh...M..,,...hhh..', '..hh......,,...hhh..', '......N..,,,.O.hhh..', '...ff...,,,,........', 
+    ',,,,,,,,,,,,,,,,,,,,', '...m....,,,,........', '.......,,,,,,.l..w..', '.....,,,,,,,,,,...t.', '....,,,~~~~,,,,.....', '.r..,,,~~~~,,,......', '.......,,P,,........', 
+    '####################'] },
   { id: 'F4', sx: 0, sz: 3, kind: 'forest', map: [
-    '##########,#########', '#..t.....b,...t...##', '#....bb...,.......##', '#..1.....t,....t..##', '#.........,bb.....##', '#.t.......,........#', '#.........,t..2...##',
-    '#........c,,,,,,,,,,', '#..t.....b........##', '#......bb....t....##', '#....5.....3......##', '#.t...........b...##', '#....o........t...##', '#..t.........1....##', '####################'] },
+    '#........,,,........', '#..t.r...b,.t.t.....', '#....bb...,......t..', '#..1.....t,....t....', '#.........,bb.......', '#.t.......,.........', '#.........,t..2..b..', 
+    '#........c,,,,,,,,,,', '#..t.....b..........', '#......bb....t......', '#....5.....3........', '#.t...........b..r..', '#....o........t.....', '#..t.........1......', 
+    '####################'] },
   { id: 'F5', sx: 2, sz: 3, kind: 'forest', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'El cofre de la orilla guarda monedas. ¡Cuidado con los enemigos!'], map: [
-    '##########,#########', '#....t....,....b...#', '#..1,,,,,,,...t...##', '#...,.b...........##', '#.t.,..~~~~........#', '#...,.~~~~~~..t...##', '#...,..~~~~~......##',
-    ',,,,,..~~~~~~..s...#', '#.....~~~~~~...3..##', '#..t...~~~~..c....##', '#...........2.....##', '#.b......t.......o##', '#...............3.##', '#...t.....b.......##', '####################'] },
+    '.........,,,.......#', '.t...tb...,....b.t.#', '...1,,,,,,,...t...##', '....,.b...........##', '..t.,..~~~~........#', '....,.~~~~~~..t...##', '....,..~~~~~......##', 
+    ',,,,,..~~~~~~..s...#', '......~~~~~~...3..##', '...t...~~~~..c....##', '.r..........2.....##', '..b......t.......o##', '................3.##', '....t.....b.......##', 
+    '####################'] },
 ];
 const SOLID_CH = new Set('#~trhfbGDXcsBMNOwlmo'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
@@ -172,6 +183,8 @@ function addStump(B, x, z, rnd) {
   else B.add(GEO.cyl, 0x8a5a2b, x + 0.3, 0.12, z - 0.2, 0.12, 0.6, 0.12, 0.5, 0, Math.PI / 2);   // fallen log
 }
 
+// How much of the village grass colour a world point takes: 1 inside the village, fading out over a few tiles into the forest.
+const villageMix = (gx, gz, v) => { const d = Math.max(v.sx * SW - gx, gx - (v.sx + 1) * SW, v.sz * SH - gz, gz - (v.sz + 1) * SH, 0), k = clamp(1 - d / 7, 0, 1); return k * k * (3 - 2 * k); };
 function makeFloor(scr) {
   const px = 48, cv = document.createElement('canvas'); cv.width = SW * px; cv.height = SH * px;
   const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = scr.kind === 'dungeon';
@@ -189,25 +202,31 @@ function makeFloor(scr) {
       }
     }
   } else {   // grass: one continuous surface with soft patches, no grid
-    g.fillStyle = scr.kind === 'village' ? '#74d24e' : '#5fc248'; g.fillRect(0, 0, cv.width, cv.height);
-    for (let i = 0; i < 240; i++) {
-      const x = rnd() * cv.width, y = rnd() * cv.height, r = 40 + rnd() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, rnd() < 0.5 ? 'rgba(255,255,190,0.11)' : 'rgba(10,70,10,0.11)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    // one surface for the whole world, so screens that open into each other show no seam: the colour follows the distance to the village and the patches sit on a world grid
+    const low = document.createElement('canvas'); low.width = SW * 4; low.height = SH * 4;
+    const lg = low.getContext('2d'), img = lg.createImageData(low.width, low.height), vil = SCREENS.find(d => d.kind === 'village');
+    for (let j = 0; j < low.height; j++) for (let i = 0; i < low.width; i++) {
+      const k = villageMix(scr.ox + (i + 0.5) / 4, scr.oz + (j + 0.5) / 4, vil), o = (j * low.width + i) * 4;
+      img.data[o] = 95 + 21 * k; img.data[o + 1] = 194 + 16 * k; img.data[o + 2] = 72 + 6 * k; img.data[o + 3] = 255;
     }
+    lg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, cv.width, cv.height);
+    const PP = 56, PR = 150;
+    for (let cz = Math.floor((scr.oz * px - PR) / PP); cz <= Math.floor((scr.oz * px + cv.height + PR) / PP); cz++)
+      for (let cx = Math.floor((scr.ox * px - PR) / PP); cx <= Math.floor((scr.ox * px + cv.width + PR) / PP); cx++) {
+        const q = rng(977 + cx * 7919 + cz * 104729), x = (cx + q()) * PP - scr.ox * px, y = (cz + q()) * PP - scr.oz * px, r = 40 + q() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, q() < 0.5 ? 'rgba(255,255,190,0.11)' : 'rgba(10,70,10,0.11)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
     for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
       const ch = scr.map[z][x];
       if (ch === ',') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
-      if (ch === '~') {   // sand under and around the water
-        const m = 13, l = at(x - 1, z) === '~' ? 0 : m, r = at(x + 1, z) === '~' ? 0 : m, t = at(x, z - 1) === '~' ? 0 : m, d = at(x, z + 1) === '~' ? 0 : m;
-        g.fillStyle = '#ead9a4'; blob(x * px - l, z * px - t, px + l + r, px + t + d, 10);
-      }
     }
     for (let i = 0; i < 1100; i++) {   // pebbles on the path, blades on the grass
       const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
       if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
       else if (ch === '.' || ch === 'P') { g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(190,255,150,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - 5 - rnd() * 6); g.stroke(); }
     }
+    if (scr.kind !== 'village') drawShore(g, scr, px);   // the village fountain has a stone rim and no beach
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0.25 }));
@@ -223,37 +242,100 @@ const GLOW_TEX = (() => {   // soft radial glow used by the torches
   return new THREE.CanvasTexture(c);
 })();
 const PUFF_MAT = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 1, transparent: true, opacity: 0.8 });   // chimney smoke
-const WATER_MAT = new THREE.ShaderMaterial({
-  uniforms: { uTime: timeU, uA: { value: new THREE.Color(0x1668b8) }, uB: { value: new THREE.Color(0x6fdcf5) }, uF: { value: new THREE.Color(0xffffff) } },
-  vertexShader: 'attribute vec4 shore; varying vec2 vW; varying vec4 vS; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; vS = shore; gl_Position = projectionMatrix * viewMatrix * w; }',
+// Land mask of the whole world, blurred: 1 = land, 0 = open water. Sampled in world space, so the shoreline and the depth
+// are continuous across tiles and screens, and corners come out rounded.
+let LAND = null, LAND_TEX = null;
+function landField() {
+  if (LAND) return LAND;
+  const R = 8, W = GW * R, H = GH * R, a = new Float32Array(W * H).fill(1), b = new Float32Array(W * H), rad = 1;   // 0.25 tiles of blur: the shore stays on the collision edge and only the corners round off
+  for (const d of SCREENS) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+    const v = d.map[z][x] === '~' ? 0 : 1, gx = (d.sx * SW + x) * R, gz = (d.sz * SH + z) * R;
+    for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) a[(gz + j) * W + gx + i] = v;
+  }
+  for (let pass = 0; pass < 2; pass++) {   // box blur twice: 0.5 falls exactly on the tile edge, corners round off
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let k = -rad; k <= rad; k++) { const xx = x + k; if (xx >= 0 && xx < W) { s += a[y * W + xx]; n++; } } b[y * W + x] = s / n; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let k = -rad; k <= rad; k++) { const yy = y + k; if (yy >= 0 && yy < H) { s += b[yy * W + x]; n++; } } a[y * W + x] = s / n; }
+  }
+  return LAND = { R, W, H, a };
+}
+const sampleField = (f, x, z) => {   // bilinear sample of a world field in tile coordinates
+  const fx = clamp(x * f.R - 0.5, 0, f.W - 1.001), fz = clamp(z * f.R - 0.5, 0, f.H - 1.001), x0 = fx | 0, z0 = fz | 0, tx = fx - x0, tz = fz - z0, i = z0 * f.W + x0, a = f.a;
+  return (a[i] * (1 - tx) + a[i + 1] * tx) * (1 - tz) + (a[i + f.W] * (1 - tx) + a[i + f.W + 1] * tx) * tz;
+};
+// Distance in tiles from every point of the world to the water's edge (0 inside the water), measured on the same curve
+// the water shader cuts. One field for the whole world, so the beach keeps its width on straights, corners and diagonals
+// and continues across screens.
+let SHORE = null;
+function shoreField() {
+  if (SHORE) return SHORE;
+  const R = 16, W = GW * R, H = GH * R, a = new Float32Array(W * H), land = landField(), BIG = 1e6;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = sampleField(land, (x + 0.5) / R, (y + 0.5) / R) < 0.5 ? 0 : BIG;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // chamfer distance transform, forward then backward
+    const i = y * W + x; let v = a[i];
+    if (x) v = Math.min(v, a[i - 1] + 1); if (y) v = Math.min(v, a[i - W] + 1);
+    if (x && y) v = Math.min(v, a[i - W - 1] + 1.4142); if (x < W - 1 && y) v = Math.min(v, a[i - W + 1] + 1.4142);
+    a[i] = v;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; let v = a[i];
+    if (x < W - 1) v = Math.min(v, a[i + 1] + 1); if (y < H - 1) v = Math.min(v, a[i + W] + 1);
+    if (x < W - 1 && y < H - 1) v = Math.min(v, a[i + W + 1] + 1.4142); if (x && y < H - 1) v = Math.min(v, a[i + W - 1] + 1.4142);
+    a[i] = v;
+  }
+  return SHORE = { R, W, H, a };
+}
+const shoreDist = (x, z) => Math.max(0, sampleField(shoreField(), x, z) - 0.5) / SHORE.R;   // tiles from the water's edge
+// Beach: sand from the water's edge out to ~0.3 tiles, with a slightly uneven, soft border against the grass.
+function drawShore(g, scr, px) {
+  const w = SW * px, h = SH * px, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const sg = c.getContext('2d'), img = sg.createImageData(w, h), d = img.data;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = scr.ox + (i + 0.5) / px, z = scr.oz + (j + 0.5) / px, t = shoreDist(x, z);
+    if (t > 0.4) continue;
+    const o = (j * w + i) * 4, edge = 0.3 + Math.sin(x * 7.3 + z * 5.1) * 0.025 + Math.sin(x * 13.7 - z * 11.3) * 0.015;
+    d[o] = 234; d[o + 1] = 217; d[o + 2] = 164; d[o + 3] = 255 * clamp((edge - t) / 0.05, 0, 1);
+  }
+  sg.putImageData(img, 0, 0); g.drawImage(c, 0, 0);
+}
+function landTex() {
+  if (LAND_TEX) return LAND_TEX;
+  const { W, H, a } = landField();
+  const data = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) data[i] = a[i] * 255;
+  LAND_TEX = new THREE.DataTexture(data, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+  LAND_TEX.magFilter = LAND_TEX.minFilter = THREE.LinearFilter; LAND_TEX.needsUpdate = true;
+  return LAND_TEX;
+}
+const waterMat = (cut) => new THREE.ShaderMaterial({   // cut = 1: ponds, shaped by the land mask; cut = 0: fills its tiles, for the fountain
+  uniforms: { uTime: timeU, uA: { value: new THREE.Color(0x1668b8) }, uB: { value: new THREE.Color(0x6fdcf5) }, uF: { value: new THREE.Color(0xffffff) }, uLand: { value: null }, uWorld: { value: new THREE.Vector2(GW, GH) }, uCut: { value: cut } },
+  vertexShader: 'varying vec2 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `
-    uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uF; varying vec2 vW; varying vec4 vS;   // vS: how close each of the four tile edges is to land
+    uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uF; uniform sampler2D uLand; uniform vec2 uWorld; uniform float uCut; varying vec2 vW;
     void main(){
       vec2 p = vW * 1.6;
       float w = (sin(p.x * 1.3 + uTime * 1.2) + sin(p.y * 1.7 - uTime * 0.9) + sin((p.x + p.y) * 0.9 + uTime * 1.6)) / 3.0;
       float w2 = (sin(p.x * 3.7 - uTime * 1.5) + sin(p.y * 4.1 + uTime * 1.1)) / 2.0;
-      float m = max(max(vS.x, vS.y), max(vS.z, vS.w));   // 0 open water, 1 on the tile edge that touches land
       float n = sin(vW.x * 5.0 + uTime * 0.8) * sin(vW.y * 4.3 - uTime * 0.6) * 0.5 + sin((vW.x + vW.y) * 9.0 + uTime * 1.1) * 0.25;
-      float edge = 0.88 + n * 0.07;                     // wavy shoreline, so the straight tile edge never shows
-      if (m > edge) discard;
-      float sh = smoothstep(0.3, 1.0, m);
-      vec3 c = mix(uA, uB, clamp(smoothstep(-0.4, 0.6, w) * 0.55 + sh * 0.6 + w2 * 0.1, 0.0, 1.0));
+      float d = (uCut > 0.5 ? 0.5 - texture2D(uLand, vW / uWorld).r : 0.42) + n * 0.04;   // > 0 water; continuous in world space, so there are no tile seams
+      if (d < 0.0) discard;
+      float depth = smoothstep(0.0, 0.5, d);
+      vec3 c = mix(uB, uA, clamp(depth * 0.9 - w * 0.2 - w2 * 0.08, 0.0, 1.0));
       float sp = smoothstep(0.72, 0.98, sin(p.x * 2.3 + uTime * 1.4 + w * 2.0) * sin(p.y * 2.1 - uTime * 1.2 + w * 1.5));   // slow, soft glints
-      float foam = smoothstep(edge - 0.11, edge - 0.01, m);
-      gl_FragColor = vec4(mix(mix(c, uF, sp * 0.45), uF, foam * 0.7), 1.0);
+      float foam = (smoothstep(0.16, 0.0, d) + smoothstep(0.09, 0.0, abs(d - 0.3 - w2 * 0.08)) * 0.5) * uCut;   // shore foam and a drifting second line
+      gl_FragColor = vec4(mix(mix(c, uF, sp * 0.45), uF, clamp(foam, 0.0, 1.0) * 0.8), 1.0);
     }`,
   side: THREE.DoubleSide,
 });
-function makeWater(scr, tiles) {
-  const pos = [], shore = [], t = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : scr.map[z][x];
-  const land = (x, z) => t(x, z) !== '~' ? 1 : 0;
-  for (const [x, z] of tiles) {   // per vertex: 1 on the sides of the tile that touch land, so it fades to 0 across the tile
-    const x0 = x, x1 = x + 1, z0 = z, z1 = z + 1, y = 0.06, w = land(x - 1, z), e = land(x + 1, z), n = land(x, z - 1), s = land(x, z + 1);
-    pos.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0);
-    shore.push(w, 0, n, 0, w, 0, 0, s, 0, e, 0, s, w, 0, n, 0, 0, e, 0, s, 0, e, n, 0);
-  }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 4));
-  return new THREE.Mesh(geo, WATER_MAT);
+const WATER_MAT = waterMat(1), WATER_FULL_MAT = waterMat(0);
+function makeWater(scr, tiles, full) {
+  const pos = [], y = 0.06, seen = new Set();
+  const quad = (x, z) => {
+    const k = x + ',' + z; if (seen.has(k) || x < 0 || z < 0 || x >= SW || z >= SH) return; seen.add(k);
+    pos.push(x, y, z, x, y, z + 1, x + 1, y, z + 1, x, y, z, x + 1, y, z + 1, x + 1, y, z);
+  };
+  for (const [x, z] of tiles) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!full || (!dx && !dz)) quad(x + dx, z + dz);   // ponds get one tile of margin: the shader cuts the shore where the mask says, not where the tiles end
+  if (!full) WATER_MAT.uniforms.uLand.value = landTex();
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return new THREE.Mesh(geo, full ? WATER_FULL_MAT : WATER_MAT);
 }
 
 const GRASS_GEO = new Builder().add(GEO.cone, 0x4fb53a, 0, 0.18, 0, 0.05, 0.36, 0.05).add(GEO.cone, 0x66cc4c, 0.08, 0.14, 0.03, 0.04, 0.28, 0.04, 0, 0, -0.3).add(GEO.cone, 0x58bf43, -0.07, 0.15, -0.04, 0.04, 0.3, 0.04, 0, 0, 0.28).geometry();
@@ -263,23 +345,31 @@ GRASS_MAT.onBeforeCompile = (sh) => {   // sway each tuft in the vertex shader; 
   sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 1.7 + instanceMatrix[3].z * 2.3;\n float sw = sin(uTime * 2.4 + ph) * 0.2 * position.y;\n transformed.x += sw; transformed.z += sw * 0.5;');
 };
+function chunked(list, size, make) {   // one instanced mesh per block of tiles, so the culling drops what the camera cannot see
+  const cells = new Map();
+  for (const it of list) { const k = Math.floor(it[0] / size) + ',' + Math.floor(it[1] / size); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(it); }
+  const grp = new THREE.Group();
+  for (const l of cells.values()) { const m = make(l); m.computeBoundingSphere(); grp.add(m); }
+  return grp;
+}
 function makeGrass(list) {
   const m = new THREE.InstancedMesh(GRASS_GEO, GRASS_MAT, list.length), d = new THREE.Object3D();
   list.forEach(([x, z, s, r], i) => { d.position.set(x, 0, z); d.rotation.y = r; d.scale.setScalar(s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
-  m.receiveShadow = true; m.frustumCulled = false;
+  m.receiveShadow = true; m.computeBoundingSphere();
   return m;
 }
-const FLOWER_GEO = new Builder().add(GEO.sph, 0xffffff, 0, 0.1, 0, 0.085, 0.06, 0.085).add(GEO.sph, 0xffd23c, 0, 0.14, 0, 0.04).geometry();
+const FLOWER_GEO = new Builder().add(GEO.sph, 0xffffff, 0, 0.1, 0, 0.085, 0.06, 0.085).add(GEO.sph, 0x7a4a21, 0, 0.14, 0, 0.04).geometry();
 const FLOWER_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
+const plateBase = () => piece(partGeo('plateBase', () => new Builder().add(GEO.cyl, 0x4a4f63, 0, 0.025, 0, 0.47, 0.05, 0.47).add(GEO.tor, 0xf5c542, 0, 0.06, 0, 0.42, 0.42, 0.12, 0, Math.PI / 2)), MAT.static);   // stone ring under a floor switch, shared by both kinds
 FLOWER_MAT.onBeforeCompile = (sh) => {   // flowers nod in the wind, like the grass
   sh.uniforms.uTime = timeU;
   sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 2.1 + instanceMatrix[3].z * 1.3;\n float sw = sin(uTime * 2.0 + ph) * 0.12 * position.y;\n transformed.x += sw; transformed.z += sw * 0.6;');
 };
 function makeFlowers(list) {
-  const m = new THREE.InstancedMesh(FLOWER_GEO, FLOWER_MAT, list.length), d = new THREE.Object3D(), cols = [0xff6b9d, 0xffffff, 0xffd23c, 0xb197fc, 0xff922b];
+  const m = new THREE.InstancedMesh(FLOWER_GEO, FLOWER_MAT, list.length), d = new THREE.Object3D(), cols = [0xff6b9d, 0xffffff, 0x74c0fc, 0xb197fc, 0xff922b];
   list.forEach(([x, z, r], i) => { d.position.set(x, 0, z); d.scale.setScalar(0.9 + r * 0.6); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, _c.set(cols[(r * 97 | 0) % 5])); });
-  m.instanceColor.needsUpdate = true; m.receiveShadow = true; m.frustumCulled = false;
+  m.instanceColor.needsUpdate = true; m.receiveShadow = true; m.computeBoundingSphere();
   return m;
 }
 
@@ -299,8 +389,8 @@ function buildScreen(def, idx) {
       case 'P': S.start = { x: wx, z: wz }; break;
       case 'a': addItem(scr, 'acorn', wx, wz, true); break;
       case 'k': addItem(scr, 'key', wx, wz, true); break;
-      case 'S': { const s = { gx, gz, x: wx, z: wz, pressed: false, mesh: put(mk(GEO.cyl, mat(0xe5484d), 0, 0.04, 0, 0.4, 0.08, 0.4)) }; s.mesh.castShadow = false; scr.switches.push(s); break; }
-      case 'R': { const m = put(mk(GEO.cyl, mat(0x9c6ade), 0, 0.05, 0, 0.38, 0.1, 0.38)); m.castShadow = false; scr.resets.push({ gx, gz }); break; }
+      case 'S': { put(plateBase()); const s = { gx, gz, x: wx, z: wz, pressed: false, mesh: put(mk(GEO.cyl, mat(0xe5484d), 0, 0.07, 0, 0.33, 0.12, 0.33)) }; s.mesh.castShadow = false; scr.switches.push(s); break; }
+      case 'R': { put(plateBase()); const m = put(mk(GEO.cyl, mat(0x9c6ade), 0, 0.08, 0, 0.33, 0.14, 0.33)); m.castShadow = false; scr.resets.push({ gx, gz }); break; }
       case '#':
         if (dun) {   // walls facing the camera are cut low, like a dollhouse
           const low = walk(x, z - 1), h = low ? 0.45 : 1.5;
@@ -351,7 +441,7 @@ function buildScreen(def, idx) {
   }
   scr.group.add(makeFloor(scr));
   if (water.length) {
-    scr.group.add(makeWater(scr, water));
+    scr.group.add(makeWater(scr, water, def.kind === 'village'));   // the fountain fills its stone rim, with no sand inside
     if (def.kind === 'village') {   // stone rim and centre piece of the village fountain
       for (const [x, z] of water) {
         if (tile(x, z - 1) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.5, 0.13, z + 0.02, 1.12, 0.26, 0.16);
@@ -364,11 +454,29 @@ function buildScreen(def, idx) {
       const jet = new THREE.Mesh(GEO.cyl, mat(0xbfe9ff, { rough: 0.1 })); jet.position.set(cx, 1.25, cz); jet.scale.set(0.05, 0.5, 0.05); jet.castShadow = false; scr.group.add(jet); scr.fountain = jet;
     }
   }
-  scr.group.add(B.build());
-  if (tufts.length) scr.group.add(makeGrass(tufts));
-  if (flowers.length) scr.group.add(makeFlowers(flowers));
+  scr.group.add(B.buildChunks(CHUNK));
+  if (tufts.length) scr.group.add(chunked(tufts, CHUNK * 2, makeGrass));   // tufts and flowers are small: blocks twice as big keep the draw calls down
+  if (flowers.length) scr.group.add(chunked(flowers, CHUNK * 2, makeFlowers));
   scr.group.visible = false;
   world.add(scr.group);
   return scr;
+}
+
+// The 16:9 view reaches past the world grid: the empty cells around it get the look of the zone they belong to,
+// so the extra width is scenery instead of bare ground. One mesh per cell, so the off-screen ones are culled.
+function buildOutskirts() {
+  for (let sz = -1; sz <= GH / SH; sz++) for (let sx = -1; sx <= GW / SW; sx++) {
+    if (SCREENS.some(d => d.sx === sx && d.sz === sz)) continue;
+    const ref = SCREENS.find(d => d.sz === sz) || SCREENS.find(d => d.sz === sz - 1) || SCREENS.find(d => d.sz === sz + 1) || SCREENS[0];
+    const B = new Builder(), rnd = rng(9001 + sx * 17 + sz * 131);
+    if (ref.kind === 'dungeon') for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++)   // solid rock, same blocks as the screen walls
+      B.add(GEO.box, [0x434c6e, 0x3d4566, 0x474f73, 0x394160][(rnd() * 4) | 0], x + 0.5, 0.75, z + 0.5, 1, 1.5, 1).add(GEO.box, 0x626d96, x + 0.5, 1.54, z + 0.5, 1.04, 0.1, 1.04);
+    else for (let z = 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // pines only: cheap, and they read as thick forest from a distance
+      const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
+      B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
+      for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
+    }
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); world.add(g);
+  }
 }
 

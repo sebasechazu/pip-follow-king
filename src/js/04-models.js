@@ -279,32 +279,103 @@ const BUSH_GEOS = [   // round with berries, tall, flat with flowers
   new Builder().add(GEO.sph, 0x37b24d, 0, 0.26, 0, 0.5, 0.26, 0.44).add(GEO.sph, 0x2f9e44, 0.3, 0.2, -0.1, 0.3, 0.2, 0.3).add(GEO.sph, 0x2b8a3e, -0.3, 0.2, 0.1, 0.28, 0.2, 0.28)
     .add(GEO.sph, 0xff6b9d, 0.12, 0.42, 0.26, 0.06).add(GEO.sph, 0xff6b9d, -0.2, 0.36, 0.22, 0.06).geometry(),
 ];
-const IM = { gold: mat(0xffc93c, { metal: 0.55, rough: 0.25 }), cap: mat(0x8a5a2b), heart: mat(0xff3b5c, { rough: 0.2 }) };
+const ITEM_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.45, envMapIntensity: 0.9 });   // one material for every pickup
+const HEART_MAT = mat(0xff3b5c, { rough: 0.2, env: 0.9 });
+const ITEM_RING_GEO = new THREE.RingGeometry(0.7, 1, 40).rotateX(-Math.PI / 2);   // bright ring on the ground under a pickup: it reads on grass, path and dungeon floor
+const ITEM_RING_MAT = new THREE.MeshBasicMaterial({ color: 0xffe680, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide });
+const ITEM_SCALE = 0.8;   // about half of Pip: the contour and the ground ring make a pickup stand out, not its size
+const OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: 0x1b1208, side: THREE.BackSide });   // inverted hull: crisp dark contour
+const OUTLINE_GEOS = new Map();
+function outlineGeo(key, geo) {   // the same geometry pushed out along its normals, drawn back-faces only
+  let g = OUTLINE_GEOS.get(key);
+  if (!g) { g = geo.clone(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.035, p.getY(i) + n.getY(i) * 0.035, p.getZ(i) + n.getZ(i) * 0.035); OUTLINE_GEOS.set(key, g); }
+  return g;
+}
+let GLINT_MAT = null;
+const glintMat = () => GLINT_MAT || (GLINT_MAT = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+// Each kind is one merged, vertex-coloured geometry shared by every instance (like the enemy parts).
+const ITEM_GEO = {
+  coin: () => new Builder().add(GEO.cyl, 0xffc93c, 0, 0, 0, 0.27, 0.12, 0.27, 0, Math.PI / 2).add(GEO.tor, 0x5c3200, 0, 0, 0, 0.27).add(GEO.cyl, 0xffdc5c, 0, 0, 0, 0.14, 0.18, 0.14, 0, Math.PI / 2),   // thick disc, dark rim, pale centre; it always faces the camera
+  acorn: () => new Builder().add(GEO.sph, 0xffc93c, 0, -0.05, 0, 0.2, 0.26, 0.2).add(GEO.hemi, 0x8a5a2b, 0, 0.07, 0, 0.25, 0.2, 0.25).add(GEO.tor, 0x5c3a1e, 0, 0.08, 0, 0.24, 0.24, 0.16, 0, Math.PI / 2).add(GEO.cyl, 0x5c3a1e, 0, 0.31, 0, 0.045, 0.14, 0.045),
+  key: () => new Builder().add(GEO.tor, 0xffc93c, 0, 0.22, 0, 0.17).add(GEO.sph, 0xe5484d, 0, 0.22, 0, 0.075).add(GEO.cyl, 0xffc93c, 0, -0.12, 0, 0.045, 0.42, 0.045).add(GEO.box, 0xffe680, 0.11, -0.27, 0, 0.17, 0.075, 0.07).add(GEO.box, 0xffe680, 0.09, -0.14, 0, 0.12, 0.065, 0.07),
+};
 
 function makeItemMesh(kind) {
-  const g = new THREE.Group();
-  if (kind === 'coin') { const m = mk(GEO.cyl, IM.gold, 0, 0, 0, 0.17, 0.05, 0.17); m.rotation.x = Math.PI / 2; g.add(m); }
-  else if (kind === 'heart') g.add(mk(HEART_GEO, IM.heart, 0, 0, 0, 0.55));
-  else if (kind === 'acorn') g.add(mk(GEO.sph, IM.gold, 0, 0, 0, 0.16, 0.2, 0.16), mk(GEO.hemi, IM.cap, 0, 0.06, 0, 0.175, 0.14, 0.175), mk(GEO.cyl, IM.cap, 0, 0.22, 0, 0.025, 0.08, 0.025));
-  else if (kind === 'key') {
-    g.add(mk(GEO.tor, IM.gold, 0, 0.16, 0, 0.1, 0.1, 0.16), mk(GEO.cyl, IM.gold, 0, -0.06, 0, 0.03, 0.3, 0.03), mk(GEO.box, IM.gold, 0.07, -0.16, 0, 0.1, 0.05, 0.03), mk(GEO.box, IM.gold, 0.06, -0.08, 0, 0.07, 0.04, 0.03));
-    g.scale.setScalar(1.3);
+  const g = new THREE.Group(), ring = new THREE.Mesh(ITEM_RING_GEO, ITEM_RING_MAT);   // ring stays on the ground, the body floats above it
+  ring.position.y = 0.03; g.add(ring);
+  const geo = kind === 'heart' ? HEART_GEO : partGeo('item-' + kind, ITEM_GEO[kind]), body = piece(geo, kind === 'heart' ? HEART_MAT : ITEM_MAT);
+  body.scale.setScalar(kind === 'heart' ? 0.7 : ITEM_SCALE);
+  body.add(new THREE.Mesh(outlineGeo(kind, geo), OUTLINE_MAT));
+  const glint = new THREE.Sprite(glintMat()); glint.position.set(0.12, 0.55, 0.1); glint.visible = false;   // only drawn during its short flash
+  g.add(body, glint);
+  g.userData = { body, glint, ring };
+  return g;
+}
+// Media caña: eje a lo largo de X, radio 1 en el plano YZ (y = sin t, z = cos t), largo 1. `inside` invierte el sentido para que se vea el hueco.
+function barrelGeo(t0 = 0, t1 = Math.PI, seg = 12, inside = false) {
+  const pos = [], nor = [], idx = [], s = inside ? -1 : 1;
+  for (let i = 0; i <= seg; i++) {
+    const t = t0 + (t1 - t0) * i / seg, y = Math.sin(t), z = Math.cos(t);
+    pos.push(-0.5, y, z, 0.5, y, z); nor.push(0, y * s, z * s, 0, y * s, z * s);
+    if (i < seg) { const a = i * 2; inside ? idx.push(a, a + 3, a + 1, a, a + 2, a + 3) : idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
   }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   return g;
 }
-function makeChest() {
-  const g = new THREE.Group(), wood = mat(0x9a5b2c), gold = mat(0xf5c542, { metal: 0.6, rough: 0.3 });
-  g.add(mk(GEO.box, wood, 0, 0.2, 0, 0.72, 0.4, 0.5), mk(GEO.box, gold, 0, 0.22, 0.255, 0.1, 0.14, 0.03));
-  const lid = new THREE.Group(); lid.position.set(0, 0.4, -0.25); g.add(lid);
-  const l = mk(GEO.cyl, wood, 0, 0, 0.25, 0.25, 0.72, 0.25); l.rotation.z = Math.PI / 2; lid.add(l);
-  const band = mk(GEO.cyl, gold, 0, 0, 0.25, 0.262, 0.1, 0.262); band.rotation.z = Math.PI / 2; lid.add(band);
-  g.userData.lid = lid;
+// Testeros planos semicirculares en x = ±0.5 (misma convención que barrelGeo).
+function halfEndsGeo(inside = false) {
+  const pos = [], nor = [], idx = [], seg = 12;
+  for (const sx of [-1, 1]) {
+    const c = pos.length / 3;
+    pos.push(sx * 0.5, 0, 0); nor.push(sx, 0, 0);
+    for (let i = 0; i <= seg; i++) { const t = Math.PI * i / seg; pos.push(sx * 0.5, Math.sin(t), Math.cos(t)); nor.push(sx, 0, 0); }
+    for (let i = 0; i < seg; i++) { const a = c + 1 + i; (sx > 0) !== inside ? idx.push(c, a + 1, a) : idx.push(c, a, a + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   return g;
 }
-function makeSign() {
-  const g = new THREE.Group(), wood = mat(0xb9834f), dark = mat(0x6b4a2e);
-  g.add(mk(GEO.cyl, dark, 0, 0.35, 0, 0.05, 0.7, 0.05), mk(GEO.box, wood, 0, 0.78, 0, 0.74, 0.42, 0.08), mk(GEO.box, dark, 0, 0.84, 0.045, 0.5, 0.04, 0.02), mk(GEO.box, dark, 0, 0.72, 0.045, 0.5, 0.04, 0.02));
+function makeChest() {   // treasure chest: hollow planked body with iron corners, gold straps and a big lock; half-barrel lid on a rear hinge; glint while closed
+  const g = new THREE.Group(), wood = [0x9a5b2c, 0x8a5227], dark = 0x4a2a12, iron = 0x4a4f63, gold = 0xf5c542, R = 0.25, top = 0.42;
+  const pile = (x, z) => 0.17 + 0.13 * Math.sqrt(Math.max(0, 1 - (x / 0.33) ** 2 - (z / 0.19) ** 2));   // height of the coin mound
+  g.add(piece(partGeo('chestBase', () => {
+    const b = new Builder().add(GEO.box, dark, 0, 0.03, 0, 0.86, 0.06, 0.56);   // plinth
+    b.add(GEO.box, dark, 0, 0.08, 0, 0.8, 0.04, 0.5);   // floor
+    for (const s of [-1, 1]) b.add(GEO.box, dark, 0, 0.24, s * 0.235, 0.8, 0.36, 0.03).add(GEO.box, dark, s * 0.385, 0.24, 0, 0.03, 0.36, 0.44);   // hollow walls
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) b.add(GEO.box, wood[i % 2], 0, 0.12 + i * 0.12, s * 0.256, 0.8, 0.108, 0.014).add(GEO.box, wood[i % 2], s * 0.406, 0.12 + i * 0.12, 0, 0.014, 0.108, 0.5);   // planks with dark joints
+    for (const s of [-1, 1]) b.add(GEO.box, 0x2a1808, 0, top, s * 0.255, 0.82, 0.03, 0.02).add(GEO.box, 0x2a1808, s * 0.405, top, 0, 0.02, 0.03, 0.52);   // dark lip between body and lid
+    for (const s of [-1, 1]) {
+      b.add(GEO.box, gold, s * 0.26, 0.24, 0.266, 0.09, 0.36, 0.012).add(GEO.box, gold, s * 0.26, 0.24, -0.266, 0.09, 0.36, 0.012);   // straps
+      b.add(GEO.sph, 0xffe680, s * 0.26, 0.36, 0.272, 0.03).add(GEO.sph, 0xffe680, s * 0.26, 0.12, 0.272, 0.03);   // rivets
+      for (const t of [-1, 1]) b.add(GEO.box, iron, s * 0.4, 0.24, t * 0.25, 0.05, 0.37, 0.05);   // iron corners
+    }
+    b.add(GEO.box, iron, 0, 0.4, 0.274, 0.26, 0.24, 0.02).add(GEO.box, gold, 0, 0.4, 0.284, 0.18, 0.18, 0.02)   // lock straddling the seam
+      .add(GEO.sph, 0x1d2430, 0, 0.425, 0.294, 0.03, 0.035, 0.02).add(GEO.box, 0x1d2430, 0, 0.385, 0.294, 0.022, 0.05, 0.02);   // keyhole
+    b.add(GEO.sph, gold, 0, 0.17, 0, 0.33, 0.13, 0.19);   // treasure heaped inside, seen from above once it is open
+    for (const [x, z] of [[-0.18, 0.08], [0.12, -0.05], [0.02, 0.06], [0.2, 0.1], [-0.08, -0.1], [-0.24, -0.04], [0.22, -0.1]]) b.add(GEO.cyl, 0xffdc5c, x, pile(x, z) + 0.012, z, 0.05, 0.02, 0.05);
+    for (const [x, z, c] of [[-0.05, 0.1, 0xe5484d], [0.15, -0.12, 0x37b24d], [0.05, -0.02, 0x4dabf7]]) b.add(GEO.sph, c, x, pile(x, z) + 0.03, z, 0.045);
+    return b;
+  }), MAT.static));
+  const lid = new THREE.Group(); lid.position.set(0, top, -R); g.add(lid);   // hinge on the rear edge
+  lid.add(piece(partGeo('chestLid', () => {
+    const b = new Builder().add(barrelGeo(), dark, 0, 0, R, 0.8, R * 0.985, R * 0.985).add(halfEndsGeo(), 0x7a4a22, 0, 0, R, 0.8, R, R);
+    for (let i = 0; i < 6; i++) b.add(barrelGeo(i * Math.PI / 6 + 0.02, (i + 1) * Math.PI / 6 - 0.02, 3), wood[i % 2], 0, 0, R, 0.8, R, R);   // planks along the curve
+    for (const s of [-1, 1]) b.add(barrelGeo(), gold, s * 0.26, 0, R, 0.09, R * 1.035, R * 1.035).add(barrelGeo(), gold, s * 0.375, 0, R, 0.05, R * 1.035, R * 1.035);   // straps following the curve
+    b.add(barrelGeo(0, Math.PI, 10, true), 0x2e1a0c, 0, 0, R, 0.72, R * 0.84, R * 0.84).add(halfEndsGeo(true), 0x2e1a0c, 0, 0, R, 0.72, R * 0.84, R * 0.84);   // hollow underside
+    b.add(GEO.box, 0x5c3317, 0, 0.012, 0.48, 0.8, 0.024, 0.04).add(GEO.box, 0x5c3317, 0, 0.012, 0.02, 0.8, 0.024, 0.04).add(GEO.box, 0x5c3317, 0.38, 0.012, R, 0.04, 0.024, 0.5).add(GEO.box, 0x5c3317, -0.38, 0.012, R, 0.04, 0.024, 0.5);   // rim
+    return b;
+  }), MAT.static));
+  const glint = new THREE.Sprite(glintMat()); glint.position.set(0.26, 0.6, 0.16); glint.scale.setScalar(0.26); g.add(glint);
+  g.userData = { lid, glint };
   return g;
+}
+function makeSign() {   // framed notice board with three lines and brass nails: reads as something to read
+  return piece(partGeo('sign', () => new Builder()
+    .add(GEO.cyl, 0x6b4a2e, 0, 0.42, 0, 0.065, 0.84, 0.065).add(GEO.cyl, 0x5c3317, 0, 0.04, 0, 0.16, 0.08, 0.16)
+    .add(GEO.box, 0x8a5a2b, 0, 0.9, 0, 1.0, 0.64, 0.08).add(GEO.box, 0xe0b072, 0, 0.9, 0.02, 0.86, 0.5, 0.1)
+    .add(GEO.box, 0x6b4a2e, 0, 1.02, 0.075, 0.62, 0.055, 0.02).add(GEO.box, 0x6b4a2e, 0, 0.9, 0.075, 0.62, 0.055, 0.02).add(GEO.box, 0x6b4a2e, -0.1, 0.78, 0.075, 0.42, 0.055, 0.02)
+    .add(GEO.sph, 0xf5c542, -0.43, 1.15, 0.05, 0.04).add(GEO.sph, 0xf5c542, 0.43, 1.15, 0.05, 0.04)), MAT.static);
 }
 function makeGate() {
   const g = new THREE.Group(), m = mat(0xd9a441, { metal: 0.5, rough: 0.3 });
@@ -312,10 +383,12 @@ function makeGate() {
   g.add(mk(GEO.box, m, 0, 1.05, 0, 0.95, 0.08, 0.1), mk(GEO.box, m, 0, 0.25, 0, 0.95, 0.06, 0.08));
   return g;
 }
-function makeDoor() {
-  const g = new THREE.Group(), wood = mat(0x8a5a2b), iron = mat(0x4a4f63, { metal: 0.5 }), gold = mat(0xf5c542, { metal: 0.6, rough: 0.3 });
-  g.add(mk(GEO.box, wood, 0, 0.7, 0, 0.96, 1.4, 0.2), mk(GEO.box, iron, 0, 1.1, 0.01, 0.98, 0.1, 0.22), mk(GEO.box, iron, 0, 0.35, 0.01, 0.98, 0.1, 0.22), mk(GEO.box, gold, 0, 0.72, 0.12, 0.2, 0.24, 0.06));
-  return g;
+function makeDoor() {   // iron-banded door with a big lock plate and keyhole
+  return piece(partGeo('door', () => new Builder()
+    .add(GEO.box, 0x8a5a2b, 0, 0.7, 0, 0.96, 1.4, 0.2)
+    .add(GEO.box, 0x4a4f63, 0, 1.1, 0.01, 0.98, 0.1, 0.22).add(GEO.box, 0x4a4f63, 0, 0.35, 0.01, 0.98, 0.1, 0.22)
+    .add(GEO.sph, 0xb4bfd6, -0.38, 1.1, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, 0.38, 1.1, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, -0.38, 0.35, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, 0.38, 0.35, 0.12, 0.045)
+    .add(GEO.box, 0xf5c542, 0, 0.72, 0.12, 0.24, 0.28, 0.06).add(GEO.sph, 0x1d2430, 0, 0.75, 0.15, 0.04, 0.055, 0.02)), MAT.static);
 }
 function makeSeal() {
   const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xc9a6ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
@@ -323,9 +396,11 @@ function makeSeal() {
   g.userData.m = m;
   return g;
 }
-function makeBlock() {
-  const g = new THREE.Group(), stone = mat(0x7f8bb3), light = mat(0xa9b4d6), dark = mat(0x56618a);
-  g.add(mk(GEO.box, stone, 0, 0.45, 0, 0.9, 0.9, 0.9), mk(GEO.box, light, 0, 0.91, 0, 0.66, 0.04, 0.66), mk(GEO.box, dark, 0, 0.45, 0.455, 0.5, 0.5, 0.02), mk(GEO.box, dark, 0.455, 0.45, 0, 0.02, 0.5, 0.5), mk(GEO.box, dark, -0.455, 0.45, 0, 0.02, 0.5, 0.5));
-  return g;
+function makeBlock() {   // carved block with a golden diamond and corner studs: it is the one you can push
+  return piece(partGeo('block', () => new Builder()
+    .add(GEO.box, 0x7f8bb3, 0, 0.45, 0, 0.9, 0.9, 0.9).add(GEO.box, 0xa9b4d6, 0, 0.91, 0, 0.7, 0.04, 0.7)
+    .add(GEO.box, 0x56618a, 0, 0.45, 0.455, 0.56, 0.56, 0.02).add(GEO.box, 0x56618a, 0.455, 0.45, 0, 0.02, 0.56, 0.56).add(GEO.box, 0x56618a, -0.455, 0.45, 0, 0.02, 0.56, 0.56)
+    .add(GEO.box, 0xffd23c, 0, 0.935, 0, 0.3, 0.03, 0.3, Math.PI / 4)
+    .add(GEO.sph, 0xffd23c, 0.4, 0.9, 0.4, 0.06).add(GEO.sph, 0xffd23c, -0.4, 0.9, 0.4, 0.06).add(GEO.sph, 0xffd23c, 0.4, 0.9, -0.4, 0.06).add(GEO.sph, 0xffd23c, -0.4, 0.9, -0.4, 0.06)), MAT.static);
 }
 

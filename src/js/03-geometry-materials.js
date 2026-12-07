@@ -55,6 +55,19 @@ class Builder {
     return this;
   }
   geometry() { return mergeGeos(this.parts); }
+  // One mesh per block of tiles, so the close camera (and the shadow pass) culls what it cannot see.
+  buildChunks(size, material = MAT.static) {
+    const cells = new Map();
+    for (const g of this.parts) {
+      g.computeBoundingBox();
+      const k = Math.floor(g.boundingBox.getCenter(_p).x / size) + ',' + Math.floor(g.boundingBox.getCenter(_p).z / size);
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(g);
+    }
+    const grp = new THREE.Group();
+    for (const list of cells.values()) { const m = new THREE.Mesh(mergeGeos(list), material); m.castShadow = m.receiveShadow = true; grp.add(m); }
+    return grp;
+  }
   build(material = MAT.static) { const m = new THREE.Mesh(this.geometry(), material); m.castShadow = m.receiveShadow = true; return m; }
 }
 

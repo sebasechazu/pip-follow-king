@@ -7,7 +7,7 @@ function animateWorld(dt) {
   for (const q of scr.torches) { q.f.scale.y = 0.36 + Math.sin(t * 13 + q.f.position.x) * 0.06; q.glow.scale.setScalar(2 + Math.sin(t * 9 + q.f.position.x) * 0.25); }
   for (const g of scr.gates) if (g.open && g.sink < 1) { g.sink = Math.min(1, g.sink + dt * 1.1); g.mesh.position.y = -1.25 * g.sink; if (g.sink >= 1) g.mesh.visible = false; }
   for (const d of scr.doors) if (d.open && d.sink < 1) { d.sink = Math.min(1, d.sink + dt * 1.1); d.mesh.position.y = -1.6 * d.sink; if (d.sink >= 1) d.mesh.visible = false; }
-  for (const c of scr.chests) { const lid = c.mesh.userData.lid; lid.rotation.x = lerp(lid.rotation.x, c.open ? -1.9 : 0, 1 - Math.exp(-8 * dt)); }
+  for (const c of scr.chests) { const { lid, glint } = c.mesh.userData; lid.rotation.x = lerp(lid.rotation.x, c.open ? -1.9 : 0, 1 - Math.exp(-8 * dt)); glint.visible = !c.open; }
   for (const b of scr.blocks) {
     if (b.at > 0) b.at -= dt;
     const k = b.at > 0 ? clamp(1 - b.at / 0.16, 0, 1) : 1;
@@ -31,6 +31,10 @@ function animateWorld(dt) {
     const near = hyp(p.x - b.x, p.z - b.z) < 1.5;
     b.mesh.scale.setScalar(1 + Math.sin(t * 2.4 + b.x * 3) * 0.03 + (near ? Math.sin(t * 18) * 0.07 : 0));
   }
+  for (const o of S.screens) if (o !== scr && o.group.visible) {   // neighbours in view keep moving instead of freezing
+    for (const n of o.npcs) updateNpc(n, dt, t, o);
+    for (const it of o.items) { it.t += dt; animateItem(it.mesh, it.t); }
+  }
   const s = scr.seal;
   if (s) {
     if (s.open) { s.fade = Math.min(1, s.fade + dt * 1.5); s.mesh.userData.m.opacity = 0.5 * (1 - s.fade); if (s.fade >= 1) s.mesh.visible = false; }
@@ -38,8 +42,8 @@ function animateWorld(dt) {
   }
 }
 // Villagers: stroll around their spot, stop and face Pip when he is close, and wave hello.
-function updateNpc(n, dt, t) {
-  const p = S.p, scr = S.screen, dx = p.x - n.x, dz = p.z - n.z, d = hyp(dx, dz), play = S.mode === 'play';
+function updateNpc(n, dt, t, scr = S.screen) {
+  const p = S.p, dx = p.x - n.x, dz = p.z - n.z, d = hyp(dx, dz), play = S.mode === 'play';
   let walking = false;
   n.t -= dt;
   if (d < 3.2 || !play) {
@@ -82,15 +86,15 @@ function updateNpc(n, dt, t) {
   n.root.rotation.y = turn(n.root.rotation.y, n.dir, dt * 8);
 }
 function updateCamera(dt) {
-  const c = S.cam;
-  if (c.t < 1) { c.t = Math.min(1, c.t + dt / c.dur); if (c.t >= 1) { showOnly(S.screen, null); c.axis = null; } }
+  const c = S.cam, p = S.p, n = S.talk;
   S.shake = Math.max(0, S.shake - dt * 1.8);
   const sx = (Math.random() - 0.5) * S.shake, sz = (Math.random() - 0.5) * S.shake;
-  const n = S.talk, p = S.p;
   S.zoom = lerp(S.zoom || 0, S.mode === 'dialog' && n ? 1 : 0, 1 - Math.exp(-6 * dt));
   const k = n ? S.zoom : 0;   // aim a bit below the speakers, so the dialogue box does not cover them
-  const cx = lerp(camX(), n ? (p.x + n.x) / 2 : 0, k) + sx, cz = lerp(camZ(), n ? (p.z + n.z) / 2 + 1.1 : 0, k) + sz, dist = camDist * (1 - ZOOM_IN * k);
-  postMat.uniforms.uMax.value = rt.height * 0.011 * (1 - 0.7 * k);   // less tilt-shift blur up close
+  const tx = lerp(p.x, n ? (p.x + n.x) / 2 : p.x, k), tz = lerp(p.z, n ? (p.z + n.z) / 2 + 0.7 : p.z, k);   // aim a bit below the speakers, so the dialogue box does not cover them
+  if (c.snap) { c.x = tx; c.z = tz; c.snap = false; } else { const f = 1 - Math.exp(-12 * dt); c.x += (tx - c.x) * f; c.z += (tz - c.z) * f; }   // teleports jump, walking glides
+  const cx = c.x + sx, cz = c.z + sz, dist = camDist * (1 - lerp(ZOOM_PLAY, ZOOM_TALK, k));
+  postMat.uniforms.uMax.value = rt.height * 0.011 * 0.3;   // the close view needs much less tilt-shift blur
   $('obj').classList.toggle('hidden', S.mode === 'dialog' && !!n);   // the objective box would sit on top of the close-up
   camera.position.set(cx, Math.sin(TILT) * dist, cz + Math.cos(TILT) * dist);
   camera.lookAt(cx, 0, cz);
@@ -102,19 +106,32 @@ function updateCamera(dt) {
 function resize() {
   const vw = innerWidth, vh = innerHeight, portrait = vw / vh < 4 / 3;
   document.body.classList.toggle('portrait', portrait);
-  const w = portrait ? vw : Math.min(vw, vh * 4 / 3), h = w * 3 / 4;
+  const w43 = portrait ? vw : Math.min(vw, vh * 4 / 3), h43 = w43 * 3 / 4;   // the old 4:3 view: the HUD and the camera fit are still based on it
+  const w = portrait ? w43 : Math.min(vw, vh * 16 / 9), h = portrait ? h43 : w * 9 / 16;   // landscape: 16:9, as large as fits
   stage.style.width = w + 'px'; stage.style.height = h + 'px';
   const st = document.documentElement.style;
-  st.setProperty('--u', Math.max(w / 100, 5.6) + 'px'); st.setProperty('--vwpx', vw + 'px'); st.setProperty('--px', clamp(Math.min(vw, vh) / 70, 4.6, 8) + 'px');   // --u has a floor so the HUD stays readable on phones
-  renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false);
-  const pw = Math.round(w * pixelRatio), ph = Math.round(h * pixelRatio);
+  st.setProperty('--u', Math.max(w43 / 100, 5.6) + 'px'); st.setProperty('--vwpx', vw + 'px'); st.setProperty('--px', clamp(Math.min(vw, vh) / 70, 4.6, 8) + 'px');   // --u has a floor so the HUD stays readable on phones
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const pr = pixelRatio * Math.min(1, Math.sqrt(1.15 * w43 * h43 / (w * h)));   // 16:9 draws more pixels: keep the count of the 4:3 view
+  renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+  const pw = Math.round(w * pr), ph = Math.round(h * pr);
   rt.setSize(pw, ph); postMat.uniforms.uPx.value.set(1 / pw, 1 / ph); postMat.uniforms.uMax.value = ph * 0.011;
+  layoutTouch(vw, w, portrait);
+}
+// Touch controls: centred in the free strip beside the stage when they fit, otherwise pinned to the edge over the game, faded.
+function layoutTouch(vw, w, portrait) {
+  const t = $('touch'), px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px')) || 5.14, free = Math.max(0, (vw - w) / 2);
+  const fit = !portrait && free >= 27 * px;   // the button cluster is the wider of the two
+  t.classList.toggle('over', !portrait && !fit);
+  t.style.setProperty('--sl', (fit ? (free - 16 * px) / 2 : 4 * px) + 'px');
+  t.style.setProperty('--sr', (fit ? (free - 27 * px) / 2 : 4 * px) + 'px');
 }
 
 function tick(dt) {   // one simulation step (also driven manually by the test hook)
   timeU.value += dt;
   readInput();
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
+  $('touch').classList.toggle('dlg', S.mode === 'dialog');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'play') { S.time += dt; update(dt); }
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
@@ -122,7 +139,9 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
     if (S.mode === 'dying') { S.p.root.rotation.y += dt * 12; S.p.root.scale.setScalar(Math.max(0.01, S.endT / 1.6)); }
     if (S.endT <= 0) showEnd(S.mode === 'winwait');
   }
+  S.grace = Math.max(0, S.grace - dt);
   animateWorld(dt);
+  applyLook(dt);
   updateCamera(dt);
   if (S.toastT > 0 && (S.toastT -= dt) <= 0) toastEl.classList.remove('on');
   updateHUD();
@@ -150,18 +169,11 @@ function update(dt) {
   updateItems(dt);
   updatePlates();
   updateInteraction();
-  const p = S.p, scr = S.screen;   // screen-by-screen camera: crossing an edge pans to the next screen
-  if (S.cam.t >= 1) {
-    const sx = Math.floor(p.x / SW), sz = Math.floor(p.z / SH);
-    if (sx !== scr.sx || sz !== scr.sz) {
-      const ns = S.screens.find(s => s.sx === sx && s.sz === sz);
-      if (ns) {
-        enterScreen(ns, false);
-        const c = S.cam; c.axis = null; c.px = p.x; c.pz = p.z;
-        if (ns.sx > scr.sx) { c.axis = 'x'; c.px = scr.ox + SW + 0.9; } else if (ns.sx < scr.sx) { c.axis = 'x'; c.px = scr.ox - 0.9; }
-        else if (ns.sz > scr.sz) { c.axis = 'z'; c.pz = scr.oz + SH + 0.9; } else { c.axis = 'z'; c.pz = scr.oz - 0.9; }
-      }
-    }
+  const p = S.p, scr = S.screen;   // crossing an edge moves to the next screen; the camera just keeps following Pip
+  const sx = Math.floor(p.x / SW), sz = Math.floor(p.z / SH);
+  if (sx !== scr.sx || sz !== scr.sz) {   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
+    const ns = S.screens.find(s => s.sx === sx && s.sz === sz);
+    if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);
   }
 }
 
@@ -183,13 +195,15 @@ const showTitle = () => {   // with a save the title offers Continuar / Nueva pa
   if (has) $('cont').focus();
 };
 showTitle();
-$('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lockLandscape(); titleStart(); });
+$('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') addEventListener('pointerup', lockLandscape, { once: true }); titleStart(); });   // a touch only grants fullscreen when the finger lifts
 $('cont').addEventListener('click', continueGame);
 $('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); $('no').focus(); });
 $('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });
 $('yes').addEventListener('click', () => { clearSave(); showTitle(); startPlay(); });   // fresh world: nothing was applied at the title
 $('dlg').addEventListener('pointerdown', () => pressed.add('interact'));
 $('again').addEventListener('click', restart);
+$('full').classList.toggle('hidden', !document.fullscreenEnabled);
+$('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else lockLandscape(); });
 $('mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
 if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) $('touch').classList.remove('hidden');
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') $('touch').classList.remove('hidden'); }, { passive: true });
@@ -199,6 +213,11 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries }),
-  tp(id, tx, tz) { const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; },
+  internals: { nearestFree, freeAt, addItem, openSeal },   // what the automated checks need beyond S and tick
+  kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
+  hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; hitBoss(b, 99); } },
+  hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
+  look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
+  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
+  tp(id, tx, tz) { const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };

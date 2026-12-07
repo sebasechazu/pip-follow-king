@@ -29,6 +29,12 @@ function damageEnemy(e, dmg, nx, nz, boss) {
     if (!boss && t.split && !e.mini) splitSlime(e);
   }
 }
+function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes and blinks; harmless until its screen is the current one
+  e.ph += dt * 3;
+  e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
+  e.eyes.scale.y = (timeU.value + e.ph) % 3 < 0.12 ? 0.15 : 1;
+  if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+}
 function updateEnemies(dt) {
   const scr = S.screen, p = S.p;
   for (let i = scr.enemies.length - 1; i >= 0; i--) {
@@ -36,7 +42,7 @@ function updateEnemies(dt) {
     if (e.dead) {
       e.dieT -= dt; const k = Math.max(0.01, e.dieT / 0.3);
       e.g.scale.setScalar(k); e.g.rotation.y += dt * 14;
-      if (e.dieT <= 0) { scr.group.remove(e.root); scr.enemies.splice(i, 1); }
+      if (e.dieT <= 0) { scr.group.remove(e.root); for (const m of e.mats) m.dispose(); scr.enemies.splice(i, 1); }
       continue;
     }
     e.flash = Math.max(0, e.flash - dt);
@@ -44,10 +50,16 @@ function updateEnemies(dt) {
     e.g.position.x = 0;
     const t = ENEMY_TYPES[e.type], spin = t.spin ?? 12;
     t.update(e, dt);
+    const o = e.scr;   // nobody leaves its own screen, so nothing walks into the village either
+    e.x = clamp(e.x, o.ox + e.r + 0.02, o.ox + SW - e.r - 0.02); e.z = clamp(e.z, o.oz + e.r + 0.02, o.oz + SH - e.r - 0.02);
     e.root.position.set(e.x - scr.ox, 0, e.z - scr.oz); e.root.rotation.y = spin ? turn(e.root.rotation.y, e.dir, dt * spin) : e.dir;
     glow(e.mats, e.flash > 0 ? 0xffffff : 0x000000, e.flash > 0 ? 0.9 : 0);
   }
   if (scr.boss) updateBoss(scr.boss, dt);
+  for (const o of S.screens) if (o !== scr && o.group.visible) {   // neighbours wait where they stand
+    for (const e of o.enemies) if (!e.dead) idleEnemy(e, dt);
+    if (o.boss) idleBoss(o.boss, dt);
+  }
 }
 // Gloop: hops straight at you
 function updBlob(e, dt) {

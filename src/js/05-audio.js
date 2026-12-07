@@ -2,7 +2,7 @@
 //  AUDIO (Web Audio API: synthesized music + sound effects)
 // ============================================================
 const Sound = (() => {
-  let ctx = null, master, mus, fx, send, nbuf, muted = false, cur = null, curName = '', step = 0, nextT = 0;
+  let ctx = null, master, mus, fx, send, nbuf, muted = false, cur = null, curName = '', step = 0, nextT = 0, swap = 0;
   const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const hz = (n) => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); const v = NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (parseInt(m[3]) + 1) * 12; return 440 * Math.pow(2, (v - 69) / 12); };
   // one bar = 8 eighth-note tokens; "-" holds the previous note, "." is a rest
@@ -60,8 +60,15 @@ const Sound = (() => {
   function play(name) {
     if (!ctx) { curName = name; return; }
     if (name === curName) return;
-    curName = name; cur = name ? SONGS[name] : null; step = 0; nextT = ctx.currentTime + 0.12;
-    send.gain.value = cur ? (cur.echo || 0) : 0;
+    curName = name; clearTimeout(swap);
+    const start = () => {
+      const next = name ? SONGS[name] : null;
+      if (next !== cur) { cur = next; step = 0; nextT = ctx.currentTime + 0.12; send.gain.value = cur ? (cur.echo || 0) : 0; }   // back before the swap: the song just carries on
+      mus.gain.setTargetAtTime(0.42, ctx.currentTime, 0.25);
+    };
+    if (!name || !cur) { start(); return; }   // silence (death, win) and the first song are immediate
+    mus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.2);   // one song into another: fade out, swap, fade in
+    swap = setTimeout(start, 700);
   }
   function tick() {
     if (!ctx || !cur || muted || ctx.state !== 'running') return;

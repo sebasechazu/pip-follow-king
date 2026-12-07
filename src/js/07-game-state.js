@@ -43,8 +43,9 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: new Array(GW * GH).fill('#'), solid: new Uint8Array(GW * GH).fill(1), screens: [], screen: null, solids: [], proj: [], fx: [], rings: [],
-        shake: 0, hitstop: 0, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], p: null, cam: { fx: 0, fz: 0, tx: 0, tz: 0, t: 1, dur: 0.6, axis: null, px: 0, pz: 0 } };
+        shake: 0, hitstop: 0, grace: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], p: null, cam: { x: 0, z: 0, snap: true } };
   S.screens = SCREENS.map(buildScreen);
+  buildOutskirts();
   const h = buildHero();
   S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1,
           atk: 0, atkHit: false, atkCd: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };

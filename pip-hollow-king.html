@@ -14,13 +14,13 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 30%,#262b3d,#0e1018);overflow:hidden;font-family:"Baloo 2","Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
-#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;background:#000;border-radius:calc(var(--u)*1.6);box-shadow:0 0 0 calc(var(--u)*.5) #30364c,0 calc(var(--u)*2) calc(var(--u)*7) #000b}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;container-type:size;background:#000;border-radius:calc(var(--u)*1.6);box-shadow:0 0 0 calc(var(--u)*.5) #30364c,0 calc(var(--u)*2) calc(var(--u)*7) #000b}
 body.portrait #stage{top:0;transform:translateX(-50%)}
 canvas{display:block;width:100%;height:100%}
 .hidden{display:none!important}
 #hud{position:absolute;inset:0;pointer-events:none}
 #hearts{position:absolute;left:calc(var(--u)*2);top:calc(var(--u)*1.6);display:flex;gap:calc(var(--u)*.3)}
-#hearts svg{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);filter:drop-shadow(0 calc(var(--u)*.25) 0 #0006)}
+#hearts svg{width:min(calc(var(--u)*3.6),4.4cqw);height:min(calc(var(--u)*3.6),4.4cqw);filter:drop-shadow(0 calc(var(--u)*.25) 0 #0006)}
 #inv{position:absolute;left:calc(var(--u)*2);top:calc(var(--u)*6.2);display:flex;gap:calc(var(--u)*.8);align-items:center}
 .pill{display:flex;align-items:center;gap:calc(var(--u)*.6);background:#1b2033cc;border-radius:99px;padding:calc(var(--u)*.45) calc(var(--u)*1.1) calc(var(--u)*.45) calc(var(--u)*.6);font-weight:800;font-size:calc(var(--u)*2.3);line-height:1;text-shadow:0 1px 0 #000}
 .pill.off{display:none}
@@ -28,8 +28,9 @@ canvas{display:block;width:100%;height:100%}
 .ic.coin{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc21a 55%,#c98a00);box-shadow:inset 0 0 0 calc(var(--u)*.25) #e0a100}
 .ic.acorn{border-radius:45% 45% 50% 50%;background:linear-gradient(#8a5a2b 0 38%,#ffc93c 38%);box-shadow:inset 0 0 0 calc(var(--u)*.2) #0003}
 .ic svg{width:100%;height:100%;display:block}
-#obj{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--u)*7.4);width:max-content;max-width:40%;text-align:center;font-size:calc(var(--u)*1.9);font-weight:700;background:#1b2033b0;padding:calc(var(--u)*.6) calc(var(--u)*1.2);border-radius:calc(var(--u)*1.2);text-shadow:0 1px 0 #000}
+#obj{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--u)*1.6);width:max-content;max-width:34%;text-align:center;font-size:calc(var(--u)*1.9);font-weight:700;background:#1b2033b0;padding:calc(var(--u)*.6) calc(var(--u)*1.2);border-radius:calc(var(--u)*1.2);text-shadow:0 1px 0 #000}
 #obj:empty{display:none}
+#hud:has(#bossbar:not(.hidden)) #obj{top:calc(var(--u)*7.4)}
 #bossbar{position:absolute;right:calc(var(--u)*8);top:calc(var(--u)*1.4);width:38%;text-align:center}
 #bossname{font-weight:900;font-size:calc(var(--u)*2.2);letter-spacing:.06em;text-shadow:0 2px 0 #000}
 .bar{height:calc(var(--u)*1.6);background:#1b2033;border-radius:99px;overflow:hidden;border:calc(var(--u)*.25) solid #1b2033;margin-top:calc(var(--u)*.4)}
@@ -40,6 +41,8 @@ canvas{display:block;width:100%;height:100%}
 #prompt.on{opacity:1}
 #prompt b{color:#ffd23c}
 #mute{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*1.6);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;border:0;background:#1b2033cc;color:#fff;font-size:calc(var(--u)*2.6);font-weight:900;cursor:pointer;line-height:1;z-index:5;display:grid;place-items:center;padding:0}
+#full{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*6.8);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;border:0;background:#1b2033cc;cursor:pointer;z-index:5;display:grid;place-items:center;padding:0}
+#full svg{width:55%;height:55%}
 #mute.off{color:#ff6b6b;text-decoration:line-through}
 #dlg{position:absolute;left:5%;right:5%;bottom:4%;margin:0 auto;width:fit-content;min-width:40%;background:#fffdf5;color:#2b2f45;border-radius:calc(var(--u)*2);border:calc(var(--u)*.5) solid #2b2f45;box-shadow:0 calc(var(--u)*.8) 0 #0005;padding:calc(var(--u)*3.2) calc(var(--u)*5.6) calc(var(--u)*2.2) calc(var(--u)*2.6);font-size:calc(var(--u)*2.6);font-weight:700;line-height:1.3;cursor:pointer}
 #dlgtext .rest{visibility:hidden}
@@ -65,9 +68,9 @@ body:has(#touch:not(.hidden)) .keys{display:none}
 #touch{position:fixed;inset:0;pointer-events:none;z-index:10}
 #stickzone{position:absolute;left:0;bottom:0;width:50%;height:62%;pointer-events:auto}
 body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
-#stick{position:absolute;left:calc(var(--px)*10);bottom:calc(var(--px)*10);width:calc(var(--px)*16);height:calc(var(--px)*16);border-radius:50%;background:#ffffff22;border:calc(var(--px)*.4) solid #ffffff66}
+#stick{position:absolute;left:calc(env(safe-area-inset-left) + var(--sl,calc(var(--px)*10)));bottom:calc(env(safe-area-inset-bottom) + var(--px)*10);width:calc(var(--px)*16);height:calc(var(--px)*16);border-radius:50%;background:#ffffff22;border:calc(var(--px)*.4) solid #ffffff66}
 #knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:#ffffffcc;box-shadow:0 calc(var(--px)*.5) calc(var(--px)*1.5) #0006}
-#pads{position:absolute;right:calc(var(--px)*4);bottom:calc(var(--px)*5);width:calc(var(--px)*27);height:calc(var(--px)*25);pointer-events:none}
+#pads{position:absolute;right:calc(env(safe-area-inset-right) + var(--sr,calc(var(--px)*4)));bottom:calc(env(safe-area-inset-bottom) + var(--px)*5);width:calc(var(--px)*27);height:calc(var(--px)*25);pointer-events:none}
 #pads button{position:absolute;border-radius:50%;border:calc(var(--px)*.5) solid #fffc;background:#1b2033aa;color:#fff;pointer-events:auto;padding:0;display:flex;align-items:center;justify-content:center}
 #pads button.dn{background:#ffd23ccc!important;transform:scale(.94)}
 #pads svg{width:56%;height:56%}
@@ -75,6 +78,8 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
 #bB{right:calc(var(--px)*15);bottom:calc(var(--px)*1);width:calc(var(--px)*11.5);height:calc(var(--px)*11.5)}
 #bC{right:calc(var(--px)*3);bottom:calc(var(--px)*14.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}
 #bC.hot{box-shadow:0 0 0 calc(var(--px)*.9) #ffd23c}
+#touch.over #stick,#touch.over #pads button{opacity:.6}
+#touch.dlg #stick,#touch.dlg #pads{visibility:hidden}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;font-size:18px;line-height:1.5}
 </style>
 </head>
@@ -95,6 +100,7 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
     <div id="prompt"></div>
   </div>
   <button id="mute" title="Silenciar (M)">&#9835;</button>
+  <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
   <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
   <div id="title" class="overlay">
     <h1>Pip<small>y el Rey del Hollow</small></h1>
@@ -139,7 +145,9 @@ if (!THREE) {
 // ============================================================
 const SW = 20, SH = 15, GW = 60, GH = 60;      // one screen = 20x15 tiles; world = 3x4 screens
 const TILT = 56 * Math.PI / 180, FOV = 28;     // fixed tilted camera
-const ZOOM_IN = 0.55;                          // how much closer the camera gets during a conversation (0 = none)
+const ZOOM_PLAY = 0.55, ZOOM_TALK = 0.68;     // how much closer the camera sits than the whole-screen fit (0 = none): in play, in a conversation
+const EDGE = 0.8;                              // how far into a screen Pip walks before it becomes the current one (hysteresis)
+const CHUNK = 5;                                // the static scenery is merged in blocks of this many tiles, so what the camera cannot see is culled
 const TAU = Math.PI * 2, EPS = 1e-3;
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -223,7 +231,7 @@ let camDist = 40;
 (function fitCamera() {
   const dir = new THREE.Vector3(0, Math.sin(TILT), Math.cos(TILT)), center = new THREE.Vector3(SW / 2, 0, SH / 2);
   const pts = [[0, 0, 0], [SW, 0, 0], [0, 0, SH + 0.15], [SW, 0, SH + 0.15], [0, 1.5, 0], [SW, 1.5, 0]].map(p => new THREE.Vector3(...p));
-  const c = camera.clone(); let lo = 5, hi = 300;
+  const c = camera.clone(); c.aspect = 4 / 3; c.updateProjectionMatrix(); let lo = 5, hi = 300;   // the fit stays 4:3: a wider view only adds scenery on the sides
   for (let i = 0; i < 30; i++) {
     const mid = (lo + hi) / 2;
     c.position.copy(dir).multiplyScalar(mid).add(center); c.lookAt(center); c.updateMatrixWorld();
@@ -290,6 +298,19 @@ class Builder {
     return this;
   }
   geometry() { return mergeGeos(this.parts); }
+  // One mesh per block of tiles, so the close camera (and the shadow pass) culls what it cannot see.
+  buildChunks(size, material = MAT.static) {
+    const cells = new Map();
+    for (const g of this.parts) {
+      g.computeBoundingBox();
+      const k = Math.floor(g.boundingBox.getCenter(_p).x / size) + ',' + Math.floor(g.boundingBox.getCenter(_p).z / size);
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(g);
+    }
+    const grp = new THREE.Group();
+    for (const list of cells.values()) { const m = new THREE.Mesh(mergeGeos(list), material); m.castShadow = m.receiveShadow = true; grp.add(m); }
+    return grp;
+  }
   build(material = MAT.static) { const m = new THREE.Mesh(this.geometry(), material); m.castShadow = m.receiveShadow = true; return m; }
 }
 
@@ -589,32 +610,103 @@ const BUSH_GEOS = [   // round with berries, tall, flat with flowers
   new Builder().add(GEO.sph, 0x37b24d, 0, 0.26, 0, 0.5, 0.26, 0.44).add(GEO.sph, 0x2f9e44, 0.3, 0.2, -0.1, 0.3, 0.2, 0.3).add(GEO.sph, 0x2b8a3e, -0.3, 0.2, 0.1, 0.28, 0.2, 0.28)
     .add(GEO.sph, 0xff6b9d, 0.12, 0.42, 0.26, 0.06).add(GEO.sph, 0xff6b9d, -0.2, 0.36, 0.22, 0.06).geometry(),
 ];
-const IM = { gold: mat(0xffc93c, { metal: 0.55, rough: 0.25 }), cap: mat(0x8a5a2b), heart: mat(0xff3b5c, { rough: 0.2 }) };
+const ITEM_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.45, envMapIntensity: 0.9 });   // one material for every pickup
+const HEART_MAT = mat(0xff3b5c, { rough: 0.2, env: 0.9 });
+const ITEM_RING_GEO = new THREE.RingGeometry(0.7, 1, 40).rotateX(-Math.PI / 2);   // bright ring on the ground under a pickup: it reads on grass, path and dungeon floor
+const ITEM_RING_MAT = new THREE.MeshBasicMaterial({ color: 0xffe680, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide });
+const ITEM_SCALE = 0.8;   // about half of Pip: the contour and the ground ring make a pickup stand out, not its size
+const OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: 0x1b1208, side: THREE.BackSide });   // inverted hull: crisp dark contour
+const OUTLINE_GEOS = new Map();
+function outlineGeo(key, geo) {   // the same geometry pushed out along its normals, drawn back-faces only
+  let g = OUTLINE_GEOS.get(key);
+  if (!g) { g = geo.clone(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * 0.035, p.getY(i) + n.getY(i) * 0.035, p.getZ(i) + n.getZ(i) * 0.035); OUTLINE_GEOS.set(key, g); }
+  return g;
+}
+let GLINT_MAT = null;
+const glintMat = () => GLINT_MAT || (GLINT_MAT = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+// Each kind is one merged, vertex-coloured geometry shared by every instance (like the enemy parts).
+const ITEM_GEO = {
+  coin: () => new Builder().add(GEO.cyl, 0xffc93c, 0, 0, 0, 0.27, 0.12, 0.27, 0, Math.PI / 2).add(GEO.tor, 0x5c3200, 0, 0, 0, 0.27).add(GEO.cyl, 0xffdc5c, 0, 0, 0, 0.14, 0.18, 0.14, 0, Math.PI / 2),   // thick disc, dark rim, pale centre; it always faces the camera
+  acorn: () => new Builder().add(GEO.sph, 0xffc93c, 0, -0.05, 0, 0.2, 0.26, 0.2).add(GEO.hemi, 0x8a5a2b, 0, 0.07, 0, 0.25, 0.2, 0.25).add(GEO.tor, 0x5c3a1e, 0, 0.08, 0, 0.24, 0.24, 0.16, 0, Math.PI / 2).add(GEO.cyl, 0x5c3a1e, 0, 0.31, 0, 0.045, 0.14, 0.045),
+  key: () => new Builder().add(GEO.tor, 0xffc93c, 0, 0.22, 0, 0.17).add(GEO.sph, 0xe5484d, 0, 0.22, 0, 0.075).add(GEO.cyl, 0xffc93c, 0, -0.12, 0, 0.045, 0.42, 0.045).add(GEO.box, 0xffe680, 0.11, -0.27, 0, 0.17, 0.075, 0.07).add(GEO.box, 0xffe680, 0.09, -0.14, 0, 0.12, 0.065, 0.07),
+};
 
 function makeItemMesh(kind) {
-  const g = new THREE.Group();
-  if (kind === 'coin') { const m = mk(GEO.cyl, IM.gold, 0, 0, 0, 0.17, 0.05, 0.17); m.rotation.x = Math.PI / 2; g.add(m); }
-  else if (kind === 'heart') g.add(mk(HEART_GEO, IM.heart, 0, 0, 0, 0.55));
-  else if (kind === 'acorn') g.add(mk(GEO.sph, IM.gold, 0, 0, 0, 0.16, 0.2, 0.16), mk(GEO.hemi, IM.cap, 0, 0.06, 0, 0.175, 0.14, 0.175), mk(GEO.cyl, IM.cap, 0, 0.22, 0, 0.025, 0.08, 0.025));
-  else if (kind === 'key') {
-    g.add(mk(GEO.tor, IM.gold, 0, 0.16, 0, 0.1, 0.1, 0.16), mk(GEO.cyl, IM.gold, 0, -0.06, 0, 0.03, 0.3, 0.03), mk(GEO.box, IM.gold, 0.07, -0.16, 0, 0.1, 0.05, 0.03), mk(GEO.box, IM.gold, 0.06, -0.08, 0, 0.07, 0.04, 0.03));
-    g.scale.setScalar(1.3);
+  const g = new THREE.Group(), ring = new THREE.Mesh(ITEM_RING_GEO, ITEM_RING_MAT);   // ring stays on the ground, the body floats above it
+  ring.position.y = 0.03; g.add(ring);
+  const geo = kind === 'heart' ? HEART_GEO : partGeo('item-' + kind, ITEM_GEO[kind]), body = piece(geo, kind === 'heart' ? HEART_MAT : ITEM_MAT);
+  body.scale.setScalar(kind === 'heart' ? 0.7 : ITEM_SCALE);
+  body.add(new THREE.Mesh(outlineGeo(kind, geo), OUTLINE_MAT));
+  const glint = new THREE.Sprite(glintMat()); glint.position.set(0.12, 0.55, 0.1); glint.visible = false;   // only drawn during its short flash
+  g.add(body, glint);
+  g.userData = { body, glint, ring };
+  return g;
+}
+// Media caña: eje a lo largo de X, radio 1 en el plano YZ (y = sin t, z = cos t), largo 1. `inside` invierte el sentido para que se vea el hueco.
+function barrelGeo(t0 = 0, t1 = Math.PI, seg = 12, inside = false) {
+  const pos = [], nor = [], idx = [], s = inside ? -1 : 1;
+  for (let i = 0; i <= seg; i++) {
+    const t = t0 + (t1 - t0) * i / seg, y = Math.sin(t), z = Math.cos(t);
+    pos.push(-0.5, y, z, 0.5, y, z); nor.push(0, y * s, z * s, 0, y * s, z * s);
+    if (i < seg) { const a = i * 2; inside ? idx.push(a, a + 3, a + 1, a, a + 2, a + 3) : idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
   }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   return g;
 }
-function makeChest() {
-  const g = new THREE.Group(), wood = mat(0x9a5b2c), gold = mat(0xf5c542, { metal: 0.6, rough: 0.3 });
-  g.add(mk(GEO.box, wood, 0, 0.2, 0, 0.72, 0.4, 0.5), mk(GEO.box, gold, 0, 0.22, 0.255, 0.1, 0.14, 0.03));
-  const lid = new THREE.Group(); lid.position.set(0, 0.4, -0.25); g.add(lid);
-  const l = mk(GEO.cyl, wood, 0, 0, 0.25, 0.25, 0.72, 0.25); l.rotation.z = Math.PI / 2; lid.add(l);
-  const band = mk(GEO.cyl, gold, 0, 0, 0.25, 0.262, 0.1, 0.262); band.rotation.z = Math.PI / 2; lid.add(band);
-  g.userData.lid = lid;
+// Testeros planos semicirculares en x = ±0.5 (misma convención que barrelGeo).
+function halfEndsGeo(inside = false) {
+  const pos = [], nor = [], idx = [], seg = 12;
+  for (const sx of [-1, 1]) {
+    const c = pos.length / 3;
+    pos.push(sx * 0.5, 0, 0); nor.push(sx, 0, 0);
+    for (let i = 0; i <= seg; i++) { const t = Math.PI * i / seg; pos.push(sx * 0.5, Math.sin(t), Math.cos(t)); nor.push(sx, 0, 0); }
+    for (let i = 0; i < seg; i++) { const a = c + 1 + i; (sx > 0) !== inside ? idx.push(c, a + 1, a) : idx.push(c, a, a + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   return g;
 }
-function makeSign() {
-  const g = new THREE.Group(), wood = mat(0xb9834f), dark = mat(0x6b4a2e);
-  g.add(mk(GEO.cyl, dark, 0, 0.35, 0, 0.05, 0.7, 0.05), mk(GEO.box, wood, 0, 0.78, 0, 0.74, 0.42, 0.08), mk(GEO.box, dark, 0, 0.84, 0.045, 0.5, 0.04, 0.02), mk(GEO.box, dark, 0, 0.72, 0.045, 0.5, 0.04, 0.02));
+function makeChest() {   // treasure chest: hollow planked body with iron corners, gold straps and a big lock; half-barrel lid on a rear hinge; glint while closed
+  const g = new THREE.Group(), wood = [0x9a5b2c, 0x8a5227], dark = 0x4a2a12, iron = 0x4a4f63, gold = 0xf5c542, R = 0.25, top = 0.42;
+  const pile = (x, z) => 0.17 + 0.13 * Math.sqrt(Math.max(0, 1 - (x / 0.33) ** 2 - (z / 0.19) ** 2));   // height of the coin mound
+  g.add(piece(partGeo('chestBase', () => {
+    const b = new Builder().add(GEO.box, dark, 0, 0.03, 0, 0.86, 0.06, 0.56);   // plinth
+    b.add(GEO.box, dark, 0, 0.08, 0, 0.8, 0.04, 0.5);   // floor
+    for (const s of [-1, 1]) b.add(GEO.box, dark, 0, 0.24, s * 0.235, 0.8, 0.36, 0.03).add(GEO.box, dark, s * 0.385, 0.24, 0, 0.03, 0.36, 0.44);   // hollow walls
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) b.add(GEO.box, wood[i % 2], 0, 0.12 + i * 0.12, s * 0.256, 0.8, 0.108, 0.014).add(GEO.box, wood[i % 2], s * 0.406, 0.12 + i * 0.12, 0, 0.014, 0.108, 0.5);   // planks with dark joints
+    for (const s of [-1, 1]) b.add(GEO.box, 0x2a1808, 0, top, s * 0.255, 0.82, 0.03, 0.02).add(GEO.box, 0x2a1808, s * 0.405, top, 0, 0.02, 0.03, 0.52);   // dark lip between body and lid
+    for (const s of [-1, 1]) {
+      b.add(GEO.box, gold, s * 0.26, 0.24, 0.266, 0.09, 0.36, 0.012).add(GEO.box, gold, s * 0.26, 0.24, -0.266, 0.09, 0.36, 0.012);   // straps
+      b.add(GEO.sph, 0xffe680, s * 0.26, 0.36, 0.272, 0.03).add(GEO.sph, 0xffe680, s * 0.26, 0.12, 0.272, 0.03);   // rivets
+      for (const t of [-1, 1]) b.add(GEO.box, iron, s * 0.4, 0.24, t * 0.25, 0.05, 0.37, 0.05);   // iron corners
+    }
+    b.add(GEO.box, iron, 0, 0.4, 0.274, 0.26, 0.24, 0.02).add(GEO.box, gold, 0, 0.4, 0.284, 0.18, 0.18, 0.02)   // lock straddling the seam
+      .add(GEO.sph, 0x1d2430, 0, 0.425, 0.294, 0.03, 0.035, 0.02).add(GEO.box, 0x1d2430, 0, 0.385, 0.294, 0.022, 0.05, 0.02);   // keyhole
+    b.add(GEO.sph, gold, 0, 0.17, 0, 0.33, 0.13, 0.19);   // treasure heaped inside, seen from above once it is open
+    for (const [x, z] of [[-0.18, 0.08], [0.12, -0.05], [0.02, 0.06], [0.2, 0.1], [-0.08, -0.1], [-0.24, -0.04], [0.22, -0.1]]) b.add(GEO.cyl, 0xffdc5c, x, pile(x, z) + 0.012, z, 0.05, 0.02, 0.05);
+    for (const [x, z, c] of [[-0.05, 0.1, 0xe5484d], [0.15, -0.12, 0x37b24d], [0.05, -0.02, 0x4dabf7]]) b.add(GEO.sph, c, x, pile(x, z) + 0.03, z, 0.045);
+    return b;
+  }), MAT.static));
+  const lid = new THREE.Group(); lid.position.set(0, top, -R); g.add(lid);   // hinge on the rear edge
+  lid.add(piece(partGeo('chestLid', () => {
+    const b = new Builder().add(barrelGeo(), dark, 0, 0, R, 0.8, R * 0.985, R * 0.985).add(halfEndsGeo(), 0x7a4a22, 0, 0, R, 0.8, R, R);
+    for (let i = 0; i < 6; i++) b.add(barrelGeo(i * Math.PI / 6 + 0.02, (i + 1) * Math.PI / 6 - 0.02, 3), wood[i % 2], 0, 0, R, 0.8, R, R);   // planks along the curve
+    for (const s of [-1, 1]) b.add(barrelGeo(), gold, s * 0.26, 0, R, 0.09, R * 1.035, R * 1.035).add(barrelGeo(), gold, s * 0.375, 0, R, 0.05, R * 1.035, R * 1.035);   // straps following the curve
+    b.add(barrelGeo(0, Math.PI, 10, true), 0x2e1a0c, 0, 0, R, 0.72, R * 0.84, R * 0.84).add(halfEndsGeo(true), 0x2e1a0c, 0, 0, R, 0.72, R * 0.84, R * 0.84);   // hollow underside
+    b.add(GEO.box, 0x5c3317, 0, 0.012, 0.48, 0.8, 0.024, 0.04).add(GEO.box, 0x5c3317, 0, 0.012, 0.02, 0.8, 0.024, 0.04).add(GEO.box, 0x5c3317, 0.38, 0.012, R, 0.04, 0.024, 0.5).add(GEO.box, 0x5c3317, -0.38, 0.012, R, 0.04, 0.024, 0.5);   // rim
+    return b;
+  }), MAT.static));
+  const glint = new THREE.Sprite(glintMat()); glint.position.set(0.26, 0.6, 0.16); glint.scale.setScalar(0.26); g.add(glint);
+  g.userData = { lid, glint };
   return g;
+}
+function makeSign() {   // framed notice board with three lines and brass nails: reads as something to read
+  return piece(partGeo('sign', () => new Builder()
+    .add(GEO.cyl, 0x6b4a2e, 0, 0.42, 0, 0.065, 0.84, 0.065).add(GEO.cyl, 0x5c3317, 0, 0.04, 0, 0.16, 0.08, 0.16)
+    .add(GEO.box, 0x8a5a2b, 0, 0.9, 0, 1.0, 0.64, 0.08).add(GEO.box, 0xe0b072, 0, 0.9, 0.02, 0.86, 0.5, 0.1)
+    .add(GEO.box, 0x6b4a2e, 0, 1.02, 0.075, 0.62, 0.055, 0.02).add(GEO.box, 0x6b4a2e, 0, 0.9, 0.075, 0.62, 0.055, 0.02).add(GEO.box, 0x6b4a2e, -0.1, 0.78, 0.075, 0.42, 0.055, 0.02)
+    .add(GEO.sph, 0xf5c542, -0.43, 1.15, 0.05, 0.04).add(GEO.sph, 0xf5c542, 0.43, 1.15, 0.05, 0.04)), MAT.static);
 }
 function makeGate() {
   const g = new THREE.Group(), m = mat(0xd9a441, { metal: 0.5, rough: 0.3 });
@@ -622,10 +714,12 @@ function makeGate() {
   g.add(mk(GEO.box, m, 0, 1.05, 0, 0.95, 0.08, 0.1), mk(GEO.box, m, 0, 0.25, 0, 0.95, 0.06, 0.08));
   return g;
 }
-function makeDoor() {
-  const g = new THREE.Group(), wood = mat(0x8a5a2b), iron = mat(0x4a4f63, { metal: 0.5 }), gold = mat(0xf5c542, { metal: 0.6, rough: 0.3 });
-  g.add(mk(GEO.box, wood, 0, 0.7, 0, 0.96, 1.4, 0.2), mk(GEO.box, iron, 0, 1.1, 0.01, 0.98, 0.1, 0.22), mk(GEO.box, iron, 0, 0.35, 0.01, 0.98, 0.1, 0.22), mk(GEO.box, gold, 0, 0.72, 0.12, 0.2, 0.24, 0.06));
-  return g;
+function makeDoor() {   // iron-banded door with a big lock plate and keyhole
+  return piece(partGeo('door', () => new Builder()
+    .add(GEO.box, 0x8a5a2b, 0, 0.7, 0, 0.96, 1.4, 0.2)
+    .add(GEO.box, 0x4a4f63, 0, 1.1, 0.01, 0.98, 0.1, 0.22).add(GEO.box, 0x4a4f63, 0, 0.35, 0.01, 0.98, 0.1, 0.22)
+    .add(GEO.sph, 0xb4bfd6, -0.38, 1.1, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, 0.38, 1.1, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, -0.38, 0.35, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, 0.38, 0.35, 0.12, 0.045)
+    .add(GEO.box, 0xf5c542, 0, 0.72, 0.12, 0.24, 0.28, 0.06).add(GEO.sph, 0x1d2430, 0, 0.75, 0.15, 0.04, 0.055, 0.02)), MAT.static);
 }
 function makeSeal() {
   const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xc9a6ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
@@ -633,17 +727,19 @@ function makeSeal() {
   g.userData.m = m;
   return g;
 }
-function makeBlock() {
-  const g = new THREE.Group(), stone = mat(0x7f8bb3), light = mat(0xa9b4d6), dark = mat(0x56618a);
-  g.add(mk(GEO.box, stone, 0, 0.45, 0, 0.9, 0.9, 0.9), mk(GEO.box, light, 0, 0.91, 0, 0.66, 0.04, 0.66), mk(GEO.box, dark, 0, 0.45, 0.455, 0.5, 0.5, 0.02), mk(GEO.box, dark, 0.455, 0.45, 0, 0.02, 0.5, 0.5), mk(GEO.box, dark, -0.455, 0.45, 0, 0.02, 0.5, 0.5));
-  return g;
+function makeBlock() {   // carved block with a golden diamond and corner studs: it is the one you can push
+  return piece(partGeo('block', () => new Builder()
+    .add(GEO.box, 0x7f8bb3, 0, 0.45, 0, 0.9, 0.9, 0.9).add(GEO.box, 0xa9b4d6, 0, 0.91, 0, 0.7, 0.04, 0.7)
+    .add(GEO.box, 0x56618a, 0, 0.45, 0.455, 0.56, 0.56, 0.02).add(GEO.box, 0x56618a, 0.455, 0.45, 0, 0.02, 0.56, 0.56).add(GEO.box, 0x56618a, -0.455, 0.45, 0, 0.02, 0.56, 0.56)
+    .add(GEO.box, 0xffd23c, 0, 0.935, 0, 0.3, 0.03, 0.3, Math.PI / 4)
+    .add(GEO.sph, 0xffd23c, 0.4, 0.9, 0.4, 0.06).add(GEO.sph, 0xffd23c, -0.4, 0.9, 0.4, 0.06).add(GEO.sph, 0xffd23c, 0.4, 0.9, -0.4, 0.06).add(GEO.sph, 0xffd23c, -0.4, 0.9, -0.4, 0.06)), MAT.static);
 }
 
 // ============================================================
 //  AUDIO (Web Audio API: synthesized music + sound effects)
 // ============================================================
 const Sound = (() => {
-  let ctx = null, master, mus, fx, send, nbuf, muted = false, cur = null, curName = '', step = 0, nextT = 0;
+  let ctx = null, master, mus, fx, send, nbuf, muted = false, cur = null, curName = '', step = 0, nextT = 0, swap = 0;
   const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const hz = (n) => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); const v = NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (parseInt(m[3]) + 1) * 12; return 440 * Math.pow(2, (v - 69) / 12); };
   // one bar = 8 eighth-note tokens; "-" holds the previous note, "." is a rest
@@ -701,8 +797,15 @@ const Sound = (() => {
   function play(name) {
     if (!ctx) { curName = name; return; }
     if (name === curName) return;
-    curName = name; cur = name ? SONGS[name] : null; step = 0; nextT = ctx.currentTime + 0.12;
-    send.gain.value = cur ? (cur.echo || 0) : 0;
+    curName = name; clearTimeout(swap);
+    const start = () => {
+      const next = name ? SONGS[name] : null;
+      if (next !== cur) { cur = next; step = 0; nextT = ctx.currentTime + 0.12; send.gain.value = cur ? (cur.echo || 0) : 0; }   // back before the swap: the song just carries on
+      mus.gain.setTargetAtTime(0.42, ctx.currentTime, 0.25);
+    };
+    if (!name || !cur) { start(); return; }   // silence (death, win) and the first song are immediate
+    mus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.2);   // one song into another: fade out, swap, fade in
+    swap = setTimeout(start, 700);
   }
   function tick() {
     if (!ctx || !cur || muted || ctx.state !== 'running') return;
@@ -753,39 +856,50 @@ const sfx = Sound.sfx;
 //  WORLD: 11 screens (village, 5 forest, 5 dungeon) on a 3x4 grid
 // ============================================================
 const SCREENS = [
-  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, torchX: [4, 15], map: [
-    '####################', '#..................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#',
-    '...................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', '####################'] },
-  { id: 'D4', sx: 0, sz: 0, kind: 'dungeon', torchX: [3, 16], chest: 'heart', map: [
-    '####################', '#..................#', '#.c....2......3....#', '#..................#', '#...####....####...#', '#...#..........#...#', '#...#....4.....#...#',
-    '#...................', '#...#..........#...#', '#...#..........#...#', '#...####....####...#', '#..................#', '#......3....2......#', '#..................#', '##########.#########'] },
-  { id: 'D1', sx: 0, sz: 1, kind: 'dungeon', torchX: [5, 14], entered: true, map: [
-    '##########.#########', '#.........D........#', '#..................#', '#..##..........##..#', '#..#......1.....#..#', '#.........##.......#', '#....1....##.......#',
-    '#...................', '#.........##.......#', '#.........##....3..#', '#..#............#..#', '#..##..........##..#', '#...............5..#', '#........1.........#', '##########.#########'] },
-  { id: 'D2', sx: 1, sz: 1, kind: 'dungeon', torchX: [4, 16], map: [
-    '####################', '#..................#', '#....4...#.........#', '#........#.........#', '#....S...#......S..#', '#........#.........#', '#........#.........#',
-    '..............r.r..G', '#........#.........#', '#........#.........#', '#........#.........#', '#....B...#...B.....#', '#........#....6....#', '#.R...............##', '####################'] },
-  { id: 'D3', sx: 2, sz: 1, kind: 'dungeon', torchX: [6, 13], map: [
-    '####################', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#',
-    '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#.5#', '#..#............#..#', '#..####...6..####..#', '#..................#', '####################'] },
-  { id: 'F3', sx: 0, sz: 2, kind: 'forest', posts: [9, 11], hasSeal: true, map: [
-    '##########.#########', '#...b....tX.....a..#', '#........t.........#', '#..t.........2.....#', '#.......bb.........#', '#.r...........t....#', '#....3.............#',
-    '#.........,.........', '#..t......,o.......#', '#.....bb..,.....t..#', '#.........,3.......#', '#.t.......,...b....#', '#....a...b,......6.#', '#..o......,.1..t...#', '##########,#########'] },
+  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, torchX: ['4', '15'], map: [
+    '####################', '#..................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', 
+    '...................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', 
+    '####################'] },
+  { id: 'D4', sx: 0, sz: 0, kind: 'dungeon', torchX: ['3', '16'], chest: 'heart', map: [
+    '####################', '#..................#', '#.c....2......3....#', '#..................#', '#...####....####...#', '#...#..........#...#', '#...#....4.....#...#', 
+    '#...................', '#...#..........#...#', '#...#..........#...#', '#...####....####...#', '#..................#', '#......3....2......#', '#..................#', 
+    '##########.#########'] },
+  { id: 'D1', sx: 0, sz: 1, kind: 'dungeon', torchX: ['5', '14'], entered: true, map: [
+    '##########.#########', '#.........D........#', '#..................#', '#..##..........##..#', '#..#......1.....#..#', '#.........##.......#', '#....1....##.......#', 
+    '#...................', '#.........##.......#', '#.........##....3..#', '#..#............#..#', '#..##..........##..#', '#...............5..#', '#........1.........#', 
+    '##########.#########'] },
+  { id: 'D2', sx: 1, sz: 1, kind: 'dungeon', torchX: ['4', '16'], map: [
+    '####################', '#..................#', '#....4...#.........#', '#........#.........#', '#....S...#......S..#', '#........#.........#', '#........#.........#', 
+    '..............r.r..G', '#........#.........#', '#........#.........#', '#........#.........#', '#....B...#...B.....#', '#........#....6....#', '#.R...............##', 
+    '####################'] },
+  { id: 'D3', sx: 2, sz: 1, kind: 'dungeon', torchX: ['6', '13'], map: [
+    '####################', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#', 
+    '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#.5#', '#..#............#..#', '#..####...6..####..#', '#..................#', 
+    '####################'] },
+  { id: 'F3', sx: 0, sz: 2, kind: 'forest', posts: ['9', '11'], hasSeal: true, map: [
+    '##########.#########', '#...b....tX.....a...', '#........t..........', '#..t.2..............', '#.......bb........t.', '#.r...........t.....', '#....3..............', 
+    '#........,,,,,,,,,,,', '#..t......,o3.......', '#.....bb..,.....t.b.', '#.........,.........', '#.t.......,...b.1...', '#....a...b,......6r.', '#..o.b....,....t..b.', 
+    '#........,,,........'] },
   { id: 'F1', sx: 1, sz: 2, kind: 'forest', sign: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.', 'Las bellotas doradas crecen donde los arbustos son espesos.'], map: [
-    '####################', '#..t.....b.......a.#', '#.4..bb.......t....#', '#..........1.......#', '#.t............bb..#', '#......r...........#', '#...o.......1..t...#',
-    '....................', '#.........3........#', '#.bb.........t.....#', '#....t...~~~~..r...#', '#........~~~~......#', '#..t.......s....o.6#', '#.......b..........#', '##########.#########'] },
+    '####################', '...t.....b.......a..', '..4..bb.......t...r.', '...........1........', '..t............bb...', '.......r............', '....o.......1..t....', 
+    ',,,,,,,,,,,,,,,,,,,,', '..........3.........', '..bb.........t....t.', '.t...t...~~~~..r....', '.........~~~~.......', '...t.......s....o.6.', '.b......b........t..', 
+    '.........,,,........'] },
   { id: 'F2', sx: 2, sz: 2, kind: 'forest', map: [
-    '####################', '#..t.........b.....#', '#.....bb......2....#', '#..r.....b.......5.#', '#.......~~~~~~.....#', '#.t....~~~4~~~~.t..#', '#......~~~.a.~~....#',
-    '......,......~.....#', '#.....,~~~~~~~~....#', '#..o..,.~~~~...2...#', '#.....,........b...#', '#...t.,.1..........#', '#.b...,,,,,.t......#', '#a........,...c....#', '##########,#########'] },
+    '####################', '...t.........b.....#', '......bb......2....#', '.t.r.....b.......5.#', '........~~~~~~.....#', '..t....~~~4~~~~.t..#', '.......~~~.a.~~....#', 
+    ',,,,,,,......~.....#', '......,~~~~~~~~....#', '...o..,.~~~~...2...#', '......,........b...#', '....t.,..........1.#', '.bb...,,,,,.t....t.#', '.a........,...c....#', 
+    '.........,,,.......#'] },
   { id: 'V', sx: 1, sz: 3, kind: 'village', sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '##########.#########', '#....l...,,...s....#', '#.hh......,,.......#', '#.hh...M..,,...hhh.#', '#.hh......,,...hhh.#', '#.....N..,,,.O.hhh.#', '#..ff...,,,,.......#',
-    ',,,,,,,,,,,,,,,,,,,,', '#..m....,,,,.......#', '#......,,,,,,.l..w.#', '#....,,,,,,,,,,....#', '#...,,,~~~~,,,,....#', '#...,,,~~~~,,,.....#', '#......,,P,,.......#', '####################'] },
+    '.........,,,........', '.t...l...,,...s...b.', '..hh......,,........', '..hh...M..,,...hhh..', '..hh......,,...hhh..', '......N..,,,.O.hhh..', '...ff...,,,,........', 
+    ',,,,,,,,,,,,,,,,,,,,', '...m....,,,,........', '.......,,,,,,.l..w..', '.....,,,,,,,,,,...t.', '....,,,~~~~,,,,.....', '.r..,,,~~~~,,,......', '.......,,P,,........', 
+    '####################'] },
   { id: 'F4', sx: 0, sz: 3, kind: 'forest', map: [
-    '##########,#########', '#..t.....b,...t...##', '#....bb...,.......##', '#..1.....t,....t..##', '#.........,bb.....##', '#.t.......,........#', '#.........,t..2...##',
-    '#........c,,,,,,,,,,', '#..t.....b........##', '#......bb....t....##', '#....5.....3......##', '#.t...........b...##', '#....o........t...##', '#..t.........1....##', '####################'] },
+    '#........,,,........', '#..t.r...b,.t.t.....', '#....bb...,......t..', '#..1.....t,....t....', '#.........,bb.......', '#.t.......,.........', '#.........,t..2..b..', 
+    '#........c,,,,,,,,,,', '#..t.....b..........', '#......bb....t......', '#....5.....3........', '#.t...........b..r..', '#....o........t.....', '#..t.........1......', 
+    '####################'] },
   { id: 'F5', sx: 2, sz: 3, kind: 'forest', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'El cofre de la orilla guarda monedas. ¡Cuidado con los enemigos!'], map: [
-    '##########,#########', '#....t....,....b...#', '#..1,,,,,,,...t...##', '#...,.b...........##', '#.t.,..~~~~........#', '#...,.~~~~~~..t...##', '#...,..~~~~~......##',
-    ',,,,,..~~~~~~..s...#', '#.....~~~~~~...3..##', '#..t...~~~~..c....##', '#...........2.....##', '#.b......t.......o##', '#...............3.##', '#...t.....b.......##', '####################'] },
+    '.........,,,.......#', '.t...tb...,....b.t.#', '...1,,,,,,,...t...##', '....,.b...........##', '..t.,..~~~~........#', '....,.~~~~~~..t...##', '....,..~~~~~......##', 
+    ',,,,,..~~~~~~..s...#', '......~~~~~~...3..##', '...t...~~~~..c....##', '.r..........2.....##', '..b......t.......o##', '................3.##', '....t.....b.......##', 
+    '####################'] },
 ];
 const SOLID_CH = new Set('#~trhfbGDXcsBMNOwlmo'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
@@ -923,6 +1037,8 @@ function addStump(B, x, z, rnd) {
   else B.add(GEO.cyl, 0x8a5a2b, x + 0.3, 0.12, z - 0.2, 0.12, 0.6, 0.12, 0.5, 0, Math.PI / 2);   // fallen log
 }
 
+// How much of the village grass colour a world point takes: 1 inside the village, fading out over a few tiles into the forest.
+const villageMix = (gx, gz, v) => { const d = Math.max(v.sx * SW - gx, gx - (v.sx + 1) * SW, v.sz * SH - gz, gz - (v.sz + 1) * SH, 0), k = clamp(1 - d / 7, 0, 1); return k * k * (3 - 2 * k); };
 function makeFloor(scr) {
   const px = 48, cv = document.createElement('canvas'); cv.width = SW * px; cv.height = SH * px;
   const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = scr.kind === 'dungeon';
@@ -940,25 +1056,31 @@ function makeFloor(scr) {
       }
     }
   } else {   // grass: one continuous surface with soft patches, no grid
-    g.fillStyle = scr.kind === 'village' ? '#74d24e' : '#5fc248'; g.fillRect(0, 0, cv.width, cv.height);
-    for (let i = 0; i < 240; i++) {
-      const x = rnd() * cv.width, y = rnd() * cv.height, r = 40 + rnd() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, rnd() < 0.5 ? 'rgba(255,255,190,0.11)' : 'rgba(10,70,10,0.11)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    // one surface for the whole world, so screens that open into each other show no seam: the colour follows the distance to the village and the patches sit on a world grid
+    const low = document.createElement('canvas'); low.width = SW * 4; low.height = SH * 4;
+    const lg = low.getContext('2d'), img = lg.createImageData(low.width, low.height), vil = SCREENS.find(d => d.kind === 'village');
+    for (let j = 0; j < low.height; j++) for (let i = 0; i < low.width; i++) {
+      const k = villageMix(scr.ox + (i + 0.5) / 4, scr.oz + (j + 0.5) / 4, vil), o = (j * low.width + i) * 4;
+      img.data[o] = 95 + 21 * k; img.data[o + 1] = 194 + 16 * k; img.data[o + 2] = 72 + 6 * k; img.data[o + 3] = 255;
     }
+    lg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, cv.width, cv.height);
+    const PP = 56, PR = 150;
+    for (let cz = Math.floor((scr.oz * px - PR) / PP); cz <= Math.floor((scr.oz * px + cv.height + PR) / PP); cz++)
+      for (let cx = Math.floor((scr.ox * px - PR) / PP); cx <= Math.floor((scr.ox * px + cv.width + PR) / PP); cx++) {
+        const q = rng(977 + cx * 7919 + cz * 104729), x = (cx + q()) * PP - scr.ox * px, y = (cz + q()) * PP - scr.oz * px, r = 40 + q() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, q() < 0.5 ? 'rgba(255,255,190,0.11)' : 'rgba(10,70,10,0.11)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
     for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
       const ch = scr.map[z][x];
       if (ch === ',') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
-      if (ch === '~') {   // sand under and around the water
-        const m = 13, l = at(x - 1, z) === '~' ? 0 : m, r = at(x + 1, z) === '~' ? 0 : m, t = at(x, z - 1) === '~' ? 0 : m, d = at(x, z + 1) === '~' ? 0 : m;
-        g.fillStyle = '#ead9a4'; blob(x * px - l, z * px - t, px + l + r, px + t + d, 10);
-      }
     }
     for (let i = 0; i < 1100; i++) {   // pebbles on the path, blades on the grass
       const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
       if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
       else if (ch === '.' || ch === 'P') { g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(190,255,150,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - 5 - rnd() * 6); g.stroke(); }
     }
+    if (scr.kind !== 'village') drawShore(g, scr, px);   // the village fountain has a stone rim and no beach
   }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0.25 }));
@@ -974,37 +1096,100 @@ const GLOW_TEX = (() => {   // soft radial glow used by the torches
   return new THREE.CanvasTexture(c);
 })();
 const PUFF_MAT = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 1, transparent: true, opacity: 0.8 });   // chimney smoke
-const WATER_MAT = new THREE.ShaderMaterial({
-  uniforms: { uTime: timeU, uA: { value: new THREE.Color(0x1668b8) }, uB: { value: new THREE.Color(0x6fdcf5) }, uF: { value: new THREE.Color(0xffffff) } },
-  vertexShader: 'attribute vec4 shore; varying vec2 vW; varying vec4 vS; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; vS = shore; gl_Position = projectionMatrix * viewMatrix * w; }',
+// Land mask of the whole world, blurred: 1 = land, 0 = open water. Sampled in world space, so the shoreline and the depth
+// are continuous across tiles and screens, and corners come out rounded.
+let LAND = null, LAND_TEX = null;
+function landField() {
+  if (LAND) return LAND;
+  const R = 8, W = GW * R, H = GH * R, a = new Float32Array(W * H).fill(1), b = new Float32Array(W * H), rad = 1;   // 0.25 tiles of blur: the shore stays on the collision edge and only the corners round off
+  for (const d of SCREENS) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+    const v = d.map[z][x] === '~' ? 0 : 1, gx = (d.sx * SW + x) * R, gz = (d.sz * SH + z) * R;
+    for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) a[(gz + j) * W + gx + i] = v;
+  }
+  for (let pass = 0; pass < 2; pass++) {   // box blur twice: 0.5 falls exactly on the tile edge, corners round off
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let k = -rad; k <= rad; k++) { const xx = x + k; if (xx >= 0 && xx < W) { s += a[y * W + xx]; n++; } } b[y * W + x] = s / n; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let k = -rad; k <= rad; k++) { const yy = y + k; if (yy >= 0 && yy < H) { s += b[yy * W + x]; n++; } } a[y * W + x] = s / n; }
+  }
+  return LAND = { R, W, H, a };
+}
+const sampleField = (f, x, z) => {   // bilinear sample of a world field in tile coordinates
+  const fx = clamp(x * f.R - 0.5, 0, f.W - 1.001), fz = clamp(z * f.R - 0.5, 0, f.H - 1.001), x0 = fx | 0, z0 = fz | 0, tx = fx - x0, tz = fz - z0, i = z0 * f.W + x0, a = f.a;
+  return (a[i] * (1 - tx) + a[i + 1] * tx) * (1 - tz) + (a[i + f.W] * (1 - tx) + a[i + f.W + 1] * tx) * tz;
+};
+// Distance in tiles from every point of the world to the water's edge (0 inside the water), measured on the same curve
+// the water shader cuts. One field for the whole world, so the beach keeps its width on straights, corners and diagonals
+// and continues across screens.
+let SHORE = null;
+function shoreField() {
+  if (SHORE) return SHORE;
+  const R = 16, W = GW * R, H = GH * R, a = new Float32Array(W * H), land = landField(), BIG = 1e6;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = sampleField(land, (x + 0.5) / R, (y + 0.5) / R) < 0.5 ? 0 : BIG;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // chamfer distance transform, forward then backward
+    const i = y * W + x; let v = a[i];
+    if (x) v = Math.min(v, a[i - 1] + 1); if (y) v = Math.min(v, a[i - W] + 1);
+    if (x && y) v = Math.min(v, a[i - W - 1] + 1.4142); if (x < W - 1 && y) v = Math.min(v, a[i - W + 1] + 1.4142);
+    a[i] = v;
+  }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+    const i = y * W + x; let v = a[i];
+    if (x < W - 1) v = Math.min(v, a[i + 1] + 1); if (y < H - 1) v = Math.min(v, a[i + W] + 1);
+    if (x < W - 1 && y < H - 1) v = Math.min(v, a[i + W + 1] + 1.4142); if (x && y < H - 1) v = Math.min(v, a[i + W - 1] + 1.4142);
+    a[i] = v;
+  }
+  return SHORE = { R, W, H, a };
+}
+const shoreDist = (x, z) => Math.max(0, sampleField(shoreField(), x, z) - 0.5) / SHORE.R;   // tiles from the water's edge
+// Beach: sand from the water's edge out to ~0.3 tiles, with a slightly uneven, soft border against the grass.
+function drawShore(g, scr, px) {
+  const w = SW * px, h = SH * px, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const sg = c.getContext('2d'), img = sg.createImageData(w, h), d = img.data;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = scr.ox + (i + 0.5) / px, z = scr.oz + (j + 0.5) / px, t = shoreDist(x, z);
+    if (t > 0.4) continue;
+    const o = (j * w + i) * 4, edge = 0.3 + Math.sin(x * 7.3 + z * 5.1) * 0.025 + Math.sin(x * 13.7 - z * 11.3) * 0.015;
+    d[o] = 234; d[o + 1] = 217; d[o + 2] = 164; d[o + 3] = 255 * clamp((edge - t) / 0.05, 0, 1);
+  }
+  sg.putImageData(img, 0, 0); g.drawImage(c, 0, 0);
+}
+function landTex() {
+  if (LAND_TEX) return LAND_TEX;
+  const { W, H, a } = landField();
+  const data = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) data[i] = a[i] * 255;
+  LAND_TEX = new THREE.DataTexture(data, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+  LAND_TEX.magFilter = LAND_TEX.minFilter = THREE.LinearFilter; LAND_TEX.needsUpdate = true;
+  return LAND_TEX;
+}
+const waterMat = (cut) => new THREE.ShaderMaterial({   // cut = 1: ponds, shaped by the land mask; cut = 0: fills its tiles, for the fountain
+  uniforms: { uTime: timeU, uA: { value: new THREE.Color(0x1668b8) }, uB: { value: new THREE.Color(0x6fdcf5) }, uF: { value: new THREE.Color(0xffffff) }, uLand: { value: null }, uWorld: { value: new THREE.Vector2(GW, GH) }, uCut: { value: cut } },
+  vertexShader: 'varying vec2 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `
-    uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uF; varying vec2 vW; varying vec4 vS;   // vS: how close each of the four tile edges is to land
+    uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uF; uniform sampler2D uLand; uniform vec2 uWorld; uniform float uCut; varying vec2 vW;
     void main(){
       vec2 p = vW * 1.6;
       float w = (sin(p.x * 1.3 + uTime * 1.2) + sin(p.y * 1.7 - uTime * 0.9) + sin((p.x + p.y) * 0.9 + uTime * 1.6)) / 3.0;
       float w2 = (sin(p.x * 3.7 - uTime * 1.5) + sin(p.y * 4.1 + uTime * 1.1)) / 2.0;
-      float m = max(max(vS.x, vS.y), max(vS.z, vS.w));   // 0 open water, 1 on the tile edge that touches land
       float n = sin(vW.x * 5.0 + uTime * 0.8) * sin(vW.y * 4.3 - uTime * 0.6) * 0.5 + sin((vW.x + vW.y) * 9.0 + uTime * 1.1) * 0.25;
-      float edge = 0.88 + n * 0.07;                     // wavy shoreline, so the straight tile edge never shows
-      if (m > edge) discard;
-      float sh = smoothstep(0.3, 1.0, m);
-      vec3 c = mix(uA, uB, clamp(smoothstep(-0.4, 0.6, w) * 0.55 + sh * 0.6 + w2 * 0.1, 0.0, 1.0));
+      float d = (uCut > 0.5 ? 0.5 - texture2D(uLand, vW / uWorld).r : 0.42) + n * 0.04;   // > 0 water; continuous in world space, so there are no tile seams
+      if (d < 0.0) discard;
+      float depth = smoothstep(0.0, 0.5, d);
+      vec3 c = mix(uB, uA, clamp(depth * 0.9 - w * 0.2 - w2 * 0.08, 0.0, 1.0));
       float sp = smoothstep(0.72, 0.98, sin(p.x * 2.3 + uTime * 1.4 + w * 2.0) * sin(p.y * 2.1 - uTime * 1.2 + w * 1.5));   // slow, soft glints
-      float foam = smoothstep(edge - 0.11, edge - 0.01, m);
-      gl_FragColor = vec4(mix(mix(c, uF, sp * 0.45), uF, foam * 0.7), 1.0);
+      float foam = (smoothstep(0.16, 0.0, d) + smoothstep(0.09, 0.0, abs(d - 0.3 - w2 * 0.08)) * 0.5) * uCut;   // shore foam and a drifting second line
+      gl_FragColor = vec4(mix(mix(c, uF, sp * 0.45), uF, clamp(foam, 0.0, 1.0) * 0.8), 1.0);
     }`,
   side: THREE.DoubleSide,
 });
-function makeWater(scr, tiles) {
-  const pos = [], shore = [], t = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : scr.map[z][x];
-  const land = (x, z) => t(x, z) !== '~' ? 1 : 0;
-  for (const [x, z] of tiles) {   // per vertex: 1 on the sides of the tile that touch land, so it fades to 0 across the tile
-    const x0 = x, x1 = x + 1, z0 = z, z1 = z + 1, y = 0.06, w = land(x - 1, z), e = land(x + 1, z), n = land(x, z - 1), s = land(x, z + 1);
-    pos.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0);
-    shore.push(w, 0, n, 0, w, 0, 0, s, 0, e, 0, s, w, 0, n, 0, 0, e, 0, s, 0, e, n, 0);
-  }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 4));
-  return new THREE.Mesh(geo, WATER_MAT);
+const WATER_MAT = waterMat(1), WATER_FULL_MAT = waterMat(0);
+function makeWater(scr, tiles, full) {
+  const pos = [], y = 0.06, seen = new Set();
+  const quad = (x, z) => {
+    const k = x + ',' + z; if (seen.has(k) || x < 0 || z < 0 || x >= SW || z >= SH) return; seen.add(k);
+    pos.push(x, y, z, x, y, z + 1, x + 1, y, z + 1, x, y, z, x + 1, y, z + 1, x + 1, y, z);
+  };
+  for (const [x, z] of tiles) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!full || (!dx && !dz)) quad(x + dx, z + dz);   // ponds get one tile of margin: the shader cuts the shore where the mask says, not where the tiles end
+  if (!full) WATER_MAT.uniforms.uLand.value = landTex();
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return new THREE.Mesh(geo, full ? WATER_FULL_MAT : WATER_MAT);
 }
 
 const GRASS_GEO = new Builder().add(GEO.cone, 0x4fb53a, 0, 0.18, 0, 0.05, 0.36, 0.05).add(GEO.cone, 0x66cc4c, 0.08, 0.14, 0.03, 0.04, 0.28, 0.04, 0, 0, -0.3).add(GEO.cone, 0x58bf43, -0.07, 0.15, -0.04, 0.04, 0.3, 0.04, 0, 0, 0.28).geometry();
@@ -1014,23 +1199,31 @@ GRASS_MAT.onBeforeCompile = (sh) => {   // sway each tuft in the vertex shader; 
   sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 1.7 + instanceMatrix[3].z * 2.3;\n float sw = sin(uTime * 2.4 + ph) * 0.2 * position.y;\n transformed.x += sw; transformed.z += sw * 0.5;');
 };
+function chunked(list, size, make) {   // one instanced mesh per block of tiles, so the culling drops what the camera cannot see
+  const cells = new Map();
+  for (const it of list) { const k = Math.floor(it[0] / size) + ',' + Math.floor(it[1] / size); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(it); }
+  const grp = new THREE.Group();
+  for (const l of cells.values()) { const m = make(l); m.computeBoundingSphere(); grp.add(m); }
+  return grp;
+}
 function makeGrass(list) {
   const m = new THREE.InstancedMesh(GRASS_GEO, GRASS_MAT, list.length), d = new THREE.Object3D();
   list.forEach(([x, z, s, r], i) => { d.position.set(x, 0, z); d.rotation.y = r; d.scale.setScalar(s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
-  m.receiveShadow = true; m.frustumCulled = false;
+  m.receiveShadow = true; m.computeBoundingSphere();
   return m;
 }
-const FLOWER_GEO = new Builder().add(GEO.sph, 0xffffff, 0, 0.1, 0, 0.085, 0.06, 0.085).add(GEO.sph, 0xffd23c, 0, 0.14, 0, 0.04).geometry();
+const FLOWER_GEO = new Builder().add(GEO.sph, 0xffffff, 0, 0.1, 0, 0.085, 0.06, 0.085).add(GEO.sph, 0x7a4a21, 0, 0.14, 0, 0.04).geometry();
 const FLOWER_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
+const plateBase = () => piece(partGeo('plateBase', () => new Builder().add(GEO.cyl, 0x4a4f63, 0, 0.025, 0, 0.47, 0.05, 0.47).add(GEO.tor, 0xf5c542, 0, 0.06, 0, 0.42, 0.42, 0.12, 0, Math.PI / 2)), MAT.static);   // stone ring under a floor switch, shared by both kinds
 FLOWER_MAT.onBeforeCompile = (sh) => {   // flowers nod in the wind, like the grass
   sh.uniforms.uTime = timeU;
   sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 2.1 + instanceMatrix[3].z * 1.3;\n float sw = sin(uTime * 2.0 + ph) * 0.12 * position.y;\n transformed.x += sw; transformed.z += sw * 0.6;');
 };
 function makeFlowers(list) {
-  const m = new THREE.InstancedMesh(FLOWER_GEO, FLOWER_MAT, list.length), d = new THREE.Object3D(), cols = [0xff6b9d, 0xffffff, 0xffd23c, 0xb197fc, 0xff922b];
+  const m = new THREE.InstancedMesh(FLOWER_GEO, FLOWER_MAT, list.length), d = new THREE.Object3D(), cols = [0xff6b9d, 0xffffff, 0x74c0fc, 0xb197fc, 0xff922b];
   list.forEach(([x, z, r], i) => { d.position.set(x, 0, z); d.scale.setScalar(0.9 + r * 0.6); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, _c.set(cols[(r * 97 | 0) % 5])); });
-  m.instanceColor.needsUpdate = true; m.receiveShadow = true; m.frustumCulled = false;
+  m.instanceColor.needsUpdate = true; m.receiveShadow = true; m.computeBoundingSphere();
   return m;
 }
 
@@ -1050,8 +1243,8 @@ function buildScreen(def, idx) {
       case 'P': S.start = { x: wx, z: wz }; break;
       case 'a': addItem(scr, 'acorn', wx, wz, true); break;
       case 'k': addItem(scr, 'key', wx, wz, true); break;
-      case 'S': { const s = { gx, gz, x: wx, z: wz, pressed: false, mesh: put(mk(GEO.cyl, mat(0xe5484d), 0, 0.04, 0, 0.4, 0.08, 0.4)) }; s.mesh.castShadow = false; scr.switches.push(s); break; }
-      case 'R': { const m = put(mk(GEO.cyl, mat(0x9c6ade), 0, 0.05, 0, 0.38, 0.1, 0.38)); m.castShadow = false; scr.resets.push({ gx, gz }); break; }
+      case 'S': { put(plateBase()); const s = { gx, gz, x: wx, z: wz, pressed: false, mesh: put(mk(GEO.cyl, mat(0xe5484d), 0, 0.07, 0, 0.33, 0.12, 0.33)) }; s.mesh.castShadow = false; scr.switches.push(s); break; }
+      case 'R': { put(plateBase()); const m = put(mk(GEO.cyl, mat(0x9c6ade), 0, 0.08, 0, 0.33, 0.14, 0.33)); m.castShadow = false; scr.resets.push({ gx, gz }); break; }
       case '#':
         if (dun) {   // walls facing the camera are cut low, like a dollhouse
           const low = walk(x, z - 1), h = low ? 0.45 : 1.5;
@@ -1102,7 +1295,7 @@ function buildScreen(def, idx) {
   }
   scr.group.add(makeFloor(scr));
   if (water.length) {
-    scr.group.add(makeWater(scr, water));
+    scr.group.add(makeWater(scr, water, def.kind === 'village'));   // the fountain fills its stone rim, with no sand inside
     if (def.kind === 'village') {   // stone rim and centre piece of the village fountain
       for (const [x, z] of water) {
         if (tile(x, z - 1) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.5, 0.13, z + 0.02, 1.12, 0.26, 0.16);
@@ -1115,12 +1308,30 @@ function buildScreen(def, idx) {
       const jet = new THREE.Mesh(GEO.cyl, mat(0xbfe9ff, { rough: 0.1 })); jet.position.set(cx, 1.25, cz); jet.scale.set(0.05, 0.5, 0.05); jet.castShadow = false; scr.group.add(jet); scr.fountain = jet;
     }
   }
-  scr.group.add(B.build());
-  if (tufts.length) scr.group.add(makeGrass(tufts));
-  if (flowers.length) scr.group.add(makeFlowers(flowers));
+  scr.group.add(B.buildChunks(CHUNK));
+  if (tufts.length) scr.group.add(chunked(tufts, CHUNK * 2, makeGrass));   // tufts and flowers are small: blocks twice as big keep the draw calls down
+  if (flowers.length) scr.group.add(chunked(flowers, CHUNK * 2, makeFlowers));
   scr.group.visible = false;
   world.add(scr.group);
   return scr;
+}
+
+// The 16:9 view reaches past the world grid: the empty cells around it get the look of the zone they belong to,
+// so the extra width is scenery instead of bare ground. One mesh per cell, so the off-screen ones are culled.
+function buildOutskirts() {
+  for (let sz = -1; sz <= GH / SH; sz++) for (let sx = -1; sx <= GW / SW; sx++) {
+    if (SCREENS.some(d => d.sx === sx && d.sz === sz)) continue;
+    const ref = SCREENS.find(d => d.sz === sz) || SCREENS.find(d => d.sz === sz - 1) || SCREENS.find(d => d.sz === sz + 1) || SCREENS[0];
+    const B = new Builder(), rnd = rng(9001 + sx * 17 + sz * 131);
+    if (ref.kind === 'dungeon') for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++)   // solid rock, same blocks as the screen walls
+      B.add(GEO.box, [0x434c6e, 0x3d4566, 0x474f73, 0x394160][(rnd() * 4) | 0], x + 0.5, 0.75, z + 0.5, 1, 1.5, 1).add(GEO.box, 0x626d96, x + 0.5, 1.54, z + 0.5, 1.04, 0.1, 1.04);
+    else for (let z = 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // pines only: cheap, and they read as thick forest from a distance
+      const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
+      B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
+      for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
+    }
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); world.add(g);
+  }
 }
 
 // ============================================================
@@ -1168,8 +1379,9 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: new Array(GW * GH).fill('#'), solid: new Uint8Array(GW * GH).fill(1), screens: [], screen: null, solids: [], proj: [], fx: [], rings: [],
-        shake: 0, hitstop: 0, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], p: null, cam: { fx: 0, fz: 0, tx: 0, tz: 0, t: 1, dur: 0.6, axis: null, px: 0, pz: 0 } };
+        shake: 0, hitstop: 0, grace: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], p: null, cam: { x: 0, z: 0, snap: true } };
   S.screens = SCREENS.map(buildScreen);
+  buildOutskirts();
   const h = buildHero();
   S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1,
           atk: 0, atkHit: false, atkCd: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
@@ -1210,49 +1422,82 @@ function freeAt(x, z, r) {
 }
 
 // ---- screens ----
-function showOnly(cur, also) { for (const s of S.screens) s.group.visible = s === cur || s === also; }
+// The camera follows Pip and can see into any neighbouring cell, so the eight around him stay visible (the chunks out of view are culled,
+// also by the shadow pass, so shadows never switch on or off when Pip crosses into another screen).
+// Enemies belong to their own screen: they are built when it becomes a neighbour (idle until it is the current one) and dropped when it stops being one.
+const near = (a, b) => !!b && Math.abs(a.sx - b.sx) <= 1 && Math.abs(a.sz - b.sz) <= 1;
+const LOOKS = Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, { sky: new THREE.Color(t.sky), gnd: new THREE.Color(t.gnd), hi: t.hi, sun: new THREE.Color(t.sun), si: t.si, bg: new THREE.Color(t.bg) }]));
+const LOOK_T = 0.6;   // seconds of light/background cross-fade between zones
+function populate(s) {   // comes into view: fresh enemies, and the king if he is still alive
+  s.populated = true;
+  for (const sp of s.spawns) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z));
+  if (s.isBoss && !S.flags.bossDead) s.boss = makeBoss(s);
+}
+function depopulate(s) {   // left behind: everything comes back fresh the next time it is in view
+  s.populated = false;
+  for (const e of s.enemies) { s.group.remove(e.root); for (const m of e.mats) m.dispose(); }
+  s.enemies.length = 0;
+  if (s.boss) { s.group.remove(s.boss.root); for (const m of s.boss.mats) m.dispose(); world.remove(s.boss.mark); s.boss.mark.material.dispose(); s.boss = null; }
+}
+function showOnly(cur) {
+  for (const s of S.screens) {
+    const vis = s === cur || near(s, cur);
+    s.group.visible = vis;
+    if (vis && !s.populated) populate(s);
+    if (!vis && s.populated) depopulate(s);
+  }
+}
+function setLook(scr, instant) {   // light and background glide from what is on screen now to the theme of the new screen
+  const to = LOOKS[scr.isBoss ? 'boss' : scr.kind];
+  S.look = instant ? { from: to, to, k: 1 } : { from: { sky: hemi.color.clone(), gnd: hemi.groundColor.clone(), hi: hemi.intensity, sun: sun.color.clone(), si: sun.intensity, bg: scene.background.clone() }, to, k: 0 };
+  applyLook(0);
+}
+function applyLook(dt) {
+  const L = S.look; if (!L) return;
+  L.k = Math.min(1, L.k + dt / LOOK_T);
+  const e = L.k * L.k * (3 - 2 * L.k), a = L.from, b = L.to;
+  hemi.color.copy(a.sky).lerp(b.sky, e); hemi.groundColor.copy(a.gnd).lerp(b.gnd, e); hemi.intensity = lerp(a.hi, b.hi, e);
+  sun.color.copy(a.sun).lerp(b.sun, e); sun.intensity = lerp(a.si, b.si, e);
+  ground.material.color.copy(a.bg).lerp(b.bg, e); scene.background.copy(a.bg).lerp(b.bg, e);
+}
 function enterScreen(scr, instant) {
-  const old = S.screen, c = S.cam;
+  const old = S.screen;
   S.screen = scr;
-  if (old) {   // clear the transient things of the screen we left; enemies come back on return
-    for (const e of old.enemies) old.group.remove(e.root);
-    old.enemies.length = 0;
-    if (old.boss) { old.group.remove(old.boss.root); world.remove(old.boss.mark); old.boss.mark.material.dispose(); old.boss = null; }
+  if (old) {   // the living stay where they were; the dead stay dead while the screen is still a neighbour
+    old.enemies = old.enemies.filter(e => { if (!e.dead) return true; old.group.remove(e.root); for (const m of e.mats) m.dispose(); return false; });
     old.items = old.items.filter(it => { if (!it.perm) old.group.remove(it.mesh); return it.perm; });
   }
   for (const q of S.proj) world.remove(q.mesh);
   S.proj.length = 0;
-  for (const sp of scr.spawns) scr.enemies.push(makeEnemy(scr, sp.type, sp.x, sp.z));
-  if (scr.isBoss && !S.flags.bossDead) scr.boss = makeBoss(scr);
-  S.solids = [...scr.npcs, ...scr.chests, ...scr.signs, ...scr.blocks];
-  const t = THEMES[scr.isBoss ? 'boss' : scr.kind];
-  hemi.color.set(t.sky); hemi.groundColor.set(t.gnd); hemi.intensity = t.hi;
-  sun.color.set(t.sun); sun.intensity = t.si;
-  ground.material.color.set(t.bg); scene.background.set(t.bg);
-  Sound.play(t.song);
+  if (!instant) S.grace = 0.6;   // a moment before anything in the new screen can hurt
+  setLook(scr, instant);
+  Sound.play(THEMES[scr.isBoss ? 'boss' : scr.kind].song);
   if (scr.entered) S.flags.entered = true;
+  if (instant) S.cam.snap = true;   // a teleport (tp, continue, respawn) moves the camera with Pip; walking across an edge glides
+  showOnly(scr);
+  S.solids = S.screens.filter(s => s.group.visible).flatMap(s => [...s.npcs, ...s.chests, ...s.signs, ...s.blocks]);   // what is in view collides, border or no border
   $('bossbar').classList.toggle('hidden', !scr.boss);
-  if (scr.boss) $('bossfill').style.width = '100%';
-  if (instant) { c.fx = c.tx = scr.ox + SW / 2; c.fz = c.tz = scr.oz + SH / 2; c.t = 1; c.axis = null; showOnly(scr, null); }
-  else { c.fx = camX(); c.fz = camZ(); c.tx = scr.ox + SW / 2; c.tz = scr.oz + SH / 2; c.t = 0; showOnly(scr, old); }
+  if (scr.boss && !scr.boss.roared) { scr.boss.roared = true; sfx.roar(); }
   setObjective();
   saveGame();   // changing screen is a milestone; ignored at the title and while a save is being applied
 }
-const camK = () => { const t = S.cam.t; return t * t * (3 - 2 * t); };
-const camX = () => lerp(S.cam.fx, S.cam.tx, camK());
-const camZ = () => lerp(S.cam.fz, S.cam.tz, camK());
-
 // ---- items ----
 function addItem(scr, kind, x, z, perm) {
-  const mesh = makeItemMesh(kind); mesh.position.set(x - scr.ox, 0.35, z - scr.oz); scr.group.add(mesh);
+  const mesh = makeItemMesh(kind); mesh.position.set(x - scr.ox, 0, z - scr.oz); scr.group.add(mesh); animateItem(mesh, 0);
   const it = { kind, x, z, mesh, perm: !!perm, t: Math.random() * 6 }; scr.items.push(it);
   return it;
 }
+function animateItem(mesh, t) {   // the body floats facing the camera and sways (never edge-on); the ring pulses; the glint flashes every 2.4 s
+  const { body, glint, ring } = mesh.userData, k = t % 2.4;
+  body.position.y = 0.36 + Math.sin(t * 3) * 0.05; body.rotation.set(-TILT, Math.sin(t * 2.2) * 0.42, 0);
+  ring.scale.setScalar(0.25 + (Math.sin(t * 4) * 0.5 + 0.5) * 0.07);
+  glint.visible = k < 0.5; glint.scale.setScalar(0.2 + Math.sin(k / 0.5 * Math.PI) * 0.4);
+}
 function updateItems(dt) {
-  const p = S.p, scr = S.screen;
-  for (let i = scr.items.length - 1; i >= 0; i--) {
+  const p = S.p;
+  for (const scr of S.screens) if (scr.group.visible) for (let i = scr.items.length - 1; i >= 0; i--) {   // also the screens in view, so a border does not hide a pickup
     const it = scr.items[i]; it.t += dt;
-    it.mesh.position.y = 0.35 + Math.sin(it.t * 3) * 0.07; it.mesh.rotation.y = it.t * 2.5;
+    animateItem(it.mesh, it.t);
     if (hyp(p.x - it.x, p.z - it.z) > 0.6 || p.dead) continue;
     if (it.kind === 'heart' && p.hp >= p.maxHp) continue;
     if (it.kind === 'coin') { p.coins++; sfx.coin(); }
@@ -1281,8 +1526,6 @@ function updatePlayer(dt) {
   p.moving = sp > 0;
   const k = Math.exp(-9 * dt); p.kx *= k; p.kz *= k;
   moveEnt(p, (Math.sin(p.dir) * sp + p.kx) * dt, (Math.cos(p.dir) * sp + p.kz) * dt);
-  const c = S.cam;   // finish walking onto the next screen while the camera pans
-  if (c.axis && c.t < 1) { const k2 = Math.min(1, dt / Math.max(1e-3, (1 - c.t) * c.dur)); if (c.axis === 'x') p.x += (c.px - p.x) * k2; else p.z += (c.pz - p.z) * k2; }
   p.x = clamp(p.x, 0.3, GW - 0.3); p.z = clamp(p.z, 0.3, GH - 0.3);
   updatePush(dt);
   p.root.position.set(p.x, 0, p.z);
@@ -1332,7 +1575,7 @@ function animatePlayer(dt) {
 }
 function hurtPlayer(dmg, sx, sz, unblockable) {
   const p = S.p;
-  if (p.inv > 0 || p.dead || S.mode !== 'play') return 'none';
+  if (p.inv > 0 || p.dead || S.mode !== 'play' || S.grace > 0) return 'none';   // grace: just crossed into a screen
   const dx = p.x - sx, dz = p.z - sz, d = hyp(dx, dz) || 1;
   if (!unblockable && p.blocking && (-(dx * Math.sin(p.dir) + dz * Math.cos(p.dir))) / d > 0.2) {   // shield faces the source
     p.kx = dx / d * 4; p.kz = dz / d * 4; sfx.clang(); burst(p.x - dx / d * 0.4, 0.5, p.z - dz / d * 0.4, 0xffffff, 5, 2.5);
@@ -1347,7 +1590,7 @@ function swordHit() {
   const p = S.p, scr = S.screen, fx = Math.sin(p.dir), fz = Math.cos(p.dir), R = 1.5;
   const reach = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); return d < R + r && (d < 0.7 || (dx * fx + dz * fz) / d > 0.3); };
   let any = false;
-  for (const e of [...scr.enemies]) {   // a copy: the swing that splits a slime must not hit its halves
+  for (const s of S.screens) if (s.group.visible) for (const e of [...s.enemies]) {   // a copy: the swing that splits a slime must not hit its halves
     if (e.dead || !reach(e.x, e.z, e.r)) continue;
     any = true;
     damageEnemy(e, p.lvl, e.x - p.x, e.z - p.z, false);
@@ -1357,9 +1600,9 @@ function swordHit() {
     any = true;
     if (b.vuln) hitBoss(b, p.lvl); else { sfx.tink(); burst(b.x - fx * 0.9, 0.7, b.z - fz * 0.9, 0xffffff, 4, 2); }
   }
-  for (let gz = Math.floor(p.z - 2); gz <= Math.floor(p.z + 2); gz++) for (let gx = Math.floor(p.x - 2); gx <= Math.floor(p.x + 2); gx++) {
-    const gi = gz * GW + gx;
-    if (scr.bushes.has(gi) && reach(gx + 0.5, gz + 0.5, 0.45)) cutBush(scr, gi);
+  for (const s of S.screens) if (s.group.visible) for (let gz = Math.floor(p.z - 2) - s.oz; gz <= Math.floor(p.z + 2) - s.oz; gz++) for (let gx = Math.floor(p.x - 2) - s.ox; gx <= Math.floor(p.x + 2) - s.ox; gx++) {
+    const gi = (s.oz + gz) * GW + s.ox + gx;   // bushes on either side of an open border can be cut
+    if (s.bushes.has(gi) && reach(s.ox + gx + 0.5, s.oz + gz + 0.5, 0.45)) cutBush(s, gi);
   }
   for (const q of S.proj) if (reach(q.x, q.z, q.r)) q.life = 0;
   if (any) { S.hitstop = 0.045; S.shake = Math.max(S.shake, 0.14); }
@@ -1451,6 +1694,12 @@ function damageEnemy(e, dmg, nx, nz, boss) {
     if (!boss && t.split && !e.mini) splitSlime(e);
   }
 }
+function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes and blinks; harmless until its screen is the current one
+  e.ph += dt * 3;
+  e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
+  e.eyes.scale.y = (timeU.value + e.ph) % 3 < 0.12 ? 0.15 : 1;
+  if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+}
 function updateEnemies(dt) {
   const scr = S.screen, p = S.p;
   for (let i = scr.enemies.length - 1; i >= 0; i--) {
@@ -1458,7 +1707,7 @@ function updateEnemies(dt) {
     if (e.dead) {
       e.dieT -= dt; const k = Math.max(0.01, e.dieT / 0.3);
       e.g.scale.setScalar(k); e.g.rotation.y += dt * 14;
-      if (e.dieT <= 0) { scr.group.remove(e.root); scr.enemies.splice(i, 1); }
+      if (e.dieT <= 0) { scr.group.remove(e.root); for (const m of e.mats) m.dispose(); scr.enemies.splice(i, 1); }
       continue;
     }
     e.flash = Math.max(0, e.flash - dt);
@@ -1466,10 +1715,16 @@ function updateEnemies(dt) {
     e.g.position.x = 0;
     const t = ENEMY_TYPES[e.type], spin = t.spin ?? 12;
     t.update(e, dt);
+    const o = e.scr;   // nobody leaves its own screen, so nothing walks into the village either
+    e.x = clamp(e.x, o.ox + e.r + 0.02, o.ox + SW - e.r - 0.02); e.z = clamp(e.z, o.oz + e.r + 0.02, o.oz + SH - e.r - 0.02);
     e.root.position.set(e.x - scr.ox, 0, e.z - scr.oz); e.root.rotation.y = spin ? turn(e.root.rotation.y, e.dir, dt * spin) : e.dir;
     glow(e.mats, e.flash > 0 ? 0xffffff : 0x000000, e.flash > 0 ? 0.9 : 0);
   }
   if (scr.boss) updateBoss(scr.boss, dt);
+  for (const o of S.screens) if (o !== scr && o.group.visible) {   // neighbours wait where they stand
+    for (const e of o.enemies) if (!e.dead) idleEnemy(e, dt);
+    if (o.boss) idleBoss(o.boss, dt);
+  }
 }
 // Gloop: hops straight at you
 function updBlob(e, dt) {
@@ -1619,8 +1874,11 @@ function makeBoss(scr) {
   b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
   m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
-  sfx.roar();
   return b;
+}
+function idleBoss(b) {   // waiting in a neighbouring screen: blinks and sways his crown, nothing else
+  b.crown.rotation.z = Math.sin(timeU.value * 5) * 0.06;
+  b.eyes.scale.y = timeU.value % 3.1 < 0.12 ? 0.15 : 1;
 }
 function updateBoss(b, dt) {
   const p = S.p, scr = S.screen, t = timeU.value;
@@ -1709,7 +1967,7 @@ function hitBoss(b, dmg) {
 function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; saveGame(); } }
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
-  for (const it of S.screen.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }
+  for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
   if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
@@ -1731,7 +1989,7 @@ function doInteract(it) {
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
 function typeLine(line, n) { $('dlgtext').replaceChildren(line.slice(0, n), Object.assign(document.createElement('span'), { className: 'rest', textContent: line.slice(n) })); }
 function say(name, lines, done) {
-  S.mode = 'dialog'; S.dlg = { name, lines, i: 0, n: 0, done };
+  S.mode = 'dialog'; S.p.moving = false; S.dlg = { name, lines, i: 0, n: 0, done };
   $('dlgname').textContent = name; typeLine(lines[0], 0); $('dlg').classList.remove('hidden'); promptEl.classList.remove('on');
 }
 function updateDialog(dt) {
@@ -1948,7 +2206,7 @@ function animateWorld(dt) {
   for (const q of scr.torches) { q.f.scale.y = 0.36 + Math.sin(t * 13 + q.f.position.x) * 0.06; q.glow.scale.setScalar(2 + Math.sin(t * 9 + q.f.position.x) * 0.25); }
   for (const g of scr.gates) if (g.open && g.sink < 1) { g.sink = Math.min(1, g.sink + dt * 1.1); g.mesh.position.y = -1.25 * g.sink; if (g.sink >= 1) g.mesh.visible = false; }
   for (const d of scr.doors) if (d.open && d.sink < 1) { d.sink = Math.min(1, d.sink + dt * 1.1); d.mesh.position.y = -1.6 * d.sink; if (d.sink >= 1) d.mesh.visible = false; }
-  for (const c of scr.chests) { const lid = c.mesh.userData.lid; lid.rotation.x = lerp(lid.rotation.x, c.open ? -1.9 : 0, 1 - Math.exp(-8 * dt)); }
+  for (const c of scr.chests) { const { lid, glint } = c.mesh.userData; lid.rotation.x = lerp(lid.rotation.x, c.open ? -1.9 : 0, 1 - Math.exp(-8 * dt)); glint.visible = !c.open; }
   for (const b of scr.blocks) {
     if (b.at > 0) b.at -= dt;
     const k = b.at > 0 ? clamp(1 - b.at / 0.16, 0, 1) : 1;
@@ -1972,6 +2230,10 @@ function animateWorld(dt) {
     const near = hyp(p.x - b.x, p.z - b.z) < 1.5;
     b.mesh.scale.setScalar(1 + Math.sin(t * 2.4 + b.x * 3) * 0.03 + (near ? Math.sin(t * 18) * 0.07 : 0));
   }
+  for (const o of S.screens) if (o !== scr && o.group.visible) {   // neighbours in view keep moving instead of freezing
+    for (const n of o.npcs) updateNpc(n, dt, t, o);
+    for (const it of o.items) { it.t += dt; animateItem(it.mesh, it.t); }
+  }
   const s = scr.seal;
   if (s) {
     if (s.open) { s.fade = Math.min(1, s.fade + dt * 1.5); s.mesh.userData.m.opacity = 0.5 * (1 - s.fade); if (s.fade >= 1) s.mesh.visible = false; }
@@ -1979,8 +2241,8 @@ function animateWorld(dt) {
   }
 }
 // Villagers: stroll around their spot, stop and face Pip when he is close, and wave hello.
-function updateNpc(n, dt, t) {
-  const p = S.p, scr = S.screen, dx = p.x - n.x, dz = p.z - n.z, d = hyp(dx, dz), play = S.mode === 'play';
+function updateNpc(n, dt, t, scr = S.screen) {
+  const p = S.p, dx = p.x - n.x, dz = p.z - n.z, d = hyp(dx, dz), play = S.mode === 'play';
   let walking = false;
   n.t -= dt;
   if (d < 3.2 || !play) {
@@ -2023,15 +2285,15 @@ function updateNpc(n, dt, t) {
   n.root.rotation.y = turn(n.root.rotation.y, n.dir, dt * 8);
 }
 function updateCamera(dt) {
-  const c = S.cam;
-  if (c.t < 1) { c.t = Math.min(1, c.t + dt / c.dur); if (c.t >= 1) { showOnly(S.screen, null); c.axis = null; } }
+  const c = S.cam, p = S.p, n = S.talk;
   S.shake = Math.max(0, S.shake - dt * 1.8);
   const sx = (Math.random() - 0.5) * S.shake, sz = (Math.random() - 0.5) * S.shake;
-  const n = S.talk, p = S.p;
   S.zoom = lerp(S.zoom || 0, S.mode === 'dialog' && n ? 1 : 0, 1 - Math.exp(-6 * dt));
   const k = n ? S.zoom : 0;   // aim a bit below the speakers, so the dialogue box does not cover them
-  const cx = lerp(camX(), n ? (p.x + n.x) / 2 : 0, k) + sx, cz = lerp(camZ(), n ? (p.z + n.z) / 2 + 1.1 : 0, k) + sz, dist = camDist * (1 - ZOOM_IN * k);
-  postMat.uniforms.uMax.value = rt.height * 0.011 * (1 - 0.7 * k);   // less tilt-shift blur up close
+  const tx = lerp(p.x, n ? (p.x + n.x) / 2 : p.x, k), tz = lerp(p.z, n ? (p.z + n.z) / 2 + 0.7 : p.z, k);   // aim a bit below the speakers, so the dialogue box does not cover them
+  if (c.snap) { c.x = tx; c.z = tz; c.snap = false; } else { const f = 1 - Math.exp(-12 * dt); c.x += (tx - c.x) * f; c.z += (tz - c.z) * f; }   // teleports jump, walking glides
+  const cx = c.x + sx, cz = c.z + sz, dist = camDist * (1 - lerp(ZOOM_PLAY, ZOOM_TALK, k));
+  postMat.uniforms.uMax.value = rt.height * 0.011 * 0.3;   // the close view needs much less tilt-shift blur
   $('obj').classList.toggle('hidden', S.mode === 'dialog' && !!n);   // the objective box would sit on top of the close-up
   camera.position.set(cx, Math.sin(TILT) * dist, cz + Math.cos(TILT) * dist);
   camera.lookAt(cx, 0, cz);
@@ -2043,19 +2305,32 @@ function updateCamera(dt) {
 function resize() {
   const vw = innerWidth, vh = innerHeight, portrait = vw / vh < 4 / 3;
   document.body.classList.toggle('portrait', portrait);
-  const w = portrait ? vw : Math.min(vw, vh * 4 / 3), h = w * 3 / 4;
+  const w43 = portrait ? vw : Math.min(vw, vh * 4 / 3), h43 = w43 * 3 / 4;   // the old 4:3 view: the HUD and the camera fit are still based on it
+  const w = portrait ? w43 : Math.min(vw, vh * 16 / 9), h = portrait ? h43 : w * 9 / 16;   // landscape: 16:9, as large as fits
   stage.style.width = w + 'px'; stage.style.height = h + 'px';
   const st = document.documentElement.style;
-  st.setProperty('--u', Math.max(w / 100, 5.6) + 'px'); st.setProperty('--vwpx', vw + 'px'); st.setProperty('--px', clamp(Math.min(vw, vh) / 70, 4.6, 8) + 'px');   // --u has a floor so the HUD stays readable on phones
-  renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false);
-  const pw = Math.round(w * pixelRatio), ph = Math.round(h * pixelRatio);
+  st.setProperty('--u', Math.max(w43 / 100, 5.6) + 'px'); st.setProperty('--vwpx', vw + 'px'); st.setProperty('--px', clamp(Math.min(vw, vh) / 70, 4.6, 8) + 'px');   // --u has a floor so the HUD stays readable on phones
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const pr = pixelRatio * Math.min(1, Math.sqrt(1.15 * w43 * h43 / (w * h)));   // 16:9 draws more pixels: keep the count of the 4:3 view
+  renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+  const pw = Math.round(w * pr), ph = Math.round(h * pr);
   rt.setSize(pw, ph); postMat.uniforms.uPx.value.set(1 / pw, 1 / ph); postMat.uniforms.uMax.value = ph * 0.011;
+  layoutTouch(vw, w, portrait);
+}
+// Touch controls: centred in the free strip beside the stage when they fit, otherwise pinned to the edge over the game, faded.
+function layoutTouch(vw, w, portrait) {
+  const t = $('touch'), px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px')) || 5.14, free = Math.max(0, (vw - w) / 2);
+  const fit = !portrait && free >= 27 * px;   // the button cluster is the wider of the two
+  t.classList.toggle('over', !portrait && !fit);
+  t.style.setProperty('--sl', (fit ? (free - 16 * px) / 2 : 4 * px) + 'px');
+  t.style.setProperty('--sr', (fit ? (free - 27 * px) / 2 : 4 * px) + 'px');
 }
 
 function tick(dt) {   // one simulation step (also driven manually by the test hook)
   timeU.value += dt;
   readInput();
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
+  $('touch').classList.toggle('dlg', S.mode === 'dialog');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'play') { S.time += dt; update(dt); }
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
@@ -2063,7 +2338,9 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
     if (S.mode === 'dying') { S.p.root.rotation.y += dt * 12; S.p.root.scale.setScalar(Math.max(0.01, S.endT / 1.6)); }
     if (S.endT <= 0) showEnd(S.mode === 'winwait');
   }
+  S.grace = Math.max(0, S.grace - dt);
   animateWorld(dt);
+  applyLook(dt);
   updateCamera(dt);
   if (S.toastT > 0 && (S.toastT -= dt) <= 0) toastEl.classList.remove('on');
   updateHUD();
@@ -2091,18 +2368,11 @@ function update(dt) {
   updateItems(dt);
   updatePlates();
   updateInteraction();
-  const p = S.p, scr = S.screen;   // screen-by-screen camera: crossing an edge pans to the next screen
-  if (S.cam.t >= 1) {
-    const sx = Math.floor(p.x / SW), sz = Math.floor(p.z / SH);
-    if (sx !== scr.sx || sz !== scr.sz) {
-      const ns = S.screens.find(s => s.sx === sx && s.sz === sz);
-      if (ns) {
-        enterScreen(ns, false);
-        const c = S.cam; c.axis = null; c.px = p.x; c.pz = p.z;
-        if (ns.sx > scr.sx) { c.axis = 'x'; c.px = scr.ox + SW + 0.9; } else if (ns.sx < scr.sx) { c.axis = 'x'; c.px = scr.ox - 0.9; }
-        else if (ns.sz > scr.sz) { c.axis = 'z'; c.pz = scr.oz + SH + 0.9; } else { c.axis = 'z'; c.pz = scr.oz - 0.9; }
-      }
-    }
+  const p = S.p, scr = S.screen;   // crossing an edge moves to the next screen; the camera just keeps following Pip
+  const sx = Math.floor(p.x / SW), sz = Math.floor(p.z / SH);
+  if (sx !== scr.sx || sz !== scr.sz) {   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
+    const ns = S.screens.find(s => s.sx === sx && s.sz === sz);
+    if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);
   }
 }
 
@@ -2124,13 +2394,15 @@ const showTitle = () => {   // with a save the title offers Continuar / Nueva pa
   if (has) $('cont').focus();
 };
 showTitle();
-$('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lockLandscape(); titleStart(); });
+$('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') addEventListener('pointerup', lockLandscape, { once: true }); titleStart(); });   // a touch only grants fullscreen when the finger lifts
 $('cont').addEventListener('click', continueGame);
 $('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); $('no').focus(); });
 $('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });
 $('yes').addEventListener('click', () => { clearSave(); showTitle(); startPlay(); });   // fresh world: nothing was applied at the title
 $('dlg').addEventListener('pointerdown', () => pressed.add('interact'));
 $('again').addEventListener('click', restart);
+$('full').classList.toggle('hidden', !document.fullscreenEnabled);
+$('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else lockLandscape(); });
 $('mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
 if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) $('touch').classList.remove('hidden');
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') $('touch').classList.remove('hidden'); }, { passive: true });
@@ -2140,8 +2412,13 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries }),
-  tp(id, tx, tz) { const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; },
+  internals: { nearestFree, freeAt, addItem, openSeal },   // what the automated checks need beyond S and tick
+  kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
+  hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; hitBoss(b, 99); } },
+  hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
+  look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
+  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
+  tp(id, tx, tz) { const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };
 </script>
 </body>

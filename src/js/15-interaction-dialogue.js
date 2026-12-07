@@ -2,7 +2,7 @@
 function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; saveGame(); } }
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
-  for (const it of S.screen.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }
+  for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
   if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
@@ -24,7 +24,7 @@ function doInteract(it) {
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
 function typeLine(line, n) { $('dlgtext').replaceChildren(line.slice(0, n), Object.assign(document.createElement('span'), { className: 'rest', textContent: line.slice(n) })); }
 function say(name, lines, done) {
-  S.mode = 'dialog'; S.dlg = { name, lines, i: 0, n: 0, done };
+  S.mode = 'dialog'; S.p.moving = false; S.dlg = { name, lines, i: 0, n: 0, done };
   $('dlgname').textContent = name; typeLine(lines[0], 0); $('dlg').classList.remove('hidden'); promptEl.classList.remove('on');
 }
 function updateDialog(dt) {

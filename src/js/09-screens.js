@@ -1,33 +1,60 @@
 // ---- screens ----
-function showOnly(cur, also) { for (const s of S.screens) s.group.visible = s === cur || s === also; }
+// The camera follows Pip and can see into any neighbouring cell, so the eight around him stay visible (the chunks out of view are culled,
+// also by the shadow pass, so shadows never switch on or off when Pip crosses into another screen).
+// Enemies belong to their own screen: they are built when it becomes a neighbour (idle until it is the current one) and dropped when it stops being one.
+const near = (a, b) => !!b && Math.abs(a.sx - b.sx) <= 1 && Math.abs(a.sz - b.sz) <= 1;
+const LOOKS = Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, { sky: new THREE.Color(t.sky), gnd: new THREE.Color(t.gnd), hi: t.hi, sun: new THREE.Color(t.sun), si: t.si, bg: new THREE.Color(t.bg) }]));
+const LOOK_T = 0.6;   // seconds of light/background cross-fade between zones
+function populate(s) {   // comes into view: fresh enemies, and the king if he is still alive
+  s.populated = true;
+  for (const sp of s.spawns) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z));
+  if (s.isBoss && !S.flags.bossDead) s.boss = makeBoss(s);
+}
+function depopulate(s) {   // left behind: everything comes back fresh the next time it is in view
+  s.populated = false;
+  for (const e of s.enemies) { s.group.remove(e.root); for (const m of e.mats) m.dispose(); }
+  s.enemies.length = 0;
+  if (s.boss) { s.group.remove(s.boss.root); for (const m of s.boss.mats) m.dispose(); world.remove(s.boss.mark); s.boss.mark.material.dispose(); s.boss = null; }
+}
+function showOnly(cur) {
+  for (const s of S.screens) {
+    const vis = s === cur || near(s, cur);
+    s.group.visible = vis;
+    if (vis && !s.populated) populate(s);
+    if (!vis && s.populated) depopulate(s);
+  }
+}
+function setLook(scr, instant) {   // light and background glide from what is on screen now to the theme of the new screen
+  const to = LOOKS[scr.isBoss ? 'boss' : scr.kind];
+  S.look = instant ? { from: to, to, k: 1 } : { from: { sky: hemi.color.clone(), gnd: hemi.groundColor.clone(), hi: hemi.intensity, sun: sun.color.clone(), si: sun.intensity, bg: scene.background.clone() }, to, k: 0 };
+  applyLook(0);
+}
+function applyLook(dt) {
+  const L = S.look; if (!L) return;
+  L.k = Math.min(1, L.k + dt / LOOK_T);
+  const e = L.k * L.k * (3 - 2 * L.k), a = L.from, b = L.to;
+  hemi.color.copy(a.sky).lerp(b.sky, e); hemi.groundColor.copy(a.gnd).lerp(b.gnd, e); hemi.intensity = lerp(a.hi, b.hi, e);
+  sun.color.copy(a.sun).lerp(b.sun, e); sun.intensity = lerp(a.si, b.si, e);
+  ground.material.color.copy(a.bg).lerp(b.bg, e); scene.background.copy(a.bg).lerp(b.bg, e);
+}
 function enterScreen(scr, instant) {
-  const old = S.screen, c = S.cam;
+  const old = S.screen;
   S.screen = scr;
-  if (old) {   // clear the transient things of the screen we left; enemies come back on return
-    for (const e of old.enemies) old.group.remove(e.root);
-    old.enemies.length = 0;
-    if (old.boss) { old.group.remove(old.boss.root); world.remove(old.boss.mark); old.boss.mark.material.dispose(); old.boss = null; }
+  if (old) {   // the living stay where they were; the dead stay dead while the screen is still a neighbour
+    old.enemies = old.enemies.filter(e => { if (!e.dead) return true; old.group.remove(e.root); for (const m of e.mats) m.dispose(); return false; });
     old.items = old.items.filter(it => { if (!it.perm) old.group.remove(it.mesh); return it.perm; });
   }
   for (const q of S.proj) world.remove(q.mesh);
   S.proj.length = 0;
-  for (const sp of scr.spawns) scr.enemies.push(makeEnemy(scr, sp.type, sp.x, sp.z));
-  if (scr.isBoss && !S.flags.bossDead) scr.boss = makeBoss(scr);
-  S.solids = [...scr.npcs, ...scr.chests, ...scr.signs, ...scr.blocks];
-  const t = THEMES[scr.isBoss ? 'boss' : scr.kind];
-  hemi.color.set(t.sky); hemi.groundColor.set(t.gnd); hemi.intensity = t.hi;
-  sun.color.set(t.sun); sun.intensity = t.si;
-  ground.material.color.set(t.bg); scene.background.set(t.bg);
-  Sound.play(t.song);
+  if (!instant) S.grace = 0.6;   // a moment before anything in the new screen can hurt
+  setLook(scr, instant);
+  Sound.play(THEMES[scr.isBoss ? 'boss' : scr.kind].song);
   if (scr.entered) S.flags.entered = true;
+  if (instant) S.cam.snap = true;   // a teleport (tp, continue, respawn) moves the camera with Pip; walking across an edge glides
+  showOnly(scr);
+  S.solids = S.screens.filter(s => s.group.visible).flatMap(s => [...s.npcs, ...s.chests, ...s.signs, ...s.blocks]);   // what is in view collides, border or no border
   $('bossbar').classList.toggle('hidden', !scr.boss);
-  if (scr.boss) $('bossfill').style.width = '100%';
-  if (instant) { c.fx = c.tx = scr.ox + SW / 2; c.fz = c.tz = scr.oz + SH / 2; c.t = 1; c.axis = null; showOnly(scr, null); }
-  else { c.fx = camX(); c.fz = camZ(); c.tx = scr.ox + SW / 2; c.tz = scr.oz + SH / 2; c.t = 0; showOnly(scr, old); }
+  if (scr.boss && !scr.boss.roared) { scr.boss.roared = true; sfx.roar(); }
   setObjective();
   saveGame();   // changing screen is a milestone; ignored at the title and while a save is being applied
 }
-const camK = () => { const t = S.cam.t; return t * t * (3 - 2 * t); };
-const camX = () => lerp(S.cam.fx, S.cam.tx, camK());
-const camZ = () => lerp(S.cam.fz, S.cam.tz, camK());
-

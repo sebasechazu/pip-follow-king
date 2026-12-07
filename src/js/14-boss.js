@@ -7,8 +7,11 @@ function makeBoss(scr) {
   b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
   m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
-  sfx.roar();
   return b;
+}
+function idleBoss(b) {   // waiting in a neighbouring screen: blinks and sways his crown, nothing else
+  b.crown.rotation.z = Math.sin(timeU.value * 5) * 0.06;
+  b.eyes.scale.y = timeU.value % 3.1 < 0.12 ? 0.15 : 1;
 }
 function updateBoss(b, dt) {
   const p = S.p, scr = S.screen, t = timeU.value;

@@ -14,8 +14,6 @@ function updatePlayer(dt) {
   p.moving = sp > 0;
   const k = Math.exp(-9 * dt); p.kx *= k; p.kz *= k;
   moveEnt(p, (Math.sin(p.dir) * sp + p.kx) * dt, (Math.cos(p.dir) * sp + p.kz) * dt);
-  const c = S.cam;   // finish walking onto the next screen while the camera pans
-  if (c.axis && c.t < 1) { const k2 = Math.min(1, dt / Math.max(1e-3, (1 - c.t) * c.dur)); if (c.axis === 'x') p.x += (c.px - p.x) * k2; else p.z += (c.pz - p.z) * k2; }
   p.x = clamp(p.x, 0.3, GW - 0.3); p.z = clamp(p.z, 0.3, GH - 0.3);
   updatePush(dt);
   p.root.position.set(p.x, 0, p.z);
@@ -65,7 +63,7 @@ function animatePlayer(dt) {
 }
 function hurtPlayer(dmg, sx, sz, unblockable) {
   const p = S.p;
-  if (p.inv > 0 || p.dead || S.mode !== 'play') return 'none';
+  if (p.inv > 0 || p.dead || S.mode !== 'play' || S.grace > 0) return 'none';   // grace: just crossed into a screen
   const dx = p.x - sx, dz = p.z - sz, d = hyp(dx, dz) || 1;
   if (!unblockable && p.blocking && (-(dx * Math.sin(p.dir) + dz * Math.cos(p.dir))) / d > 0.2) {   // shield faces the source
     p.kx = dx / d * 4; p.kz = dz / d * 4; sfx.clang(); burst(p.x - dx / d * 0.4, 0.5, p.z - dz / d * 0.4, 0xffffff, 5, 2.5);
@@ -80,7 +78,7 @@ function swordHit() {
   const p = S.p, scr = S.screen, fx = Math.sin(p.dir), fz = Math.cos(p.dir), R = 1.5;
   const reach = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); return d < R + r && (d < 0.7 || (dx * fx + dz * fz) / d > 0.3); };
   let any = false;
-  for (const e of [...scr.enemies]) {   // a copy: the swing that splits a slime must not hit its halves
+  for (const s of S.screens) if (s.group.visible) for (const e of [...s.enemies]) {   // a copy: the swing that splits a slime must not hit its halves
     if (e.dead || !reach(e.x, e.z, e.r)) continue;
     any = true;
     damageEnemy(e, p.lvl, e.x - p.x, e.z - p.z, false);
@@ -90,9 +88,9 @@ function swordHit() {
     any = true;
     if (b.vuln) hitBoss(b, p.lvl); else { sfx.tink(); burst(b.x - fx * 0.9, 0.7, b.z - fz * 0.9, 0xffffff, 4, 2); }
   }
-  for (let gz = Math.floor(p.z - 2); gz <= Math.floor(p.z + 2); gz++) for (let gx = Math.floor(p.x - 2); gx <= Math.floor(p.x + 2); gx++) {
-    const gi = gz * GW + gx;
-    if (scr.bushes.has(gi) && reach(gx + 0.5, gz + 0.5, 0.45)) cutBush(scr, gi);
+  for (const s of S.screens) if (s.group.visible) for (let gz = Math.floor(p.z - 2) - s.oz; gz <= Math.floor(p.z + 2) - s.oz; gz++) for (let gx = Math.floor(p.x - 2) - s.ox; gx <= Math.floor(p.x + 2) - s.ox; gx++) {
+    const gi = (s.oz + gz) * GW + s.ox + gx;   // bushes on either side of an open border can be cut
+    if (s.bushes.has(gi) && reach(s.ox + gx + 0.5, s.oz + gz + 0.5, 0.45)) cutBush(s, gi);
   }
   for (const q of S.proj) if (reach(q.x, q.z, q.r)) q.life = 0;
   if (any) { S.hitstop = 0.045; S.shake = Math.max(S.shake, 0.14); }
