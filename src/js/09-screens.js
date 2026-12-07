@@ -7,7 +7,7 @@ const LOOKS = Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, { sk
 const LOOK_T = 0.6;   // seconds of light/background cross-fade between zones
 function populate(s) {   // comes into view: fresh enemies, and the king if he is still alive
   s.populated = true;
-  for (const sp of s.spawns) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z));
+  for (const sp of s.spawns) if (!S.dead.includes(sp.id)) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z, false, sp));   // killed ones never come back
   if (s.isBoss && !S.flags.bossDead) s.boss = makeBoss(s);
 }
 function depopulate(s) {   // left behind: everything comes back fresh the next time it is in view

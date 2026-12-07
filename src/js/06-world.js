@@ -384,7 +384,7 @@ function buildScreen(def, idx) {
     const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
     S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) && !NPC_CH.has(ch) ? 1 : 0;   // people walk around: they collide as entities, not as their start tile
     const put = (m) => { m.position.set(lx, 0, lz); scr.group.add(m); return m; };
-    if (ENEMY_CH.has(ch)) scr.spawns.push({ type: +ch, x: wx, z: wz });   // any character with an entry in the enemy table
+    if (ENEMY_CH.has(ch)) scr.spawns.push({ id: tileId(scr, wx, wz), type: +ch, x: wx, z: wz, left: 0 });   // any character with an entry in the enemy table
     else switch (ch) {
       case 'P': S.start = { x: wx, z: wz }; break;
       case 'a': addItem(scr, 'acorn', wx, wz, true); break;

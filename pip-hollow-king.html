@@ -1238,7 +1238,7 @@ function buildScreen(def, idx) {
     const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
     S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) && !NPC_CH.has(ch) ? 1 : 0;   // people walk around: they collide as entities, not as their start tile
     const put = (m) => { m.position.set(lx, 0, lz); scr.group.add(m); return m; };
-    if (ENEMY_CH.has(ch)) scr.spawns.push({ type: +ch, x: wx, z: wz });   // any character with an entry in the enemy table
+    if (ENEMY_CH.has(ch)) scr.spawns.push({ id: tileId(scr, wx, wz), type: +ch, x: wx, z: wz, left: 0 });   // any character with an entry in the enemy table
     else switch (ch) {
       case 'P': S.start = { x: wx, z: wz }; break;
       case 'a': addItem(scr, 'acorn', wx, wz, true); break;
@@ -1379,7 +1379,7 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: new Array(GW * GH).fill('#'), solid: new Uint8Array(GW * GH).fill(1), screens: [], screen: null, solids: [], proj: [], fx: [], rings: [],
-        shake: 0, hitstop: 0, grace: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], p: null, cam: { x: 0, z: 0, snap: true } };
+        shake: 0, hitstop: 0, grace: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
   S.screens = SCREENS.map(buildScreen);
   buildOutskirts();
   const h = buildHero();
@@ -1430,7 +1430,7 @@ const LOOKS = Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, { sk
 const LOOK_T = 0.6;   // seconds of light/background cross-fade between zones
 function populate(s) {   // comes into view: fresh enemies, and the king if he is still alive
   s.populated = true;
-  for (const sp of s.spawns) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z));
+  for (const sp of s.spawns) if (!S.dead.includes(sp.id)) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z, false, sp));   // killed ones never come back
   if (s.isBoss && !S.flags.bossDead) s.boss = makeBoss(s);
 }
 function depopulate(s) {   // left behind: everything comes back fresh the next time it is in view
@@ -1676,9 +1676,9 @@ const ENEMY_TYPES = {
   6: { build: buildSlime, update: updSlime, r: 0.46, hp: 2, miniR: 0.24, split: true },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
-function makeEnemy(scr, type, x, z, mini) {
+function makeEnemy(scr, type, x, z, mini, sp) {   // sp = the map spawn it came from (null for the king's summons): a killed spawn stays dead
   const t = ENEMY_TYPES[type], m = t.build(mini);
-  const e = { ...m, type, mini: !!mini, scr, x, z, r: mini ? t.miniR : t.r, hp: mini ? 1 : t.hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
+  const e = { ...m, type, mini: !!mini, sp: sp || null, scr, x, z, r: mini ? t.miniR : t.r, hp: mini ? 1 : t.hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
   m.root.position.set(x - scr.ox, 0, z - scr.oz); m.root.rotation.y = e.dir; scr.group.add(m.root);
   return e;
 }
@@ -1692,6 +1692,10 @@ function damageEnemy(e, dmg, nx, nz, boss) {
     e.dead = true; e.dieT = 0.3; sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
     if (!boss && freeAt(e.x, e.z, 0.1)) { const r = Math.random(); if (r < 0.4) addItem(e.scr, 'coin', e.x, e.z); else if (r < 0.65 && S.p.hp < S.p.maxHp) addItem(e.scr, 'heart', e.x, e.z); }
     if (!boss && t.split && !e.mini) splitSlime(e);
+    if (e.sp) {   // the spawn counts as dead when the big slime and both halves are gone; leaving with a half alive brings it back whole
+      e.sp.left = e.mini ? e.sp.left - 1 : (t.split ? 2 : 0);
+      if (e.sp.left <= 0 && !S.dead.includes(e.sp.id)) { S.dead.push(e.sp.id); saveGame(); }
+    }
   }
 }
 function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes and blinks; harmless until its screen is the current one
@@ -1848,7 +1852,7 @@ function splitSlime(e) {
     const ax = Math.cos(e.dir) * s, az = -Math.sin(e.dir) * s;
     let x = e.x, z = e.z;
     for (const o of [0.45, 0.25]) if (freeAt(e.x + ax * o, e.z + az * o, 0.24)) { x = e.x + ax * o; z = e.z + az * o; break; }   // never inside a solid
-    e.scr.enemies.push(makeEnemy(e.scr, e.type, x, z, true));
+    e.scr.enemies.push(makeEnemy(e.scr, e.type, x, z, true, e.sp));
   }
 }
 function shoot(x, z, a, speed, r, dmg, color) {
@@ -2131,7 +2135,7 @@ function snapshot() {
   const p = S.p, scr = S.screen;
   return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
-    taken: [...S.taken],                                                          // permanent items already picked up
+    taken: [...S.taken], dead: [...S.dead],                                                          // permanent items already picked up
     chests: S.screens.flatMap(s => s.chests.filter(c => c.open).map(c => tileId(s, c.x, c.z))),
     doors: S.screens.filter(s => s.doors.some(d => d.open)).map(s => s.id),
     seal: S.screens.some(s => s.seal && s.seal.open),
@@ -2170,6 +2174,9 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   p.lvl = d.lvl >= 2 ? 2 : 1; if (p.lvl > 1) p.blade.color.set(0x9fe8ff);
   p.hasKey = d.hasKey; S.time = Math.max(0, d.time);
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
+  const spawnIds = new Set(S.screens.flatMap(s => s.spawns.map(sp => sp.id)));
+  S.dead = [...ids(d.dead)].filter(id => spawnIds.has(id));   // old saves without the field, or junk in it: everybody alive
+  for (const s of S.screens) if (s.populated) depopulate(s);   // newGame already filled the screens around the village; enterScreen fills them again without the dead
   const chests = ids(d.chests), doors = ids(d.doors), gates = ids(d.gates);
   for (const s of S.screens) {
     s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });

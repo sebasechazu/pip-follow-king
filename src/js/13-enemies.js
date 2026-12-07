@@ -11,9 +11,9 @@ const ENEMY_TYPES = {
   6: { build: buildSlime, update: updSlime, r: 0.46, hp: 2, miniR: 0.24, split: true },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
-function makeEnemy(scr, type, x, z, mini) {
+function makeEnemy(scr, type, x, z, mini, sp) {   // sp = the map spawn it came from (null for the king's summons): a killed spawn stays dead
   const t = ENEMY_TYPES[type], m = t.build(mini);
-  const e = { ...m, type, mini: !!mini, scr, x, z, r: mini ? t.miniR : t.r, hp: mini ? 1 : t.hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
+  const e = { ...m, type, mini: !!mini, sp: sp || null, scr, x, z, r: mini ? t.miniR : t.r, hp: mini ? 1 : t.hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
   m.root.position.set(x - scr.ox, 0, z - scr.oz); m.root.rotation.y = e.dir; scr.group.add(m.root);
   return e;
 }
@@ -27,6 +27,10 @@ function damageEnemy(e, dmg, nx, nz, boss) {
     e.dead = true; e.dieT = 0.3; sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
     if (!boss && freeAt(e.x, e.z, 0.1)) { const r = Math.random(); if (r < 0.4) addItem(e.scr, 'coin', e.x, e.z); else if (r < 0.65 && S.p.hp < S.p.maxHp) addItem(e.scr, 'heart', e.x, e.z); }
     if (!boss && t.split && !e.mini) splitSlime(e);
+    if (e.sp) {   // the spawn counts as dead when the big slime and both halves are gone; leaving with a half alive brings it back whole
+      e.sp.left = e.mini ? e.sp.left - 1 : (t.split ? 2 : 0);
+      if (e.sp.left <= 0 && !S.dead.includes(e.sp.id)) { S.dead.push(e.sp.id); saveGame(); }
+    }
   }
 }
 function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes and blinks; harmless until its screen is the current one
@@ -183,7 +187,7 @@ function splitSlime(e) {
     const ax = Math.cos(e.dir) * s, az = -Math.sin(e.dir) * s;
     let x = e.x, z = e.z;
     for (const o of [0.45, 0.25]) if (freeAt(e.x + ax * o, e.z + az * o, 0.24)) { x = e.x + ax * o; z = e.z + az * o; break; }   // never inside a solid
-    e.scr.enemies.push(makeEnemy(e.scr, e.type, x, z, true));
+    e.scr.enemies.push(makeEnemy(e.scr, e.type, x, z, true, e.sp));
   }
 }
 function shoot(x, z, a, speed, r, dmg, color) {

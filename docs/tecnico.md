@@ -43,20 +43,23 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 
 | Se guarda | No se guarda |
 |---|---|
-| `flags` (menos `bossDead`), vida y vida máxima, monedas, bellotas, llave, nivel de espada, tiempo de juego | enemigos, arbustos cortados, corazones y monedas sueltos, el jefe (vuelve entero) |
+| `flags` (menos `bossDead`), vida y vida máxima, monedas, bellotas, llave, nivel de espada, tiempo de juego | enemigos vivos, arbustos cortados, corazones y monedas sueltos, el jefe (vuelve entero) |
+| enemigos muertos (`dead`: id de pantalla + casilla de origen), que no vuelven en esa partida | |
 | pantalla actual y casilla de entrada | |
 | cofres abiertos, ítems permanentes ya recogidos (bellotas y llave), puerta abierta, sello roto, rejas resueltas | |
 
 - **Guardado automático** (`saveGame()`) al cambiar de pantalla y en cada hito: ítem, cofre, puerta, sello, reja resuelta, charla con recompensa y compra. Si `localStorage` no está disponible o está lleno, el juego sigue igual, sin guardar.
 - **Continuar / Nueva partida:** con partida guardada el título muestra dos botones `<button>` (Enter = Continuar, y una tecla cualquiera no pisa la partida); sin partida, el título queda como antes y arranca con cualquier tecla o toque. "Nueva partida" pide confirmación dentro de la página antes de borrar.
 - **Al morir**, "otra vez" vuelve a la aldea con la vida llena y conserva monedas, bellotas, llave, mejoras, corazones, cofres abiertos y progreso (`respawn()`). **Al ganar**, la partida guardada se borra.
-- **Ids estables:** cofres e ítems se identifican por id de pantalla + casilla (`tileId`), no por índice del array, así que agregar pantallas no invalida los guardados.
+- **Ids estables:** cofres, ítems y enemigos se identifican por id de pantalla + casilla (`tileId`), no por índice del array, así que agregar pantallas no invalida los guardados.
+- **Enemigos muertos:** un enemigo que mataste no vuelve nunca en esa partida (ni al alejarte, ni al morir Pip, ni al cerrar y Continuar); solo con partida nueva. Al morir se registra su id en `S.dead` y se guarda en el momento (`saveGame()`), así que cerrar sin cambiar de pantalla no lo revive. El slime que se divide cuenta como muerto solo cuando murieron el grande y sus dos mitades; si te vas con una mitad viva, vuelve el grande entero. Los que invoca el jefe no se registran (`sp: null`).
+- **Guardado viejo:** una partida sin el campo `dead`, o con basura en él, carga con todos los enemigos vivos; los ids que no corresponden a un spawn del mapa se descartan al cargar.
 - **Datos inválidos** (JSON roto, otra versión, tipos equivocados, ids que ya no existen) se ignoran sin romper: `readSave()` devuelve `null` y el título arranca como si no hubiera partida; los ids desconocidos se descartan al cargar.
 
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v20`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v25`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -115,7 +118,7 @@ No hay tests automáticos. Pasos:
 - `fitCamera()` (`src/js/02-renderer-post.js`) sigue ajustando la distancia con aspecto 4:3: la pantalla se ve entera y del mismo alto, y el ancho que sobra muestra entorno. La cámara usa esa distancia solo como base: en juego se acerca con `ZOOM_PLAY` y en conversación con `ZOOM_TALK` (`src/js/01-constants.js`).
 - `updateCamera()` (`src/js/18-loop.js`) sigue a Pip con suavizado exponencial; con `S.cam.snap` (teletransporte: `tp`, continuar, reaparecer, `enterScreen` instantáneo) salta con él. El paneo entre pantallas ya no existe: al cruzar un borde cambia `S.screen` y la cámara sigue a Pip. El tilt-shift queda al 30 % del valor original.
 - `showOnly()` (`src/js/09-screens.js`) deja visibles la pantalla actual y sus ocho vecinas (todas proyectan sombra: así no se prenden ni apagan al cruzar); lo que no entra en cámara se descarta por bloque. Sus NPC e ítems se siguen animando en `animateWorld()`.
-- **Mundo continuo:** los enemigos (y el jefe) de cada pantalla se crean cuando la pantalla pasa a ser vecina (`populate()`) y se quitan cuando deja de serlo (`depopulate()`). En las vecinas están quietos en su sitio (`idleEnemy` / `idleBoss`: respiran y parpadean, no persiguen, no dañan y no reciben golpes); al pasar a ser la actual son los mismos objetos y hay 0,6 s de gracia (`S.grace`) antes de que algo pueda dañar. Al salir de la actual los vivos siguen donde estaban y los muertos se borran de la lista (siguen muertos mientras la pantalla sea vecina; reaparecen cuando dejó de serlo).
+- **Mundo continuo:** los enemigos (y el jefe) de cada pantalla se crean cuando la pantalla pasa a ser vecina (`populate()`) y se quitan cuando deja de serlo (`depopulate()`). En las vecinas están quietos en su sitio (`idleEnemy` / `idleBoss`: respiran y parpadean, no persiguen, no dañan y no reciben golpes); al pasar a ser la actual son los mismos objetos y hay 0,6 s de gracia (`S.grace`) antes de que algo pueda dañar. Al salir de la actual los vivos siguen donde estaban y los muertos se borran de la lista; `populate()` no vuelve a crear los spawns que están en `S.dead`.
 - **Bordes abiertos (filas 2 y 3):** los bordes interiores entre `F3`, `F1`, `F2`, `F4`, `V` y `F5` ya no tienen muro: son pasto o camino, con árboles, arbustos y rocas sueltos una o dos casillas adentro. El perímetro del mundo y las filas 0 y 1 (mazmorra) siguen cerrados, y el paso `F3` → `D1` sigue siendo el único: sello `X`, puerta `D` con llave, reja `G` del puzzle de `D2` y sala del jefe siguen sin poder saltearse. `validateScreens()` sigue exigiendo que una casilla pasable de borde dé a una pasable de la vecina, así que no se pueden poner sólidos sobre la costura.
 - **Costura del piso:** `makeFloor()` (`src/js/06-world.js`) pinta el pasto en coordenadas de mundo: el color base sale de `villageMix()` (1 dentro de la aldea, se apaga en 7 casillas hacia el bosque) y las manchas salen de una grilla de 56 px con semilla por celda, así que dos pantallas vecinas abiertas se funden sin línea. Los caminos siguen por pantalla; la arena no: sale de `drawShore()`.
 - **Enemigos y bordes:** `updateEnemies()` (`src/js/13-enemies.js`) recorta a cada enemigo a su propia pantalla después de moverlo, así que ni el retroceso por golpe ni los mini-slimes cruzan, y ninguno entra a la aldea. Los murciélagos ya estaban limitados por `batMove()`.
