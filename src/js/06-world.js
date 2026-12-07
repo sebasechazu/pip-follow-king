@@ -1,0 +1,328 @@
+// ============================================================
+//  WORLD: 9 screens (village, 3 forest, 5 dungeon) on a 3x4 grid
+// ============================================================
+const SCREENS = [
+  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, map: [
+    '####################', '#..................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#',
+    '....................', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', '####################'] },
+  { id: 'D4', sx: 0, sz: 0, kind: 'dungeon', map: [
+    '####################', '#..................#', '#.c....2......3....#', '#..................#', '#...####....####...#', '#...#..........#...#', '#...#..........#...#',
+    '#...................', '#...#..........#...#', '#...#..........#...#', '#...####....####...#', '#..................#', '#......3....2......#', '#..................#', '##########.#########'] },
+  { id: 'D1', sx: 0, sz: 1, kind: 'dungeon', map: [
+    '##########.#########', '#.........D........#', '#..................#', '#..##..........##..#', '#..#......1.....#..#', '#.........##.......#', '#....1....##.......#',
+    '#...................', '#.........##.......#', '#.........##....3..#', '#..#............#..#', '#..##..........##..#', '#..................#', '#........1.........#', '##########.#########'] },
+  { id: 'D2', sx: 1, sz: 1, kind: 'dungeon', map: [
+    '####################', '#..................#', '#........#.........#', '#........#.........#', '#....S...#......S..#', '#........#.........#', '#........#.........#',
+    '..............r.r..G', '#........#.........#', '#........#.........#', '#........#.........#', '#....B...#...B.....#', '#........#.........#', '#.R...............##', '####################'] },
+  { id: 'D3', sx: 2, sz: 1, kind: 'dungeon', map: [
+    '####################', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#',
+    '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#..#', '#..#............#..#', '#..####......####..#', '#..................#', '####################'] },
+  { id: 'F3', sx: 0, sz: 2, kind: 'forest', map: [
+    '##########.#########', '#...b....tX.....a..#', '#........t.........#', '#..t.........2.....#', '#.......bb.........#', '#.r...........t....#', '#....3.............#',
+    '#...................', '#..t.......o.......#', '#.....bb........t..#', '#..........3.......#', '#.t...........b....#', '#....a...b.........#', '#..o........1..t...#', '####################'] },
+  { id: 'F1', sx: 1, sz: 2, kind: 'forest', map: [
+    '####################', '#..t.....b.......a.#', '#....bb.......t....#', '#..........1.......#', '#.t............bb..#', '#......r...........#', '#...o.......1..t...#',
+    '....................', '#.........3........#', '#.bb.........t.....#', '#....t...~~~~..r...#', '#........~~~~......#', '#..t.......s....o..#', '#.......b..........#', '##########.#########'] },
+  { id: 'F2', sx: 2, sz: 2, kind: 'forest', map: [
+    '####################', '#..t.........b.....#', '#.....bb......2....#', '#..r.....b.........#', '#.......~~~~~~.....#', '#.t....~~~~~~~~.t..#', '#......~~~.a.~~....#',
+    '.............~.....#', '#......~~~~~~~~....#', '#..o....~~~~...2...#', '#..............b...#', '#...t...1..........#', '#.b.........t......#', '#a............c....#', '####################'] },
+  { id: 'V', sx: 1, sz: 3, kind: 'village', map: [
+    '##########.#########', '#....l...,,...s....#', '#.hh......,,.......#', '#.hh...M..,,...hhh.#', '#.hh......,,...hhh.#', '#.....N..,,,...hhh.#', '#..ff...,,,,.......#',
+    '#..f....,,,,...O...#', '#..m....,,,,..l....#', '#......,,,,,,....w.#', '#....,,,,,,,,,,....#', '#...,,,~~~~,,,,....#', '#...,,,~~~~,,,.....#', '#......,,P,,.......#', '####################'] },
+];
+const SIGN_TEXT = {
+  V: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'],
+  F1: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.', 'Las bellotas doradas crecen donde los arbustos son espesos.'],
+};
+const SOLID_CH = new Set('#~trhfbGDXcsBMNOwlmo'.split(''));
+const TORCH_X = [[4, 15], [3, 16], [5, 14], [4, 16], [6, 13]];   // torch columns per dungeon screen
+const THEMES = {
+  village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
+  forest: { sky: 0xf4ffe8, gnd: 0x7fae5a, hi: 0.95, sun: 0xfff4c8, si: 2.5, bg: 0x3f9a3a, song: 'forest' },
+  dungeon: { sky: 0x9aa6e8, gnd: 0x2a2c44, hi: 0.75, sun: 0xcfd8ff, si: 1.5, bg: 0x16182a, song: 'dungeon' },
+  boss: { sky: 0xd9a0c8, gnd: 0x2c1830, hi: 0.75, sun: 0xffd0e0, si: 1.5, bg: 0x1c1020, song: 'boss' },
+};
+
+const NPCS = {
+  M: { name: 'Anciana Marla', roam: 0.7, robe: true, top: 0x8e6bbf, hair: 0xe9e9f0, acc: 0xffd23c, skin: 0xf2c9a0,
+    after() { if (S.flags.quest) return; S.flags.quest = true; openSeal(); sfx.seal(); toast('¡El sello del Hollow se ha roto!'); } },
+  N: { name: 'Bruna', roam: 1.0, top: 0xc94f3d, bottom: 0x4a4a5a, hair: 0x3b2a20, acc: 0xe8dcc0, hat: 'bandana', apron: true,
+    after() { const p = S.p; if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; p.blade.color.set(0x9fe8ff); sfx.key(); toast('¡Espada mejorada!'); } } },
+  O: { name: 'Odo', roam: 1.3, top: 0x4c9a2a, hair: 0xd9a441, acc: 0xf08c2e, hat: 'cap', pack: true,
+    after() {
+      const p = S.p, f = S.flags;
+      if ((!f.odo1 && p.acorns >= 3) || (f.odo1 && !f.odo2 && p.acorns >= 6)) { f.odo1 = true; if (p.acorns >= 6) f.odo2 = true; p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); }
+    } },
+};
+const TALK = {
+  M() { return S.flags.quest
+    ? ['La puerta del Hollow está abierta. Ve al norte, entra al bosque, luego al oeste y después otra vez al norte, hacia el Hollow.', 'El Rey es peligroso cuando está furioso. ¡Espera a que se canse y entonces golpea!']
+    : ['¡Pip! Por fin. El Rey del Hollow ha despertado bajo el Bosque de Elderwood y su penumbra se arrastra hacia nuestra aldea.', 'El Viejo Hollow queda más allá del bosque, hacia el oeste. Sellé su puerta para que ningún aldeano se aventurara a entrar.', 'Pero tú tienes una espada y un escudo, pequeño. Yo levantaré el sello por ti.', 'Ve al norte, entra al bosque y luego al oeste. ¡Golpea al Rey cuando esté cansado después de sus grandes saltos!']; },
+  N() { const p = S.p; return p.lvl >= 2 ? ['Ese filo aguantará. Dale un buen pinchazo al Rey del Hollow de mi parte.']
+    : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
+    : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
+  O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Seis bellotas doradas, y el bosque vuelve a estar a salvo! ¡Eres una maravilla, Pip!']
+    : f.odo1 && p.acorns >= 6 ? ['¡¿Las seis?! Nunca había visto tal botín. ¡Toma mi último contenedor de corazón!']
+    : p.acorns >= 3 ? ['¡Tres bellotas doradas! Qué maravilla. Aquí tienes un contenedor de corazón, como te prometí.']
+    : ['¡Soy Odo y colecciono bellotas doradas! El bosque esconde seis.', `Tráeme tres y te cambio un contenedor de corazón. Tienes ${p.acorns}.`]; },
+};
+
+const GREENS = [0x2f9e44, 0x37b24d, 0x2b8a3e, 0x40c057, 0x2a8f4a, 0x4caf50, 0x57b85a];
+function addTree(B, x, z, tall, rnd, hProp) {
+  const h = hProp ?? (tall ? 2.0 + rnd() * 0.6 : 1.0 + rnd() * 0.25), w = 0.9 + rnd() * 0.25, kind = (rnd() * 4) | 0;
+  const g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0], g3 = GREENS[(rnd() * GREENS.length) | 0];
+  B.add(GEO.cyl, 0x8a5a2b, x, h * 0.22, z, 0.13, h * 0.44, 0.13);
+  if (kind === 1) {   // pine: stacked cones
+    for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, x, h * (0.5 + i * 0.2), z, r, h * 0.36, r); }
+  } else if (kind === 2) {   // low and wide
+    B.add(GEO.sph, g1, x, h * 0.55, z, 0.7 * w, h * 0.3, 0.7 * w).add(GEO.sph, g2, x + 0.3, h * 0.62, z - 0.12, 0.45, h * 0.24, 0.45).add(GEO.sph, g3, x - 0.32, h * 0.6, z + 0.14, 0.42, h * 0.22, 0.42);
+  } else if (kind === 3) {   // slim, small crown
+    B.add(GEO.sph, g1, x, h * 0.72, z, 0.42 * w, h * 0.34, 0.42 * w).add(GEO.sph, g2, x + 0.12, h * 0.92, z - 0.05, 0.26, h * 0.18, 0.26);
+  } else {   // round
+    B.add(GEO.sph, g1, x, h * 0.6, z, 0.6 * w, h * 0.4, 0.6 * w).add(GEO.sph, g2, x + 0.24, h * 0.82, z - 0.08, 0.4, h * 0.26, 0.4).add(GEO.sph, g3, x - 0.22, h * 0.86, z + 0.06, 0.34, h * 0.22, 0.34);
+  }
+}
+const HOUSE_ROOFS = [0xe2553d, 0x3d7fd9, 0x8e5bd0, 0x2f9e6b, 0xd98b2b], HOUSE_WALLS = [0xfff1d0, 0xf3e2c0, 0xe6d3b3, 0xdfe6f0];
+function addHouse(B, x, z, w, d, rnd) {   // footprint of w x d tiles; door and windows on the camera side
+  const cx = x + w / 2, cz = z + d / 2, bw = w - 0.2, bd = d - 0.4, fz = cz + bd / 2 + 0.01;
+  const roof = HOUSE_ROOFS[(rnd() * HOUSE_ROOFS.length) | 0], wall = HOUSE_WALLS[(rnd() * HOUSE_WALLS.length) | 0];
+  const door = (((rnd() * 3) | 0) - 1) * 0.35, side = rnd() < 0.5 ? -1 : 1, wx = door ? -Math.sign(door) * 0.5 : 0.55;
+  B.add(GEO.box, wall, cx, 0.7, cz, bw, 1.4, bd).add(GEO.pyr, roof, cx, 1.95, cz, bw * 0.9, 1.1, bd * 0.846);
+  B.add(GEO.box, 0x8a5a2b, cx + door, 0.42, fz, 0.5, 0.84, 0.06).add(GEO.box, 0x8fd3ff, cx + wx, 0.9, fz, 0.34, 0.34, 0.05);
+  if (!door) B.add(GEO.box, 0x8fd3ff, cx - 0.55, 0.9, fz, 0.34, 0.34, 0.05);
+  B.add(GEO.box, 0xb5533c, cx + side * (bw / 2 - 0.4), 2.05, cz - bd * 0.27, 0.3, 0.7, 0.3);
+  if (rnd() < 0.6) B.add(GEO.box, 0x8a5a2b, cx + wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).add(GEO.sph, 0xff6b9d, cx + wx - 0.12, 0.76, fz + 0.08, 0.07).add(GEO.sph, 0xffd23c, cx + wx + 0.02, 0.77, fz + 0.08, 0.07).add(GEO.sph, 0xffffff, cx + wx + 0.14, 0.76, fz + 0.08, 0.07);
+  if (rnd() < 0.5) B.add(GEO.cyl, 0x8a5a2b, cx - side * (bw / 2 - 0.25), 0.25, fz - 0.15, 0.17, 0.5, 0.17).add(GEO.tor, 0x4a4f63, cx - side * (bw / 2 - 0.25), 0.36, fz - 0.15, 0.17, 0.17, 0.12, 0, Math.PI / 2);
+  if (rnd() < 0.5) for (const [dx, dy] of [[-0.09, 0.09], [0.09, 0.09], [0, 0.24]]) B.add(GEO.cyl, 0x9a6b3c, cx + side * (bw / 2 - 0.2) + dx, dy, cz, 0.09, 0.5, 0.09, 0, Math.PI / 2);   // woodpile against the side wall
+  return { x: cx + side * (bw / 2 - 0.4), y: 2.45, z: cz - bd * 0.27 };   // chimney top, for the smoke
+}
+function addFence(B, x, z, tile) {
+  const lx = x + 0.5, lz = z + 0.5;
+  B.add(GEO.box, 0xb9834f, lx, 0.25, lz, 0.14, 0.5, 0.14);
+  for (const [dx, dz] of [[1, 0], [0, 1]]) if (tile(x + dx, z + dz) === 'f')
+    B.add(GEO.box, 0xd9a066, lx + dx * 0.5, 0.36, lz + dz * 0.5, dx ? 1 : 0.07, 0.07, dz ? 1 : 0.07).add(GEO.box, 0xd9a066, lx + dx * 0.5, 0.18, lz + dz * 0.5, dx ? 1 : 0.07, 0.07, dz ? 1 : 0.07);
+}
+function addRock(B, x, z, rnd, moss) {
+  const s = 0.8 + rnd() * 0.45;
+  B.add(GEO.sph, 0x9aa0aa, x, 0.22 * s, z, 0.42 * s, 0.3 * s, 0.4 * s).add(GEO.sph, 0x868c97, x + 0.22 * s, 0.14 * s, z + 0.18 * s, 0.2 * s, 0.16 * s, 0.2 * s);
+  if (moss && rnd() < 0.6) B.add(GEO.sph, 0x6fae5a, x, 0.36 * s, z, 0.26 * s, 0.12 * s, 0.24 * s);
+  if (rnd() < 0.5) B.add(GEO.sph, 0x7d838e, x - 0.26 * s, 0.1 * s, z - 0.2 * s, 0.16 * s, 0.13 * s, 0.16 * s);
+}
+function addWell(B, x, z) {
+  B.add(GEO.cyl, 0xb8bcc8, x, 0.3, z, 0.45, 0.6, 0.45).add(GEO.cyl, 0x3d8fd1, x, 0.61, z, 0.36, 0.02, 0.36)
+    .add(GEO.cyl, 0x8a5a2b, x - 0.4, 0.85, z, 0.05, 1.1, 0.05).add(GEO.cyl, 0x8a5a2b, x + 0.4, 0.85, z, 0.05, 1.1, 0.05).add(GEO.pyr, 0xb5533c, x, 1.55, z, 0.7, 0.4, 0.7);
+}
+function addCrates(B, x, z, rnd) {
+  B.add(GEO.box, 0xb9834f, x - 0.12, 0.25, z - 0.08, 0.5, 0.5, 0.5, rnd() * 0.6).add(GEO.box, 0xa06d3c, x + 0.28, 0.2, z + 0.2, 0.4, 0.4, 0.4, rnd() * 0.6);
+  if (rnd() < 0.6) B.add(GEO.cyl, 0x8a5a2b, x + 0.2, 0.72, z - 0.1, 0.2, 0.45, 0.2).add(GEO.tor, 0x4a4f63, x + 0.2, 0.8, z - 0.1, 0.2, 0.2, 0.12, 0, Math.PI / 2);
+}
+function addLamp(B, x, z) {
+  B.add(GEO.cyl, 0x4a4f63, x, 0.7, z, 0.06, 1.4, 0.06).add(GEO.sph, 0xffe08a, x, 1.5, z, 0.16).add(GEO.cyl, 0x4a4f63, x, 1.68, z, 0.2, 0.05, 0.2);
+}
+function addStump(B, x, z, rnd) {
+  B.add(GEO.cyl, 0x8a5a2b, x, 0.18, z, 0.3, 0.36, 0.3).add(GEO.cyl, 0xd9a066, x, 0.37, z, 0.26, 0.02, 0.26);
+  if (rnd() < 0.5) B.add(GEO.cyl, 0xfff1d6, x + 0.34, 0.05, z + 0.1, 0.04, 0.1, 0.04).add(GEO.sph, 0xe5484d, x + 0.34, 0.1, z + 0.1, 0.1, 0.08, 0.1);   // mushroom
+  else B.add(GEO.cyl, 0x8a5a2b, x + 0.3, 0.12, z - 0.2, 0.12, 0.6, 0.12, 0.5, 0, Math.PI / 2);   // fallen log
+}
+
+function makeFloor(scr) {
+  const px = 48, cv = document.createElement('canvas'); cv.width = SW * px; cv.height = SH * px;
+  const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = scr.kind === 'dungeon';
+  const at = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : scr.map[z][x];
+  const blob = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); };
+  if (dun) {   // worn flagstones: uneven size, tone and corners, dark joints
+    g.fillStyle = '#474c63'; g.fillRect(0, 0, cv.width, cv.height);
+    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+      const i = 2 + rnd() * 3, j = 2 + rnd() * 3, sh = 116 + rnd() * 24;
+      g.fillStyle = 'rgb(' + (sh - 4) + ',' + (sh + 3) + ',' + (sh + 28) + ')';
+      blob(x * px + i, z * px + j, px - i - 2 - rnd() * 3, px - j - 2 - rnd() * 3, 5 + rnd() * 5);
+      if (rnd() < 0.2) {   // crack
+        const cx = x * px + 8 + rnd() * 30, cz = z * px + 8 + rnd() * 30;
+        g.strokeStyle = 'rgba(28,30,46,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cz); g.lineTo(cx + 8 + rnd() * 14, cz + 6 + rnd() * 12); g.lineTo(cx + 4 + rnd() * 20, cz + 16 + rnd() * 10); g.stroke();
+      }
+    }
+  } else {   // grass: one continuous surface with soft patches, no grid
+    g.fillStyle = scr.kind === 'village' ? '#74d24e' : '#5fc248'; g.fillRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < 240; i++) {
+      const x = rnd() * cv.width, y = rnd() * cv.height, r = 40 + rnd() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, rnd() < 0.5 ? 'rgba(255,255,190,0.11)' : 'rgba(10,70,10,0.11)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+      const ch = scr.map[z][x];
+      if (ch === ',') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
+      if (ch === '~') {   // sand under and around the water
+        const m = 13, l = at(x - 1, z) === '~' ? 0 : m, r = at(x + 1, z) === '~' ? 0 : m, t = at(x, z - 1) === '~' ? 0 : m, d = at(x, z + 1) === '~' ? 0 : m;
+        g.fillStyle = '#ead9a4'; blob(x * px - l, z * px - t, px + l + r, px + t + d, 10);
+      }
+    }
+    for (let i = 0; i < 1100; i++) {   // pebbles on the path, blades on the grass
+      const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
+      if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
+      else if (ch === '.' || ch === 'P') { g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(190,255,150,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - 5 - rnd() * 6); g.stroke(); }
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0.25 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(SW / 2, 0, SH / 2); m.receiveShadow = true;
+  return m;
+}
+
+const GLOW_TEX = (() => {   // soft radial glow used by the torches
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const PUFF_MAT = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 1, transparent: true, opacity: 0.8 });   // chimney smoke
+const WATER_MAT = new THREE.ShaderMaterial({
+  uniforms: { uTime: timeU, uA: { value: new THREE.Color(0x1668b8) }, uB: { value: new THREE.Color(0x6fdcf5) }, uF: { value: new THREE.Color(0xffffff) } },
+  vertexShader: 'attribute vec4 shore; varying vec2 vW; varying vec4 vS; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; vS = shore; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `
+    uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uF; varying vec2 vW; varying vec4 vS;   // vS: how close each of the four tile edges is to land
+    void main(){
+      vec2 p = vW * 1.6;
+      float w = (sin(p.x * 1.3 + uTime * 1.2) + sin(p.y * 1.7 - uTime * 0.9) + sin((p.x + p.y) * 0.9 + uTime * 1.6)) / 3.0;
+      float w2 = (sin(p.x * 3.7 - uTime * 1.5) + sin(p.y * 4.1 + uTime * 1.1)) / 2.0;
+      float m = max(max(vS.x, vS.y), max(vS.z, vS.w));   // 0 open water, 1 on the tile edge that touches land
+      float n = sin(vW.x * 5.0 + uTime * 0.8) * sin(vW.y * 4.3 - uTime * 0.6) * 0.5 + sin((vW.x + vW.y) * 9.0 + uTime * 1.1) * 0.25;
+      float edge = 0.88 + n * 0.07;                     // wavy shoreline, so the straight tile edge never shows
+      if (m > edge) discard;
+      float sh = smoothstep(0.3, 1.0, m);
+      vec3 c = mix(uA, uB, clamp(smoothstep(-0.4, 0.6, w) * 0.55 + sh * 0.6 + w2 * 0.1, 0.0, 1.0));
+      float sp = smoothstep(0.72, 0.98, sin(p.x * 2.3 + uTime * 1.4 + w * 2.0) * sin(p.y * 2.1 - uTime * 1.2 + w * 1.5));   // slow, soft glints
+      float foam = smoothstep(edge - 0.11, edge - 0.01, m);
+      gl_FragColor = vec4(mix(mix(c, uF, sp * 0.45), uF, foam * 0.7), 1.0);
+    }`,
+  side: THREE.DoubleSide,
+});
+function makeWater(scr, tiles) {
+  const pos = [], shore = [], t = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : scr.map[z][x];
+  const land = (x, z) => t(x, z) !== '~' ? 1 : 0;
+  for (const [x, z] of tiles) {   // per vertex: 1 on the sides of the tile that touch land, so it fades to 0 across the tile
+    const x0 = x, x1 = x + 1, z0 = z, z1 = z + 1, y = 0.06, w = land(x - 1, z), e = land(x + 1, z), n = land(x, z - 1), s = land(x, z + 1);
+    pos.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0);
+    shore.push(w, 0, n, 0, w, 0, 0, s, 0, e, 0, s, w, 0, n, 0, 0, e, 0, s, 0, e, n, 0);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 4));
+  return new THREE.Mesh(geo, WATER_MAT);
+}
+
+const GRASS_GEO = new Builder().add(GEO.cone, 0x4fb53a, 0, 0.18, 0, 0.05, 0.36, 0.05).add(GEO.cone, 0x66cc4c, 0.08, 0.14, 0.03, 0.04, 0.28, 0.04, 0, 0, -0.3).add(GEO.cone, 0x58bf43, -0.07, 0.15, -0.04, 0.04, 0.3, 0.04, 0, 0, 0.28).geometry();
+const GRASS_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.3 });
+GRASS_MAT.onBeforeCompile = (sh) => {   // sway each tuft in the vertex shader; the root stays put
+  sh.uniforms.uTime = timeU;
+  sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 1.7 + instanceMatrix[3].z * 2.3;\n float sw = sin(uTime * 2.4 + ph) * 0.2 * position.y;\n transformed.x += sw; transformed.z += sw * 0.5;');
+};
+function makeGrass(list) {
+  const m = new THREE.InstancedMesh(GRASS_GEO, GRASS_MAT, list.length), d = new THREE.Object3D();
+  list.forEach(([x, z, s, r], i) => { d.position.set(x, 0, z); d.rotation.y = r; d.scale.setScalar(s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
+  m.receiveShadow = true; m.frustumCulled = false;
+  return m;
+}
+const FLOWER_GEO = new Builder().add(GEO.sph, 0xffffff, 0, 0.1, 0, 0.085, 0.06, 0.085).add(GEO.sph, 0xffd23c, 0, 0.14, 0, 0.04).geometry();
+const FLOWER_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
+FLOWER_MAT.onBeforeCompile = (sh) => {   // flowers nod in the wind, like the grass
+  sh.uniforms.uTime = timeU;
+  sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 2.1 + instanceMatrix[3].z * 1.3;\n float sw = sin(uTime * 2.0 + ph) * 0.12 * position.y;\n transformed.x += sw; transformed.z += sw * 0.6;');
+};
+function makeFlowers(list) {
+  const m = new THREE.InstancedMesh(FLOWER_GEO, FLOWER_MAT, list.length), d = new THREE.Object3D(), cols = [0xff6b9d, 0xffffff, 0xffd23c, 0xb197fc, 0xff922b];
+  list.forEach(([x, z, r], i) => { d.position.set(x, 0, z); d.scale.setScalar(0.9 + r * 0.6); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, _c.set(cols[(r * 97 | 0) % 5])); });
+  m.instanceColor.needsUpdate = true; m.receiveShadow = true; m.frustumCulled = false;
+  return m;
+}
+
+function buildScreen(def, idx) {
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], lamps: [], wells: [], puffs: [], fountain: null, solved: false, seal: null, boss: null, enemies: [] };
+  scr.group.position.set(scr.ox, 0, scr.oz);
+  const B = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';
+  const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
+  const walk = (x, z) => !SOLID_CH.has(tile(x, z));
+  if (rows.length !== SH || rows.some(r => r.length !== SW)) console.error('Bad map size in screen ' + def.id);
+  const tufts = [], flowers = [], water = [];
+  for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+    const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
+    S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) ? 1 : 0;
+    const put = (m) => { m.position.set(lx, 0, lz); scr.group.add(m); return m; };
+    switch (ch) {
+      case 'P': S.start = { x: wx, z: wz }; break;
+      case '1': case '2': case '3': scr.spawns.push({ type: +ch, x: wx, z: wz }); break;
+      case 'a': addItem(scr, 'acorn', wx, wz, true); break;
+      case 'k': addItem(scr, 'key', wx, wz, true); break;
+      case 'S': { const s = { gx, gz, x: wx, z: wz, pressed: false, mesh: put(mk(GEO.cyl, mat(0xe5484d), 0, 0.04, 0, 0.4, 0.08, 0.4)) }; s.mesh.castShadow = false; scr.switches.push(s); break; }
+      case 'R': { const m = put(mk(GEO.cyl, mat(0x9c6ade), 0, 0.05, 0, 0.38, 0.1, 0.38)); m.castShadow = false; scr.resets.push({ gx, gz }); break; }
+      case '#':
+        if (dun) {   // walls facing the camera are cut low, like a dollhouse
+          const low = walk(x, z - 1), h = low ? 0.45 : 1.5;
+          B.add(GEO.box, low ? 0x353c58 : [0x434c6e, 0x3d4566, 0x474f73, 0x394160][(rnd() * 4) | 0], lx, h / 2, lz, 1, h, 1).add(GEO.box, low ? 0x56618a : 0x626d96, lx, h + 0.04, lz, 1.04, 0.1, 1.04);
+          if (!low && rnd() < 0.14) B.add(GEO.sph, 0x56618a, lx + (rnd() - 0.5) * 0.5, h + 0.1, lz + (rnd() - 0.5) * 0.5, 0.16, 0.1, 0.16);
+        } else if (def.id === 'F3' && z === 0 && (x === 9 || x === 11)) {   // stone gate posts of the Hollow
+          B.add(GEO.box, 0x8b8fa3, lx, 0.9, lz, 0.7, 1.8, 0.7).add(GEO.box, 0xa3a7b8, lx, 1.85, lz, 0.85, 0.14, 0.85);
+          if (x === 9) B.add(GEO.box, 0x9a9eb2, 10, 2.05, lz, 2.7, 0.3, 0.8);
+        } else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
+        break;
+      case '~': water.push([x, z]); break;
+      case 't': addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4); break;
+      case 'r': addRock(B, lx, lz, rnd, !dun); break;
+      case 'h': if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') { let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++; scr.chimneys.push({ ...addHouse(B, x, z, w, d, rnd), t: rnd() * 0.6 }); } break;
+      case 'f': addFence(B, x, z, tile); break;
+      case 'b': { const m = put(new THREE.Mesh(BUSH_GEOS[(rnd() * BUSH_GEOS.length) | 0], MAT.static)); m.rotation.y = (rnd() - 0.5) * 0.8; m.castShadow = m.receiveShadow = true; scr.bushes.set(gi, { mesh: m, x: wx, z: wz }); break; }
+      case 'G': { const g = { gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeGate()) }; g.mesh.rotation.y = Math.PI / 2; scr.gates.push(g); break; }
+      case 'D': {
+        B.add(GEO.box, 0x2f3550, lx - 0.45, 0.85, lz, 0.14, 1.7, 0.5).add(GEO.box, 0x2f3550, lx + 0.45, 0.85, lz, 0.14, 1.7, 0.5).add(GEO.box, 0x434c6e, lx, 1.78, lz, 1.1, 0.2, 0.6);
+        const d = { kind: 'door', gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeDoor()), label: 'Examinar' };
+        scr.doors.push(d); scr.interact.push(d); break;
+      }
+      case 'X': { const s = { kind: 'seal', gi, x: wx, z: wz, open: false, fade: 0, mesh: put(makeSeal()), label: 'Examinar' }; scr.seal = s; scr.interact.push(s); break; }
+      case 'c': { const c = { kind: 'chest', x: wx, z: wz, hx: 0.38, hz: 0.3, open: false, mesh: put(makeChest()), label: 'Abrir', content: def.id === 'D4' ? 'heart' : 'coins' }; scr.chests.push(c); scr.interact.push(c); break; }
+      case 's': { const s = { kind: 'sign', x: wx, z: wz, hx: 0.3, hz: 0.2, mesh: put(makeSign()), label: 'Leer', text: SIGN_TEXT[def.id] }; scr.signs.push(s); scr.interact.push(s); break; }
+      case 'B': { const b = { x: wx, z: wz, hx: 0.45, hz: 0.45, home: { x: wx, z: wz }, ax: wx, az: wz, at: 0, mesh: put(makeBlock()) }; scr.blocks.push(b); break; }
+      case 'w': { addWell(B, lx, lz); const b = put(mk(GEO.cyl, mat(0x9a6b3c), 0, 0, 0, 0.13, 0.2, 0.13)); b.position.y = 0.95; b.add(mk(GEO.cyl, mat(0xd9c9a0), 0, 0.35, 0, 0.015, 0.5, 0.015)); scr.wells.push(b); break; }
+      case 'm': addCrates(B, lx, lz, rnd); break;
+      case 'l': { addLamp(B, lx, lz); const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0xffe08a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); g.position.set(lx, 1.5, lz); g.scale.setScalar(1.3); scr.group.add(g); scr.lamps.push(g); break; }
+      case 'o': addStump(B, lx, lz, rnd); break;
+      case 'M': case 'N': case 'O': {
+        const def2 = NPCS[ch], m = buildPerson(def2), n = { ...m, kind: 'npc', id: ch, name: def2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: def2.after,
+          home: { x: wx, z: wz }, roam: def2.roam, st: 'idle', t: rnd() * 2, ph: 0, wave: 0, tx: wx, tz: wz };
+        put(n.root); scr.npcs.push(n); scr.interact.push(n); break;
+      }
+    }
+    if (!dun && (ch === '.' || ch === 'P')) {   // grass tufts and flowers on walkable grass
+      if (rnd() < (def.kind === 'forest' ? 0.75 : 0.3)) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.8 + rnd() * 0.7, rnd() * TAU]);
+      if (rnd() < (def.kind === 'forest' ? 0.12 : 0.3)) flowers.push([lx + (rnd() - 0.5) * 0.7, lz + (rnd() - 0.5) * 0.7, rnd()]);
+    }
+    if (dun && z === 0 && TORCH_X[idx % TORCH_X.length].includes(x) && walk(x, 1)) {   // wall torches
+      B.add(GEO.cyl, 0x3d4257, lx, 1.0, lz + 0.6, 0.05, 0.3, 0.05, 0, 0.6);
+      const col = scr.isBoss ? 0xc77dff : 0xffa62b, f = new THREE.Mesh(GEO.cone, new THREE.MeshBasicMaterial({ color: col }));
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      f.position.set(lx, 1.32, lz + 0.72); f.scale.set(0.16, 0.36, 0.16); glow.position.set(lx, 1.3, lz + 0.8); glow.scale.setScalar(2);
+      scr.group.add(f, glow); scr.torches.push({ f, glow });
+    }
+  }
+  scr.group.add(makeFloor(scr));
+  if (water.length) {
+    scr.group.add(makeWater(scr, water));
+    if (def.kind === 'village') {   // stone rim and centre piece of the village fountain
+      for (const [x, z] of water) {
+        if (tile(x, z - 1) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.5, 0.13, z + 0.02, 1.12, 0.26, 0.16);
+        if (tile(x, z + 1) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.5, 0.13, z + 0.98, 1.12, 0.26, 0.16);
+        if (tile(x - 1, z) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.02, 0.13, z + 0.5, 0.16, 0.26, 1.12);
+        if (tile(x + 1, z) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.98, 0.13, z + 0.5, 0.16, 0.26, 1.12);
+      }
+      const cx = water.reduce((a, w) => a + w[0], 0) / water.length + 0.5, cz = water.reduce((a, w) => a + w[1], 0) / water.length + 0.5;
+      B.add(GEO.cyl, 0xc9cdd6, cx, 0.4, cz, 0.18, 0.8, 0.18).add(GEO.cyl, 0xdfe3ea, cx, 0.8, cz, 0.5, 0.1, 0.5).add(GEO.sph, 0x8fd3ff, cx, 1.0, cz, 0.16);
+      const jet = new THREE.Mesh(GEO.cyl, mat(0xbfe9ff, { rough: 0.1 })); jet.position.set(cx, 1.25, cz); jet.scale.set(0.05, 0.5, 0.05); jet.castShadow = false; scr.group.add(jet); scr.fountain = jet;
+    }
+  }
+  scr.group.add(B.build());
+  if (tufts.length) scr.group.add(makeGrass(tufts));
+  if (flowers.length) scr.group.add(makeFlowers(flowers));
+  scr.group.visible = false;
+  world.add(scr.group);
+  return scr;
+}
+

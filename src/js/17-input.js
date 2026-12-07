@@ -1,0 +1,54 @@
+// ---- keyboard ----
+const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: false }, tj = { x: 0, z: 0, b: false };
+const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact' };
+const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE']);
+addEventListener('keydown', (e) => {
+  if (GAME_KEYS.has(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  keys.add(e.code);
+  const a = KEYMAP[e.code]; if (a && a !== 'block') pressed.add(a);
+  if (e.code === 'KeyM') toggleMute();
+  if (S.mode === 'title') startPlay();
+  else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space')) restart();
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); tj.b = false; });
+function readInput() {   // 8 directions from keys, or from the stick snapped to 45 degree steps
+  let x = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+  let z = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
+  if (!x && !z && (tj.x || tj.z)) { const a = Math.round(Math.atan2(tj.x, tj.z) / (Math.PI / 4)) * (Math.PI / 4); x = Math.sin(a); z = Math.cos(a); }
+  if (x && z) { x *= Math.SQRT1_2; z *= Math.SQRT1_2; }
+  input.mx = x; input.mz = z;
+  input.block = keys.has('KeyK') || keys.has('ShiftLeft') || keys.has('ShiftRight') || tj.b;
+}
+
+// ---- touch: floating stick on the left, three buttons on the right ----
+const stickZone = $('stickzone'), stick = $('stick'), knob = $('knob');
+let stickId = null;
+function stickMove(e) {
+  const r = stick.getBoundingClientRect(), R = r.width / 2;
+  let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+  const d = hyp(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  tj.x = Math.abs(dx / R) > 0.3 ? dx / R : 0; tj.z = Math.abs(dy / R) > 0.3 ? dy / R : 0;
+}
+stickZone.addEventListener('pointerdown', (e) => {
+  if (stickId !== null) return;
+  stickId = e.pointerId; try { stickZone.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+  const r = stickZone.getBoundingClientRect();
+  stick.style.left = (e.clientX - r.left - stick.offsetWidth / 2) + 'px'; stick.style.top = (e.clientY - r.top - stick.offsetHeight / 2) + 'px'; stick.style.bottom = 'auto';
+  stickMove(e); e.preventDefault();
+});
+stickZone.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) stickMove(e); });
+const stickEnd = (e) => {
+  if (e.pointerId !== stickId) return;
+  stickId = null; knob.style.transform = ''; tj.x = tj.z = 0; stick.style.left = ''; stick.style.top = ''; stick.style.bottom = '';
+};
+stickZone.addEventListener('pointerup', stickEnd); stickZone.addEventListener('pointercancel', stickEnd);
+for (const [id, act] of [['bA', 'attack'], ['bB', 'block'], ['bC', 'interact']]) {
+  const el = $(id);
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else pressed.add(act); if (S.mode === 'title') startPlay(); });
+  const up = () => { el.classList.remove('dn'); if (act === 'block') tj.b = false; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+}
+

@@ -1,0 +1,70 @@
+# Pip y el Rey del Hollow — técnico
+
+## Build: fuente vs. generado
+
+`node build.mjs` toma `src/js/*.js` en orden de nombre, los concatena en un solo scope, valida que no haya nombres de función de nivel superior duplicados ni errores de sintaxis, reemplaza el marcador `/*@@JS@@*/` de `src/shell.html` y escribe `pip-hollow-king.html`. Después copia ese HTML a `dist/index.html` y todos los archivos de `pwa/` a `dist/` (la carpeta que se despliega).
+
+| Tipo | Archivos |
+|---|---|
+| Fuente (se edita) | `src/shell.html`, `src/js/*.js`, `pwa/sw.js`, `pwa/manifest.webmanifest` |
+| Generado (no se edita) | `pip-hollow-king.html`, `dist/` (los pisa el build), `pwa/icon-*.png` (los genera `node make-icons.mjs`) |
+
+Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export`.
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `src/shell.html` | HTML, CSS y marcado del HUD, diálogos, título/fin y controles táctiles; registra el service worker y trae el marcador del JS. |
+| `00-three-loader.js` | Carga Three.js 0.160.0 desde jsDelivr con unpkg de respaldo; muestra un mensaje si no hay conexión. |
+| `01-constants.js` | Medidas (pantalla 20×15, mundo 60×60), cámara fija inclinada y helpers (`$`, `clamp`, `lerp`, `rng`, `angDiff`, `turn`). |
+| `02-renderer-post.js` | Renderer WebGL, escena, cámara 4:3, luces y sombras, entorno PMREM y pase de posproceso tilt-shift. |
+| `03-geometry-materials.js` | Geometrías y materiales compartidos, más el helper para fusionar mallas. |
+| `04-models.js` | Modelos armados con primitivas: Pip, aldeanos, los tres enemigos, el jefe, ítems, cofre, cartel, reja, puerta, sello y bloque. |
+| `05-audio.js` | Música y efectos sintetizados con Web Audio; `Sound.toggle()` silencia. |
+| `06-world.js` | Las 9 pantallas (mapas ASCII, enemigos, objetos, NPC) y su construcción. |
+| `07-game-state.js` | Estado `S`, efectos (partículas y anillos) y `newGame()`. |
+| `08-collision.js` | Colisión de cajas contra la grilla de tiles y otros sólidos (`moveEnt`). |
+| `09-screens.js` | Cambio de pantalla (`enterScreen`), paneo de cámara y limpieza de lo transitorio al salir. |
+| `10-items.js` | Monedas, corazones y bellotas: aparición y recolección. |
+| `11-player.js` | Movimiento de Pip, espada, escudo, daño e invulnerabilidad. |
+| `12-push-block-puzzle.js` | Bloques empujables, placas interruptoras, rejas y placa que reinicia el puzzle. |
+| `13-enemies.js` | Gloop, Thornback y Puffcap, y sus proyectiles. |
+| `14-boss.js` | Rey Gloomcrown: salto, lluvia de esporas e invocación al 50 % de vida. |
+| `15-interaction-dialogue.js` | Interacción (NPC, carteles, cofres, puertas, sello) y cuadros de diálogo. |
+| `16-ui-hud.js` | HUD, objetivo, toast, pantallas de título y fin, `startPlay`, `restart`, `toggleMute`. |
+| `17-input.js` | Teclado y controles táctiles. |
+| `18-loop.js` | Animación del mundo, cámara, `resize`, `tick`/`frame`, `update`, arranque y hook `window.__game`. |
+
+## Datos guardados en el dispositivo
+
+El juego **no guarda nada**: no usa `localStorage`, `sessionStorage`, IndexedDB ni cookies (búsqueda en `src/` y `pwa/` sin resultados). El estado vive en memoria en `S` (`src/js/07-game-state.js`, `newGame()`) y se pierde al recargar. Lo único que queda en el dispositivo es la caché del service worker.
+
+## PWA
+
+- `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
+- `pwa/sw.js`: caché `pip-v1`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
+
+## Controles (`src/js/17-input.js`)
+
+| Acción | Teclado | Táctil |
+|---|---|---|
+| Mover (8 direcciones) | WASD o flechas | Stick flotante en la mitad izquierda inferior |
+| Espada | J o Espacio | Botón grande `bA` |
+| Escudo (se mantiene) | K o Shift | Botón `bB` |
+| Interactuar | E, Enter o L | Botón `bC` (se ilumina cuando hay algo cerca) |
+| Silenciar | M o el botón ♫ del HUD | Botón ♫ |
+
+En el título arranca con cualquier tecla o toque; en la pantalla de fin, Enter o Espacio reinician. La capa táctil aparece si el puntero es grueso o al primer toque; en ese primer toque se pide pantalla completa y orientación horizontal.
+
+## Cómo probar a mano
+
+No hay tests automáticos. Pasos:
+
+1. `node build.mjs`: corta con error si hay nombres duplicados o sintaxis rota.
+2. Servir `dist/` por HTTP (el manifest y el service worker no funcionan con `file://`): por ejemplo `npx serve dist` o `python -m http.server -d dist 8000`.
+3. La primera carga necesita internet para bajar Three.js del CDN; después funciona sin conexión desde la caché.
+4. Recorrido: hablar con la Anciana Marla → entrar al Viejo Hollow → encontrar la llave → abrir la puerta → vencer al Rey Gloomcrown. El HUD muestra el objetivo actual.
+5. Atajos desde la consola: `__game.tp('D5', 10, 7)` salta a la sala del jefe (pantallas `V`, `F1`–`F3`, `D1`–`D5`), `__game.S` expone el estado y `__game.tick(dt)` avanza un paso.
+6. Para el táctil: emular un dispositivo en las DevTools y recargar.

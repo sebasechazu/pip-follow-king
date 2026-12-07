@@ -1,0 +1,95 @@
+// ---- boss: King Gloomcrown ----
+// Pattern: slam (crouch -> leap onto your spot -> tired) -> spore volley (spin -> 3 rings -> tired) -> repeat.
+// He can only be hurt while idle or tired. At half health he summons two Gloops once.
+function makeBoss(scr) {
+  const m = buildBoss();
+  const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: -Math.PI / 2, state: 'intro', sub: 0, t: 1.8, next: 'slam', summoned: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0, sx: 0, sz: 0, volleys: 0 };
+  b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+  b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
+  m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
+  sfx.roar();
+  return b;
+}
+function updateBoss(b, dt) {
+  const p = S.p, scr = S.screen, t = timeU.value;
+  b.flash = Math.max(0, b.flash - dt); b.vuln = false;
+  const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1;
+  const X0 = scr.ox + 2.2, X1 = scr.ox + SW - 2.2, Z0 = scr.oz + 2.2, Z1 = scr.oz + SH - 2.2;
+  if (b.state === 'dying') {
+    b.t -= dt; b.g.rotation.y += dt * 12; b.g.scale.setScalar(Math.max(0.01, b.t / 2.4));
+    if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0xff5fa2 : 0xffc93c, 2, 3);
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; S.flags.bossDead = true; S.mode = 'winwait'; S.endT = 1.2; Sound.play(null); }
+    return;
+  }
+  b.t -= dt;
+  if (b.state === 'intro') { if (b.t <= 0) { b.state = 'idle'; b.t = 0.9; } }
+  else if (b.state === 'idle') {
+    b.vuln = true; b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 4);
+    if (b.t <= 0) {
+      if (!b.summoned && b.hp <= b.maxHp / 2) { b.state = 'summon'; b.t = 1.2; sfx.roar(); }
+      else { b.state = b.next; b.next = b.next === 'slam' ? 'volley' : 'slam'; b.sub = 0; b.t = b.state === 'slam' ? 0.8 : 0.65; if (b.state === 'volley') sfx.windup(); }
+    }
+  } else if (b.state === 'slam') {
+    if (b.sub === 0) {   // crouch; the red ring tracks you until just before the leap
+      if (b.t > 0.3) { b.tx = clamp(p.x, X0, X1); b.tz = clamp(p.z, Z0, Z1); }
+      b.dir = turn(b.dir, Math.atan2(b.tx - b.x, b.tz - b.z), dt * 8);
+      if (b.t <= 0) { b.sub = 1; b.t = 0.5; b.sx = b.x; b.sz = b.z; sfx.jump(); }
+    } else if (b.sub === 1) {   // airborne
+      const k = clamp(1 - b.t / 0.5, 0, 1);
+      b.x = lerp(b.sx, b.tx, k); b.z = lerp(b.sz, b.tz, k); b.y = Math.sin(k * Math.PI) * 2.8;
+      if (b.t <= 0) {
+        b.y = 0; b.sub = 2; b.t = 2.2; S.shake = 0.6; sfx.slam(); ringFx(b.x, b.z, 2.6, 0xffffff); burst(b.x, 0.2, b.z, 0xffffff, 12, 4);
+        if (d < 2.5) hurtPlayer(2, b.x, b.z, true);
+      }
+    } else { b.vuln = true; if (b.t <= 0) { b.state = 'idle'; b.t = 0.7; } }
+  } else if (b.state === 'volley') {
+    if (b.sub === 0) { if (b.t <= 0) { b.sub = 1; b.t = 0; b.volleys = 0; } }
+    else if (b.sub === 1) {
+      if (b.t <= 0) {
+        for (let k = 0; k < 10; k++) { const a = b.volleys * Math.PI / 10 + k / 10 * TAU; shoot(b.x + Math.sin(a) * 1.1, b.z + Math.cos(a) * 1.1, a, 4, 0.2, 2, 0xff5fa2); }
+        sfx.shoot(); b.volleys++; b.t = 0.8;
+        if (b.volleys >= 3) { b.sub = 2; b.t = 1.9; }
+      }
+    } else { b.vuln = true; if (b.t <= 0) { b.state = 'idle'; b.t = 0.6; } }
+  } else if (b.state === 'summon') {
+    if (b.t <= 0) {
+      b.summoned = true;
+      for (const [ax, az] of [[4.5, 3.5], [15.5, 11.5]]) scr.enemies.push(makeEnemy(scr, 1, scr.ox + ax, scr.oz + az));
+      toast('¡El Rey Gloomcrown pide ayuda!'); b.state = 'idle'; b.t = 1.0;
+    }
+  }
+  if (b.y < 0.5 && d < b.r + p.r + 0.01) {   // his body is solid: slide the player around it so they are never pinned in a corner
+    const R = b.r + p.r + 0.01, ux = dx / d, uz = dz / d;
+    for (const a of [0, 0.5, -0.5, 1.05, -1.05, 1.57, -1.57]) {
+      const c = Math.cos(a), s = Math.sin(a), tx = b.x + (ux * c - uz * s) * R, tz = b.z + (ux * s + uz * c) * R;
+      if (freeAt(tx, tz, p.r)) { const k = Math.min(1, 0.12 / Math.max(1e-4, hyp(tx - p.x, tz - p.z))); moveEnt(p, (tx - p.x) * k, (tz - p.z) * k); break; }
+    }
+  }
+  // squash & stretch per phase
+  let sy = 1;
+  if (b.state === 'slam') sy = b.sub === 0 ? 0.72 + 0.05 * Math.sin(t * 40) : b.sub === 1 ? 1.15 : 0.88 + 0.04 * Math.sin(t * 6);
+  else if (b.state === 'volley') sy = b.sub === 0 ? 1.08 + 0.05 * Math.sin(t * 30) : b.sub === 2 ? 0.88 + 0.04 * Math.sin(t * 6) : 1;
+  else if (b.state === 'summon') sy = 1.1 + 0.06 * Math.sin(t * 25);
+  const sxz = 1 / Math.sqrt(sy);
+  b.g.scale.set(sxz, sy, sxz);
+  const up = b.state === 'slam' ? (b.sub === 0 ? 1 : b.sub === 1 ? 2.5 : 0) : b.state === 'volley' && b.sub < 2 ? 1.7 : b.state === 'summon' ? 2.3 : 0;   // arms: crouch, leap, cast, call for help
+  const roar = b.state === 'summon' || b.state === 'intro' || (b.state === 'slam' && b.sub === 0) || (b.state === 'volley' && b.sub === 0);
+  b.armL.rotation.x = b.armR.rotation.x = lerp(b.armL.rotation.x, -up, 1 - Math.exp(-10 * dt));
+  b.armL.rotation.z = -0.4 - up * 0.15; b.armR.rotation.z = 0.4 + up * 0.15;
+  b.crown.rotation.z = Math.sin(t * 5) * 0.06 + (b.y > 0.2 ? Math.sin(t * 20) * 0.15 : 0);
+  b.mouth.scale.y = roar ? 1.6 + Math.sin(t * 22) * 0.6 : 1;
+  b.eyes.scale.y = lerp(b.eyes.scale.y, t % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+  if (b.state === 'volley' && b.sub < 2) b.g.rotation.y += dt * (b.sub === 0 ? 16 : 5); else b.g.rotation.y = 0;
+  b.root.position.set(b.x - scr.ox, b.y, b.z - scr.oz); b.root.rotation.y = turn(b.root.rotation.y, b.dir, dt * 6);
+  glow(b.mats, b.flash > 0 ? 0xffffff : 0x000000, b.flash > 0 ? 0.9 : 0);
+  if (b.flash <= 0) { b.capM.material.emissive.setHex(0xffd23c); b.capM.material.emissiveIntensity = b.vuln ? 0.22 + 0.18 * Math.sin(t * 9) : 0; }
+  b.mark.visible = b.state === 'slam' && b.sub < 2;
+  if (b.mark.visible) { b.mark.position.set(b.tx, 0.1, b.tz); b.mark.scale.setScalar(2.5 + 0.12 * Math.sin(t * 18)); }
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+}
+function hitBoss(b, dmg) {
+  damageEnemy(b, dmg, 0, 0, true);
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  if (b.dead) { b.state = 'dying'; b.t = 2.4; b.mark.visible = false; sfx.roar(); S.shake = 0.7; for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false); for (const q of S.proj) q.life = 0; }
+}
+

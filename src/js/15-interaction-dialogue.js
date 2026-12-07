@@ -1,0 +1,38 @@
+// ---- interaction & dialogue ----
+function openSeal() { const s = S.screens.find(x => x.id === 'F3'); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; } }
+function updateInteraction() {
+  const p = S.p; let best = null, bd = 1.35;
+  for (const it of S.screen.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }
+  if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
+  promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
+  if (best && pressed.has('interact')) doInteract(best);
+}
+function doInteract(it) {
+  const p = S.p;
+  if (it.kind === 'npc') { p.dir = Math.atan2(it.x - p.x, it.z - p.z); say(it.name, TALK[it.id](), it.after); }
+  else if (it.kind === 'sign') say('Cartel', it.text);
+  else if (it.kind === 'chest') {
+    it.open = true; sfx.door(); burst(it.x, 0.6, it.z, 0xffd23c, 10, 3);
+    if (it.content === 'heart') { p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); } else { p.coins += 20; sfx.coin(); toast('¡Encontraste 20 monedas!'); }
+  } else if (it.kind === 'door') {
+    if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
+    it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3;
+  } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra el paso. Quizá la anciana de la aldea sepa cómo romperlo.']);
+}
+function say(name, lines, done) {
+  S.mode = 'dialog'; S.dlg = { name, lines, i: 0, n: 0, done };
+  $('dlgname').textContent = name; $('dlgtext').textContent = ''; $('dlg').classList.remove('hidden'); promptEl.classList.remove('on');
+}
+function updateDialog(dt) {
+  const d = S.dlg, line = d.lines[d.i];
+  if (d.n < line.length) {
+    const before = Math.floor(d.n); d.n = Math.min(line.length, d.n + dt * 50);
+    if (Math.floor(d.n) > before) { $('dlgtext').textContent = line.slice(0, Math.floor(d.n)); if (Math.floor(d.n) % 3 === 0) sfx.blip(); }
+  }
+  if (pressed.has('interact') || pressed.has('attack')) {
+    if (d.n < line.length) { d.n = line.length; $('dlgtext').textContent = line; }
+    else if (++d.i >= d.lines.length) { $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play'; if (d.done) d.done(); updateHUD(); setObjective(); }
+    else { d.n = 0; $('dlgtext').textContent = ''; }
+  }
+}
+
