@@ -85,8 +85,14 @@ function updateCamera(dt) {
   const c = S.cam;
   if (c.t < 1) { c.t = Math.min(1, c.t + dt / c.dur); if (c.t >= 1) { showOnly(S.screen, null); c.axis = null; } }
   S.shake = Math.max(0, S.shake - dt * 1.8);
-  const sx = (Math.random() - 0.5) * S.shake, sz = (Math.random() - 0.5) * S.shake, cx = camX() + sx, cz = camZ() + sz;
-  camera.position.set(cx, Math.sin(TILT) * camDist, cz + Math.cos(TILT) * camDist);
+  const sx = (Math.random() - 0.5) * S.shake, sz = (Math.random() - 0.5) * S.shake;
+  const n = S.talk, p = S.p;
+  S.zoom = lerp(S.zoom || 0, S.mode === 'dialog' && n ? 1 : 0, 1 - Math.exp(-6 * dt));
+  const k = n ? S.zoom : 0;   // aim a bit below the speakers, so the dialogue box does not cover them
+  const cx = lerp(camX(), n ? (p.x + n.x) / 2 : 0, k) + sx, cz = lerp(camZ(), n ? (p.z + n.z) / 2 + 1.1 : 0, k) + sz, dist = camDist * (1 - ZOOM_IN * k);
+  postMat.uniforms.uMax.value = rt.height * 0.011 * (1 - 0.7 * k);   // less tilt-shift blur up close
+  $('obj').classList.toggle('hidden', S.mode === 'dialog' && !!n);   // the objective box would sit on top of the close-up
+  camera.position.set(cx, Math.sin(TILT) * dist, cz + Math.cos(TILT) * dist);
   camera.lookAt(cx, 0, cz);
   sun.position.set(cx - 5, 15, cz + 6); sun.target.position.set(cx, 0, cz); sun.target.updateMatrixWorld();
   ground.position.set(cx, -0.05, cz);

@@ -3,6 +3,7 @@
 // ============================================================
 const SW = 20, SH = 15, GW = 60, GH = 60;      // one screen = 20x15 tiles; world = 3x4 screens
 const TILT = 56 * Math.PI / 180, FOV = 28;     // fixed tilted camera
+const ZOOM_IN = 0.55;                          // how much closer the camera gets during a conversation (0 = none)
 const TAU = Math.PI * 2, EPS = 1e-3;
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

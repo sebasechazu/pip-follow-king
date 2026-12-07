@@ -9,6 +9,7 @@ function updateInteraction() {
 }
 function doInteract(it) {
   const p = S.p;
+  S.talk = it.kind === 'npc' ? it : null;   // only conversations with people zoom the camera
   if (it.kind === 'npc') { p.dir = Math.atan2(it.x - p.x, it.z - p.z); say(it.name, TALK[it.id](), it.after); }
   else if (it.kind === 'sign') say('Cartel', it.text);
   else if (it.kind === 'chest') {

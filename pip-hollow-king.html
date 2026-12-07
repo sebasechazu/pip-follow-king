@@ -127,6 +127,7 @@ if (!THREE) {
 // ============================================================
 const SW = 20, SH = 15, GW = 60, GH = 60;      // one screen = 20x15 tiles; world = 3x4 screens
 const TILT = 56 * Math.PI / 180, FOV = 28;     // fixed tilted camera
+const ZOOM_IN = 0.55;                          // how much closer the camera gets during a conversation (0 = none)
 const TAU = Math.PI * 2, EPS = 1e-3;
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -919,7 +920,7 @@ function buildScreen(def, idx) {
   const tufts = [], flowers = [], water = [];
   for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
     const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
-    S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) ? 1 : 0;
+    S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) && !NPC_CH.has(ch) ? 1 : 0;   // people walk around: they collide as entities, not as their start tile
     const put = (m) => { m.position.set(lx, 0, lz); scr.group.add(m); return m; };
     switch (ch) {
       case 'P': S.start = { x: wx, z: wz }; break;
@@ -1520,6 +1521,7 @@ function updateInteraction() {
 }
 function doInteract(it) {
   const p = S.p;
+  S.talk = it.kind === 'npc' ? it : null;   // only conversations with people zoom the camera
   if (it.kind === 'npc') { p.dir = Math.atan2(it.x - p.x, it.z - p.z); say(it.name, TALK[it.id](), it.after); }
   else if (it.kind === 'sign') say('Cartel', it.text);
   else if (it.kind === 'chest') {
@@ -1737,8 +1739,14 @@ function updateCamera(dt) {
   const c = S.cam;
   if (c.t < 1) { c.t = Math.min(1, c.t + dt / c.dur); if (c.t >= 1) { showOnly(S.screen, null); c.axis = null; } }
   S.shake = Math.max(0, S.shake - dt * 1.8);
-  const sx = (Math.random() - 0.5) * S.shake, sz = (Math.random() - 0.5) * S.shake, cx = camX() + sx, cz = camZ() + sz;
-  camera.position.set(cx, Math.sin(TILT) * camDist, cz + Math.cos(TILT) * camDist);
+  const sx = (Math.random() - 0.5) * S.shake, sz = (Math.random() - 0.5) * S.shake;
+  const n = S.talk, p = S.p;
+  S.zoom = lerp(S.zoom || 0, S.mode === 'dialog' && n ? 1 : 0, 1 - Math.exp(-6 * dt));
+  const k = n ? S.zoom : 0;   // aim a bit below the speakers, so the dialogue box does not cover them
+  const cx = lerp(camX(), n ? (p.x + n.x) / 2 : 0, k) + sx, cz = lerp(camZ(), n ? (p.z + n.z) / 2 + 1.1 : 0, k) + sz, dist = camDist * (1 - ZOOM_IN * k);
+  postMat.uniforms.uMax.value = rt.height * 0.011 * (1 - 0.7 * k);   // less tilt-shift blur up close
+  $('obj').classList.toggle('hidden', S.mode === 'dialog' && !!n);   // the objective box would sit on top of the close-up
+  camera.position.set(cx, Math.sin(TILT) * dist, cz + Math.cos(TILT) * dist);
   camera.lookAt(cx, 0, cz);
   sun.position.set(cx - 5, 15, cz + 6); sun.target.position.set(cx, 0, cz); sun.target.updateMatrixWorld();
   ground.position.set(cx, -0.05, cz);

@@ -291,7 +291,7 @@ function buildScreen(def, idx) {
   const tufts = [], flowers = [], water = [];
   for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
     const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
-    S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) ? 1 : 0;
+    S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) && !NPC_CH.has(ch) ? 1 : 0;   // people walk around: they collide as entities, not as their start tile
     const put = (m) => { m.position.set(lx, 0, lz); scr.group.add(m); return m; };
     switch (ch) {
       case 'P': S.start = { x: wx, z: wz }; break;
