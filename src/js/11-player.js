@@ -80,7 +80,7 @@ function swordHit() {
   const p = S.p, scr = S.screen, fx = Math.sin(p.dir), fz = Math.cos(p.dir), R = 1.5;
   const reach = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); return d < R + r && (d < 0.7 || (dx * fx + dz * fz) / d > 0.3); };
   let any = false;
-  for (const e of scr.enemies) {
+  for (const e of [...scr.enemies]) {   // a copy: the swing that splits a slime must not hit its halves
     if (e.dead || !reach(e.x, e.z, e.r)) continue;
     any = true;
     damageEnemy(e, p.lvl, e.x - p.x, e.z - p.z, false);

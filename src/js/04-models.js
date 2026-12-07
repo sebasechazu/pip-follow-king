@@ -145,6 +145,53 @@ function buildSpore() {
   return { root, g, capM, eyes, mats, color: 0xe5484d };
 }
 
+function buildBat() {
+  const [mats, mm] = matsOf();
+  const fur = mm(0x4b3f6b), wing = mm(0x7a66b0), ear = mm(0xff8fab), white = mm(0xffffff), dark = mm(0x1d2430), red = mm(0xff4d6d);
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  g.add(mk(GEO.sph, fur, 0, 0, 0, 0.2, 0.19, 0.22), mk(GEO.sph, fur, 0, 0.17, 0.05, 0.16, 0.15, 0.15));
+  for (const s of [-1, 1]) g.add(mk(GEO.cone, ear, s * 0.1, 0.33, 0.03, 0.055, 0.14, 0.03));
+  const eyes = new THREE.Group(); g.add(eyes);
+  for (const s of [-1, 1]) eyes.add(mk(GEO.sph, white, s * 0.07, 0.19, 0.17, 0.045, 0.05, 0.03), mk(GEO.sph, red, s * 0.07, 0.19, 0.195, 0.022, 0.028, 0.015));
+  g.add(mk(GEO.sph, dark, 0, 0.12, 0.2, 0.03, 0.02, 0.02));
+  const wings = [-1, 1].map((s) => {   // each wing flaps around its shoulder
+    const w = new THREE.Group(); w.position.set(s * 0.14, 0.06, 0); g.add(w);
+    w.add(mk(GEO.box, wing, s * 0.26, 0, 0, 0.5, 0.03, 0.34), mk(GEO.box, wing, s * 0.5, 0, -0.08, 0.2, 0.03, 0.2));
+    return w;
+  });
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));   // reads its height
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.08; root.add(shadow);
+  return { root, g, eyes, wingL: wings[0], wingR: wings[1], mats, color: 0x4b3f6b };
+}
+
+function buildShielder() {
+  const [mats, mm] = matsOf();
+  const steel = mm(0x9aa5bd, { metal: 0.6, rough: 0.35 }), dark = mm(0x4a4f63, { metal: 0.5 }), gold = mm(0xf5c542, { rough: 0.25, metal: 0.6 }), white = mm(0xffffff), eye = mm(0x1d2430), plume = mm(0xe5484d);
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  g.add(mk(GEO.cap, steel, 0, 0.32, 0, 0.24, 0.16, 0.24), mk(GEO.sph, steel, 0, 0.64, 0, 0.2, 0.19, 0.2), mk(GEO.box, dark, 0, 0.63, 0.15, 0.26, 0.06, 0.1), mk(GEO.cone, plume, 0, 0.87, -0.02, 0.05, 0.18, 0.05));
+  const eyes = new THREE.Group(); g.add(eyes);
+  for (const s of [-1, 1]) eyes.add(mk(GEO.sph, white, s * 0.06, 0.63, 0.2, 0.03, 0.025, 0.02));
+  const feet = [-1, 1].map((s) => mk(GEO.sph, dark, s * 0.13, 0.08, 0, 0.1, 0.08, 0.13)); g.add(...feet);
+  const shield = new THREE.Group(); shield.position.set(0, 0.38, 0.3); g.add(shield);   // big shield held in front
+  const face = mk(GEO.cyl, gold, 0, 0, 0, 0.33, 0.05, 0.33), plate = mk(GEO.cyl, dark, 0, 0, 0.02, 0.25, 0.05, 0.25);
+  face.rotation.x = plate.rotation.x = Math.PI / 2;
+  shield.add(face, plate, mk(GEO.sph, steel, 0, 0, 0.06, 0.09, 0.09, 0.05));
+  return { root, g, eyes, footL: feet[0], footR: feet[1], mats, color: 0x9aa5bd };
+}
+
+function buildSlime(mini) {
+  const [mats, mm] = matsOf();
+  const s = mini ? 0.6 : 1;   // the halves of a split slime
+  const body = mm(0x3bc9db, { rough: 0.12 }), belly = mm(0xa5e9f2, { rough: 0.2 }), white = mm(0xffffff), dark = mm(0x1d2430);
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  g.add(mk(GEO.sph, body, 0, 0.3 * s, 0, 0.46 * s, 0.38 * s, 0.46 * s), mk(GEO.sph, belly, 0, 0.22 * s, 0.17 * s, 0.3 * s, 0.22 * s, 0.3 * s),
+    mk(GEO.sph, body, -0.17 * s, 0.62 * s, 0, 0.11 * s), mk(GEO.sph, body, 0.15 * s, 0.6 * s, 0.05 * s, 0.09 * s));   // twin blobs, so it is not a Gloop
+  const eyes = new THREE.Group(); g.add(eyes);
+  for (const q of [-1, 1]) eyes.add(mk(GEO.sph, white, q * 0.16 * s, 0.38 * s, 0.34 * s, 0.1 * s, 0.11 * s, 0.07 * s), mk(GEO.sph, dark, q * 0.16 * s, 0.38 * s, 0.4 * s, 0.05 * s, 0.06 * s, 0.03 * s));
+  const mouth = mk(GEO.sph, dark, 0, 0.24 * s, 0.47 * s, 0.08 * s, 0.03 * s, 0.03 * s); g.add(mouth);
+  return { root, g, eyes, mouth, mats, color: 0x3bc9db };
+}
+
 function buildBoss() {
   const [mats, mm] = matsOf();
   const stem = mm(0xf3e3c3), cap = mm(0x6a3fb0), spot = mm(0xff5fa2), gold = mm(0xffc93c, { rough: 0.25, metal: 0.6 }), white = mm(0xffffff), dark = mm(0x1d2430), cape = mm(0xb0305c), blush = mm(0xff9ab8, { rough: 0.6 });

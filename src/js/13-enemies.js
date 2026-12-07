@@ -1,18 +1,32 @@
 // ---- enemies ----
-function makeEnemy(scr, type, x, z) {
-  const m = type === 1 ? buildBlob() : type === 2 ? buildBeetle() : buildSpore();
-  const e = { ...m, type, scr, x, z, r: type === 2 ? 0.38 : 0.34, hp: 2, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0 };
+// One entry per enemy type: build, update, radius, hit points and the odd rule of that type.
+// `spin` is how fast the model turns to face `dir` (0 = it snaps, so `dir` is what the player sees);
+// `guard` returns true when a hit coming from that direction bounces; `split` makes it divide when it dies.
+const ENEMY_TYPES = {
+  1: { build: buildBlob, update: updBlob, r: 0.34, hp: 2 },
+  2: { build: buildBeetle, update: updBeetle, r: 0.38, hp: 2 },
+  3: { build: buildSpore, update: updSpore, r: 0.34, hp: 2 },
+  4: { build: buildBat, update: updBat, r: 0.3, hp: 1 },
+  5: { build: buildShielder, update: updShielder, r: 0.38, hp: 3, spin: 0, guard: (e, nx, nz) => -(Math.sin(e.dir) * nx + Math.cos(e.dir) * nz) / (hyp(nx, nz) || 1) > 0.25 },
+  6: { build: buildSlime, update: updSlime, r: 0.46, hp: 2, miniR: 0.24, split: true },
+};
+const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
+function makeEnemy(scr, type, x, z, mini) {
+  const t = ENEMY_TYPES[type], m = t.build(mini);
+  const e = { ...m, type, mini: !!mini, scr, x, z, r: mini ? t.miniR : t.r, hp: mini ? 1 : t.hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
   m.root.position.set(x - scr.ox, 0, z - scr.oz); m.root.rotation.y = e.dir; scr.group.add(m.root);
   return e;
 }
 function damageEnemy(e, dmg, nx, nz, boss) {
   if (e.flash > 0 || e.dead) return;
-  const d = hyp(nx, nz) || 1;
+  const d = hyp(nx, nz) || 1, t = ENEMY_TYPES[e.type];
+  if (!boss && dmg < 99 && t.guard && t.guard(e, nx, nz)) { sfx.tink(); burst(e.x - nx / d * 0.4, 0.6, e.z - nz / d * 0.4, 0xffffff, 4, 2); return; }   // bounces off the shield
   e.hp -= dmg; e.flash = 0.14; sfx.hit(); burst(e.x, 0.5, e.z, 0xffffff, 4, 2.5);
   if (!boss) { e.kx = nx / d * 7; e.kz = nz / d * 7; }
   if (e.hp <= 0) {
     e.dead = true; e.dieT = 0.3; sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
-    if (!boss) { const r = Math.random(); if (r < 0.4) addItem(e.scr, 'coin', e.x, e.z); else if (r < 0.65 && S.p.hp < S.p.maxHp) addItem(e.scr, 'heart', e.x, e.z); }
+    if (!boss && freeAt(e.x, e.z, 0.1)) { const r = Math.random(); if (r < 0.4) addItem(e.scr, 'coin', e.x, e.z); else if (r < 0.65 && S.p.hp < S.p.maxHp) addItem(e.scr, 'heart', e.x, e.z); }
+    if (!boss && t.split && !e.mini) splitSlime(e);
   }
 }
 function updateEnemies(dt) {
@@ -28,8 +42,9 @@ function updateEnemies(dt) {
     e.flash = Math.max(0, e.flash - dt);
     const k = Math.exp(-9 * dt); e.kx *= k; e.kz *= k;
     e.g.position.x = 0;
-    if (e.type === 1) updBlob(e, dt); else if (e.type === 2) updBeetle(e, dt); else updSpore(e, dt);
-    e.root.position.set(e.x - scr.ox, 0, e.z - scr.oz); e.root.rotation.y = turn(e.root.rotation.y, e.dir, dt * 12);
+    const t = ENEMY_TYPES[e.type], spin = t.spin ?? 12;
+    t.update(e, dt);
+    e.root.position.set(e.x - scr.ox, 0, e.z - scr.oz); e.root.rotation.y = spin ? turn(e.root.rotation.y, e.dir, dt * spin) : e.dir;
     glow(e.mats, e.flash > 0 ? 0xffffff : 0x000000, e.flash > 0 ? 0.9 : 0);
   }
   if (scr.boss) updateBoss(scr.boss, dt);
@@ -104,6 +119,60 @@ function updSpore(e, dt) {
   if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
   e.capM.rotation.z = Math.sin(timeU.value * 2.2 + e.ph) * 0.07;
   e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Bat: weaves towards Pip above the ground; only walls, doors and the edge of its screen stop it
+function batMove(e, dx, dz) {
+  const scr = e.scr;
+  const hit = (x, z) => { const tx = Math.floor(x - scr.ox), tz = Math.floor(z - scr.oz); return tx < 0 || tz < 0 || tx >= SW || tz >= SH || scr.map[tz][tx] === '#' || scr.map[tz][tx] === 'D'; };
+  const blocked = (x, z) => hit(x - e.r, z) || hit(x + e.r, z) || hit(x, z - e.r) || hit(x, z + e.r) || hit(x, z);
+  if (dx && !blocked(e.x + dx, e.z)) e.x += dx;
+  if (dz && !blocked(e.x, e.z + dz)) e.z += dz;
+}
+function updBat(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, near = d < 10 && !p.dead;
+  if (near) e.dir = Math.atan2(dx, dz);
+  e.ph += dt * 8;
+  const k = near ? 2.3 : 1, zig = Math.sin(e.ph * 0.5) * 1.4;   // sideways weave across its heading
+  batMove(e, (Math.sin(e.dir) * k + Math.cos(e.dir) * zig + e.kx) * dt, (Math.cos(e.dir) * k - Math.sin(e.dir) * zig + e.kz) * dt);
+  if (d < e.r + p.r + 0.05 && hurtPlayer(1, e.x, e.z) === 'blocked') { e.kx = -dx / d * 7; e.kz = -dz / d * 7; }   // the shield throws it back
+  e.g.position.y = 0.85 + Math.sin(e.ph * 0.7) * 0.12;
+  const flap = Math.sin(e.ph * 2);
+  e.wingL.rotation.z = 0.35 + flap * 0.75; e.wingR.rotation.z = -0.35 - flap * 0.75;
+}
+// Shielder: walks slowly at Pip and turns slowly, so he can be flanked; hits from the front bounce (see ENEMY_TYPES)
+function updShielder(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, near = d < 9 && !p.dead;
+  if (near) e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 1.5);
+  const k = near ? 0.75 : 0;
+  moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.ph += dt * (k ? 7 : 0);
+  const sw = Math.sin(e.ph);
+  e.footL.position.z = sw * 0.09; e.footR.position.z = -sw * 0.09;
+  e.g.position.y = Math.abs(sw) * 0.03;
+}
+// Slime: hops like a Gloop; the big one splits in two small, fast halves that never split again
+function updSlime(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
+  let k = 0;
+  if (e.rest > 0) e.rest -= dt;   // just born: still and harmless
+  else if (d < 7.5 && !p.dead) { k = e.mini ? 2.6 : 1.5; e.dir = Math.atan2(dx, dz); e.t = 1; }
+  else { e.t -= dt; if (e.t <= 0) { e.t = 1 + Math.random() * 2; e.dir = Math.random() * TAU; e.wander = Math.random() < 0.6; } k = e.wander ? 0.7 : 0; }
+  moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+  if (e.rest <= 0 && d < e.r + p.r + 0.06) hurtPlayer(1, e.x, e.z);
+  e.ph += dt * (k ? 9 : 3);
+  const h = Math.abs(Math.sin(e.ph)), q = 0.5 - h;
+  e.g.position.y = h * (k ? 0.26 : 0.06); e.g.scale.set(1 + q * 0.12, 1 - q * 0.2 + h * 0.08, 1 + q * 0.12);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 2.9 < 0.12 ? 0.15 : 1, 0.5);
+  e.mouth.scale.y = k ? 0.03 + Math.abs(Math.sin(e.ph * 0.5)) * 0.05 : 0.03;
+}
+function splitSlime(e) {
+  for (const s of [-1, 1]) {
+    const ax = Math.cos(e.dir) * s, az = -Math.sin(e.dir) * s;
+    let x = e.x, z = e.z;
+    for (const o of [0.45, 0.25]) if (freeAt(e.x + ax * o, e.z + az * o, 0.24)) { x = e.x + ax * o; z = e.z + az * o; break; }   // never inside a solid
+    e.scr.enemies.push(makeEnemy(e.scr, e.type, x, z, true));
+  }
 }
 function shoot(x, z, a, speed, r, dmg, color) {
   const m = new THREE.Mesh(GEO.sph, pmat(color)); m.scale.setScalar(r); m.position.set(x, 0.45, z); world.add(m);
