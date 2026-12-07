@@ -24,7 +24,6 @@ function animateWorld(dt) {
     f.m.position.y += dt * 0.55; f.m.position.x += dt * 0.18;
     f.m.scale.setScalar(Math.sin((1 - f.life / 1.8) * Math.PI) * 0.24);
   }
-  for (const g of scr.lamps) g.scale.setScalar(1.3 + Math.sin(t * 9 + g.position.x) * 0.18);
   for (const b of scr.wells) b.position.y = 0.95 + Math.sin(t * 1.6 + b.position.x) * 0.08;
   if (scr.fountain) { const k = Math.sin(t * 8) * 0.12; scr.fountain.scale.set(0.05 - k * 0.1, 0.5 + k, 0.05 - k * 0.1); scr.fountain.position.y = 1.0 + scr.fountain.scale.y / 2; }
   for (const b of scr.bushes.values()) {   // rustle in the wind, harder when Pip brushes past
