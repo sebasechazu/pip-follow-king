@@ -11,6 +11,9 @@ const GEO = {
   tor: new THREE.TorusGeometry(1, 0.25, 8, 16),
   pyr: new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4),
 };
+GEO.lump = (() => { const g = new THREE.SphereGeometry(1, 7, 5), p = g.attributes.position;   // low-poly rock, 56 triangles, pushed in and out by position so the seam stays closed
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.86 + 0.2 * Math.sin(x * 3.1 + y * 2.3) * Math.cos(z * 2.7 - x * 1.3); p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g; })();
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.3, metalness: o.metal ?? 0, envMapIntensity: o.env ?? 0.6 });
 const MAT = { static: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.5 }) };
 function mk(geo, material, x, y, z, sx, sy = sx, sz = sx) {
@@ -54,6 +57,7 @@ class Builder {
     this.parts.push(g);
     return this;
   }
+  raw(g) { this.parts.push(g); return this; }   // geometry that already carries its own vertex colours
   geometry() { return mergeGeos(this.parts); }
   // One mesh per block of tiles, so the close camera (and the shadow pass) culls what it cannot see.
   buildChunks(size, material = MAT.static) {

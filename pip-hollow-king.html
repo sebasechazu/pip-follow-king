@@ -254,6 +254,9 @@ const GEO = {
   tor: new THREE.TorusGeometry(1, 0.25, 8, 16),
   pyr: new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4),
 };
+GEO.lump = (() => { const g = new THREE.SphereGeometry(1, 7, 5), p = g.attributes.position;   // low-poly rock, 56 triangles, pushed in and out by position so the seam stays closed
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.86 + 0.2 * Math.sin(x * 3.1 + y * 2.3) * Math.cos(z * 2.7 - x * 1.3); p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g; })();
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.3, metalness: o.metal ?? 0, envMapIntensity: o.env ?? 0.6 });
 const MAT = { static: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.5 }) };
 function mk(geo, material, x, y, z, sx, sy = sx, sz = sx) {
@@ -297,6 +300,7 @@ class Builder {
     this.parts.push(g);
     return this;
   }
+  raw(g) { this.parts.push(g); return this; }   // geometry that already carries its own vertex colours
   geometry() { return mergeGeos(this.parts); }
   // One mesh per block of tiles, so the close camera (and the shadow pass) culls what it cannot see.
   buildChunks(size, material = MAT.static) {
@@ -866,7 +870,7 @@ const SCREENS = [
     '##########.#########'] },
   { id: 'D1', sx: 0, sz: 1, kind: 'dungeon', torchX: ['5', '14'], entered: true, map: [
     '##########.#########', '#.........D........#', '#..................#', '#..##..........##..#', '#..#......1.....#..#', '#.........##.......#', '#....1....##.......#', 
-    '#...................', '#.........##.......#', '#.........##....3..#', '#..#............#..#', '#..##..........##..#', '#...............5..#', '#........1.........#', 
+    '#...................', '#.........##.......#', '#....1....##....3..#', '#..#............#..#', '#..##..........##..#', '#...............5..#', '#..................#', 
     '##########.#########'] },
   { id: 'D2', sx: 1, sz: 1, kind: 'dungeon', torchX: ['4', '16'], map: [
     '####################', '#..................#', '#....4...#.........#', '#........#.........#', '#....S...#......S..#', '#........#.........#', '#........#.........#', 
@@ -995,16 +999,62 @@ function addTree(B, x, z, tall, rnd, hProp) {
   }
 }
 const CLIFF = [0x7a6a58, 0x6b5d4e, 0x857565, 0x5f5346], TURF = [0x4f9e3f, 0x5aa845, 0x479238], STONE = [0x8a847c, 0x7d7770, 0x6f6a66, 0x948d84];
-// One tile of the cliff that closes the forest to the north: rock and earth in strata, out of line with each other so the face is not flat,
-// darker at the foot, grass hanging over the top, a ledge and a few stones fallen at the base.
-function addCliff(B, x, z, rnd) {
-  const h = 2.6 + rnd() * 0.9, c = (k) => CLIFF[(rnd() * k) | 0];
-  B.add(GEO.box, 0x4f4438, x, h * 0.16, z, 1.08, h * 0.32, 1.04, (rnd() - 0.5) * 0.1)
-    .add(GEO.box, c(4), x + (rnd() - 0.5) * 0.1, h * 0.5, z + 0.03, 1.04, h * 0.36, 1.08, (rnd() - 0.5) * 0.12)
-    .add(GEO.box, c(4), x + (rnd() - 0.5) * 0.12, h * 0.82, z + 0.06, 1.1, h * 0.3, 1.12, (rnd() - 0.5) * 0.1)
-    .add(GEO.box, TURF[(rnd() * 3) | 0], x, h + 0.06, z + 0.1, 1.14, 0.18, 1.2);
-  if (rnd() < 0.55) B.add(GEO.sph, c(4), x + (rnd() - 0.5) * 0.7, 0.2, z + 0.5, 0.3 + rnd() * 0.14, 0.22, 0.26);
-  if (rnd() < 0.4) B.add(GEO.sph, c(4), x + (rnd() - 0.5) * 0.6, h * (0.45 + rnd() * 0.3), z + 0.52, 0.34, 0.2, 0.2);
+const SUMMIT = [0x3d8a4a, 0x47944e, 0x357f47];   // grass of the hilltop: the forest green, a little darker and cooler
+// The crest line of the cliff: broken, and the same function for the cliff tiles and for the hill behind them, so the two always meet.
+const cliffTop = (x) => 2.9 + 0.45 * Math.sin(x * 0.83) + 0.3 * Math.sin(x * 2.1 + 1.3) + 0.18 * Math.sin(x * 4.7 + 0.6);
+// The face of the cliff as one continuous sheet of rock from x0 to x1: a vertical grid pushed in and out by world position, flat-shaded so the facets read,
+// strata that wave along it, a rounded brow of grass on top, rocks stuck on the face and stones fallen at the foot.
+function cliffWall(B, x0, x1, wx0, z, mouth = null) {
+  const step = 0.5, nx = Math.round((x1 - x0) / step), rows = 5, pos = [], col = [], idx = [], c = new THREE.Color();
+  const pt = (i, j) => { const wx = wx0 + i * step, f = j / rows; return [x0 + i * step, cliffTop(wx) * f, z + 0.22 + 0.16 * Math.sin(wx * 1.9 + f * 5.1) + 0.1 * Math.sin(wx * 4.3 - f * 3.7 + 1.3) + (j % 2 ? 0.06 : -0.04)]; };
+  let k = 0;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < rows; j++) {
+    if (mouth) { const cx = wx0 + (i + 0.5) * step, cy = cliffTop(cx) * (j + 0.5) / rows; if (((cx - mouth.x) / mouth.rx) ** 2 + ((cy - 0.1) / mouth.ry) ** 2 < 1) continue; }   // the cave mouth stays open; the arch stones hide the ragged edge
+    for (const p of [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]) {   // every facet keeps its own vertices, so the shading comes out flat
+      pos.push(p[0], p[1], p[2]);
+      const band = Math.floor((p[1] + 0.3 * Math.sin((wx0 + p[0] - x0) * 0.8)) / 0.7);   // strata that wave along the face
+      c.setHex(p[1] < 0.45 ? 0x4f4438 : CLIFF[(band % 4 + 4) % 4]); col.push(c.r, c.g, c.b);
+    }
+    idx.push(k, k + 1, k + 2, k, k + 2, k + 3); k += 4;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();   // unshared vertices: one normal per facet
+  B.raw(g);
+  const r = rng(7000 + Math.round(wx0 * 10));
+  for (let x = x0; x < x1 - 0.01; x++) {   // one tile of brow, hanging grass, loose stones and a rock on the face per column of the map
+    const h = cliffTop(wx0 + x + 0.5 - x0), c2 = (n) => CLIFF[(r() * n) | 0];
+    if (mouth && Math.abs(wx0 + x + 0.5 - x0 - mouth.x) < 2.3) continue;
+    B.add(GEO.lump, SUMMIT[(r() * 3) | 0], x + 0.5 + (r() - 0.5) * 0.3, h + 0.02, z + 0.02 + (r() - 0.5) * 0.2, 0.62 + r() * 0.18, 0.17 + r() * 0.07, 0.6 + r() * 0.2, r() * 3)
+      .add(GEO.lump, SUMMIT[(r() * 3) | 0], x + 0.5 + (r() - 0.5) * 0.6, h + 0.04, z + 0.42 + (r() - 0.5) * 0.2, 0.4 + r() * 0.2, 0.14 + r() * 0.06, 0.32 + r() * 0.14, r() * 3);
+    if (r() < 0.5) B.add(GEO.pyr, TURF[(r() * 3) | 0], x + 0.5 + (r() - 0.5) * 0.7, h + 0.2, z + 0.36, 0.09, 0.4, 0.09, r() * 3, 0.5);
+    if (r() < 0.55) B.add(GEO.lump, c2(4), x + 0.5 + (r() - 0.5) * 0.7, 0.16, z + 0.5, 0.3 + r() * 0.16, 0.22, 0.26 + r() * 0.1, r() * 3);
+    if (r() < 0.3) B.add(GEO.lump, c2(4), x + 0.5 + (r() - 0.5) * 0.6, h * (0.4 + r() * 0.35), z + 0.4, 0.42 + r() * 0.25, 0.3, 0.24, r() * 3);
+  }
+}
+// Ground as one vertex-coloured grid: height and colour are functions of the world point, so it reads as relief and not as plates.
+function relief(x0, z0, x1, z1, step, hFn, cFn, skirt = 0, gap = () => false) {
+  const nx = Math.round((x1 - x0) / step), nz = Math.round((z1 - z0) / step), W = nx + 1, n = W * (nz + 1) + (skirt === 2 ? 2 * W + 2 * (nz + 1) : skirt ? W : 0);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = [], c = new THREE.Color(), e = 0.2;
+  let k = 0;
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++, k++) {
+    const x = x0 + i * step, z = z0 + j * step, dx = (hFn(x + e, z) - hFn(x - e, z)) / (2 * e), dz = (hFn(x, z + e) - hFn(x, z - e)) / (2 * e), l = Math.hypot(dx, 1, dz);
+    const edge = skirt && (j === nz || (skirt === 2 && (i === 0 || i === nx || j === 0)));   // the border takes the rock colour, so the skirt below it does not fade from grass
+    pos.set([x, hFn(x, z), z], k * 3); nor.set([-dx / l, 1 / l, -dz / l], k * 3); cFn(x, z, c, edge ? 9 : Math.hypot(dx, dz)); col.set([c.r, c.g, c.b], k * 3);
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i, b = a + 1, d = a + W; idx.push(a, d, b, b, d, d + 1); }
+  if (skirt) {   // the border (1: the south edge, 2: the four) also goes down to the ground, so no edge ever shows the void
+    const edges = [[...Array(W)].map((_, i) => nz * W + i), [...Array(nz + 1)].map((_, j) => (nz - j) * W + nx), [...Array(W)].map((_, i) => W - 1 - i), [...Array(nz + 1)].map((_, j) => j * W)], nrm = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0]];
+    for (let e2 = 0; e2 < (skirt === 2 ? 4 : 1); e2++) {
+      const base = k;
+      for (const t of edges[e2]) { const x = pos[t * 3], z = pos[t * 3 + 2]; pos.set([x, 0, z], k * 3); nor.set(nrm[e2], k * 3); cFn(x, z, c, 9); col.set([c.r, c.g, c.b], k * 3); k++; }
+      for (let i = 0; i < edges[e2].length - 1; i++) { const a = edges[e2][i]; if (!gap(pos[a * 3] + step / 2)) idx.push(a, base + i, edges[e2][i + 1], edges[e2][i + 1], base + i, base + i + 1); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
 }
 const HOUSE_ROOFS = [0xe2553d, 0x3d7fd9, 0x8e5bd0, 0x2f9e6b, 0xd98b2b], HOUSE_WALLS = [0xfff1d0, 0xf3e2c0, 0xe6d3b3, 0xdfe6f0];
 function addHouse(B, x, z, w, d, rnd) {   // footprint of w x d tiles; door and windows on the camera side
@@ -1263,7 +1313,7 @@ function buildScreen(def, idx) {
           B.add(GEO.box, low ? 0x353c58 : [0x434c6e, 0x3d4566, 0x474f73, 0x394160][(rnd() * 4) | 0], lx, h / 2, lz, 1, h, 1).add(GEO.box, low ? 0x56618a : 0x626d96, lx, h + 0.04, lz, 1.04, 0.1, 1.04);
           if (!low && rnd() < 0.14) B.add(GEO.sph, 0x56618a, lx + (rnd() - 0.5) * 0.5, h + 0.1, lz + (rnd() - 0.5) * 0.5, 0.16, 0.1, 0.16);
         } else if (def.posts && z === 0 && def.posts.includes(x)) {   // flank of the cave mouth: the arch comes with the hillside
-        } else if (!dun && def.sz === 2 && z === 0) addCliff(B, lx, lz, rnd);   // the north edge of the forest is the cliff the dungeon is buried in
+        } else if (!dun && def.sz === 2 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
         else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
       case '~': water.push([x, z]); break;
@@ -1304,6 +1354,10 @@ function buildScreen(def, idx) {
       scr.group.add(f, glow); scr.torches.push({ f, glow });
     }
   }
+  if (!dun && def.sz === 2) {   // the cliff that closes the forest to the north: one continuous wall, open only where the cave mouth is
+    const p = rows[0].indexOf('.');
+    cliffWall(B, 0, SW, scr.ox, 0.5, p >= 0 ? { x: scr.ox + p + 0.5, rx: 1.62, ry: 2.3 } : null);
+  }
   scr.group.add(makeFloor(scr));
   if (water.length) {
     scr.group.add(makeWater(scr, water, def.kind === 'village'));   // the fountain fills its stone rim, with no sand inside
@@ -1333,39 +1387,60 @@ function buildScreen(def, idx) {
 const zoneOf = (s) => s.kind === 'dungeon' ? 1 : 0;
 function buildOutskirts() {
   const out = new THREE.Group(), inn = new THREE.Group();
-  const ROCK = [0x434c6e, 0x3d4566, 0x474f73, 0x394160], DARK = [0x2b2420, 0x33291f, 0x262019], EARTH = [0x6b4f35, 0x75583b, 0x5f4630];
+  const SOIL = [0x2a211a, 0x3d3026, 0x221a14, 0x4a3a2c], SLAB = [0x7d7064, 0x8a7c6e, 0x6b5f53, 0x94867a];   // the rock the dungeon is dug into: dark warm earth in strata, lighter stones
+  const rockH = (x, z) => 1.75 + 0.22 * Math.sin(x * 0.6 + z * 0.8) + 0.14 * Math.sin(x * 1.7 - z * 1.1 + 1.3) + 0.08 * Math.sin(x * 3.1 + z * 2.7);
+  const rockC = (x, z, c) => { const b = Math.floor((z + 0.8 * Math.sin(x * 0.45) + 0.4 * Math.sin(x * 1.3 + 1)) * 0.9); c.setHex(SOIL[((b % 4) + 4) % 4]); };
   for (let sz = -1; sz <= GH / SH; sz++) for (let sx = -1; sx <= GW / SW; sx++) {   // one mesh per cell, so the off-screen ones are culled
     if (SCREENS.some(d => d.sx === sx && d.sz === sz)) continue;
     const B = new Builder(), rnd = rng(9001 + sx * 17 + sz * 131);
-    if (sz <= 1) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++)   // dungeon side: solid rock, same blocks as the screen walls
-      B.add(GEO.box, ROCK[(rnd() * 4) | 0], x + 0.5, 0.75, z + 0.5, 1, 1.5, 1).add(GEO.box, 0x626d96, x + 0.5, 1.54, z + 0.5, 1.04, 0.1, 1.04);
+    if (sz <= 1) {   // dungeon side: the same dark rock as the south, as one mass taller than the walls instead of blocks that look like floor tiles
+      const wx = sx * SW, wz = sz * SH;
+      B.raw(relief(0, 0, SW, SH, 0.5, (x, z) => rockH(wx + x, wz + z), rockC, 2));
+      for (let i = 0; i < 30; i++) { const x = 0.6 + rnd() * (SW - 1.2), z = 0.6 + rnd() * (SH - 1.2), s = rnd() < 0.5 ? 0.4 + rnd() * 0.3 : 0.8 + rnd() * 0.5; B.add(GEO.lump, SLAB[(rnd() * 4) | 0], x, rockH(wx + x, wz + z) + s * 0.3, z, s, s * 0.62, s * 0.8, rnd() * 3); }
+    }
     else for (let z = sz === 2 ? 1.5 : 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // forest side: pines only: cheap, and they read as thick forest from a distance
       const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
       B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
       for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
     }
-    if (sz === 2) for (let x = 0; x < SW; x++) addCliff(B, x + 0.5, 0.5, rnd);   // the cliff goes on past the sides of the world, into the forest edge
+    if (sz === 2) cliffWall(B, 0, SW, sx * SW, 0.5);   // the cliff goes on past the sides of the world, into the forest edge
     const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); (sz <= 1 ? inn : out).add(g);
   }
-  const H = new Builder(), hr = rng(5150);   // the hill above the dungeon: steps of earth and rock rising to the north, grass on top, rocks and pines
-  for (let z = 30; z > -15; z -= 2) for (let x = -20; x < 80; x += 2) {
-    const h = Math.min(11, 3.3 + (30 - z) * 0.26) + hr() * 0.6, cs = 1.6 + hr() * 0.55;   // the turf patch is smaller than its step and off-centre, so the top is never a flat plate
-    H.add(GEO.box, EARTH[(hr() * 3) | 0], x + 1, h / 2, z - 1, 2, h, 2).add(GEO.box, TURF[(hr() * 3) | 0], x + 1 + (hr() - 0.5) * 0.4, h + 0.06, z - 1 + (hr() - 0.5) * 0.4, cs, 0.14 + hr() * 0.1, cs, (hr() - 0.5) * 0.5);
-    if (hr() < 0.17) H.add(GEO.sph, STONE[(hr() * 4) | 0], x + 0.4 + hr() * 1.2, h + 0.2, z - 0.4 - hr() * 1.2, 0.5, 0.32, 0.45);
-    if (hr() < 0.17) {
-      const px = x + 0.5 + hr(), pz = z - 0.5 - hr(), th = 1.5 + hr() * 0.7, g1 = GREENS[(hr() * GREENS.length) | 0], g2 = GREENS[(hr() * GREENS.length) | 0];
-      H.add(GEO.cyl, 0x8a5a2b, px, h + th * 0.22, pz, 0.13, th * 0.44, 0.13);
-      for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * 1.1; H.add(GEO.cone, i & 1 ? g2 : g1, px, h + th * (0.5 + i * 0.2), pz, r, th * 0.36, r); }
+  const H = new Builder(), hr = rng(5150);   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
+  const CREST = [0x8a7a66, 0x7b6c5b];
+  const hillH = (x, z) => { const d = 30.9 - z; return cliffTop(x) - 0.2 + 8.2 * d * d / (d * d + 60) + Math.min(1, d / 3) * (0.9 * Math.sin(x * 0.42 + z * 0.31) + 0.5 * Math.sin(x * 0.83 - z * 0.57 + 2.1) + 0.22 * Math.sin(x * 1.5 + z * 1.3 + 0.7)); };
+  const hillC = (x, z, c, sl) => { const n = Math.sin(x * 1.3 + z * 0.7) * Math.cos(x * 0.6 - z * 1.1); c.setHex(SUMMIT[n > 0.25 ? 1 : n < -0.3 ? 2 : 0]).lerp(_c.setHex(CREST[n > 0 ? 0 : 1]), clamp((sl - 0.55) / 0.45, 0, 1)); };
+  for (let x = -20; x < 80; x += 10) for (let z = -19.1; z < 30; z += 10) H.raw(relief(x, z, x + 10, z + 10, 0.625, hillH, hillC, z + 10 >= 30.9 ? 1 : 0, (x) => Math.abs(x - 10.5) < 2.6));
+  for (let i = 0; i < 300; i++) {   // tufts, rocks, bushes and trees of different sizes, all sitting on the relief
+    const x = -20 + hr() * 100, z = i < 230 ? 21 + hr() * 9.5 : 6 + hr() * 15, y = hillH(x, z), k = hr();
+    if (Math.abs(x - 10.5) < 3 && z > 29.3) continue;
+    if (k < 0.6) { const s = 0.7 + hr() * 0.8; for (const [dx, dz] of [[0, 0], [0.1, 0.05], [-0.09, 0.06]]) H.add(GEO.pyr, SUMMIT[(hr() * 3) | 0], x + dx * s, y + 0.15 * s, z + dz * s, 0.055 * s, 0.42 * s, 0.055 * s, hr() * 3, 0.3); }
+    else if (k < 0.8) { const s = 0.28 + hr() * 0.6; H.add(GEO.lump, STONE[(hr() * 4) | 0], x, y + s * 0.2, z, s, s * 0.7, s * 0.85, hr() * 3); }
+    else if (k < 0.88) { const s = 0.32 + hr() * 0.24; H.add(GEO.lump, GREENS[(hr() * GREENS.length) | 0], x, y + s * 0.6, z, s, s * 0.8, s, hr() * 3).add(GEO.lump, GREENS[(hr() * GREENS.length) | 0], x + s * 0.6, y + s * 0.45, z + 0.1, s * 0.7, s * 0.6, s * 0.7, hr() * 3); }
+    else {
+      const th = 1.1 + hr() * 1.5, w = 0.8 + hr() * 0.5, g1 = GREENS[(hr() * GREENS.length) | 0], g2 = GREENS[(hr() * GREENS.length) | 0];
+      H.add(GEO.cyl, 0x8a5a2b, x, y + th * 0.22, z, 0.11 + th * 0.02, th * 0.44, 0.11 + th * 0.02);
+      if (hr() < 0.7) for (let j = 0; j < 3; j++) { const r = (0.62 - j * 0.14) * w; H.add(GEO.cone, j & 1 ? g2 : g1, x, y + th * (0.5 + j * 0.2), z, r, th * 0.36, r); }
+      else H.add(GEO.lump, g1, x, y + th * 0.7, z, 0.5 * w, th * 0.36, 0.5 * w, hr() * 3).add(GEO.lump, g2, x + 0.22, y + th * 0.9, z - 0.08, 0.32 * w, th * 0.24, 0.32 * w, hr() * 3);
     }
   }
-  H.add(GEO.box, TURF[1], 30, 5.8, -37.5, 140, 11.6, 45);   // plateau behind the crest, so nothing behind the hill shows the void
+  H.add(GEO.box, SUMMIT[0], 30, 5.8, -37.5, 140, 11.6, 45);   // plateau behind the crest, so nothing behind the hill shows the void
   // the cave mouth, cut into the cliff of F3 at the passage column: black inside, dirt floor going in, a continuous arch of stones over it
   H.add(GEO.box, 0x020203, 10.5, 1.15, 29.9, 2.9, 2.3, 1.9).add(GEO.box, 0x4a3828, 10.5, 0.03, 30.3, 2.5, 0.06, 2.2).add(GEO.box, CLIFF[1], 10.5, 2.9, 30.4, 3.5, 1.2, 1.6, 0, 0.06);
   for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; H.add(GEO.box, STONE[i % 4], 10.5 - Math.cos(a) * 1.62, 0.1 + Math.sin(a) * 2.3, 30.95, 0.58, 0.62, 1.15, 0, 0, Math.atan2(2.3 * Math.cos(a), 1.62 * Math.sin(a))); }
   for (const [sx, sz] of [[8.5, 31.3], [12.6, 31.25], [9.3, 31.45]]) H.add(GEO.sph, STONE[(sx * 7 | 0) % 4], sx, 0.2, sz, 0.34, 0.24, 0.3);   // stones fallen at the foot of the arch
   const hg = H.buildChunks(10); hg.traverse(o => { o.castShadow = false; }); out.add(hg);
-  const F = new Builder(), fr = rng(31337);   // south of the dungeon: solid dark earth, low like the walls that face the camera
-  for (let z = 30; z < 48; z += 2) for (let x = -20; x < 80; x += 2) F.add(GEO.box, DARK[(fr() * 3) | 0], x + 1, 0.2 + fr() * 0.08, z + 1, 2, 0.4, 2);
+  const F = new Builder(), fr = rng(31337);   // south of the dungeon: the same dark rock, kept low so it never hides Pip
+  const earthH = (x, z) => 0.36 + 0.13 * Math.sin(x * 0.7 + z * 0.9) + 0.08 * Math.sin(x * 1.9 - z * 1.3 + 1.1) + 0.06 * Math.sin(x * 0.31 + 2.2);
+  for (let x = -20; x < 80; x += 10) for (let z = 30; z < 48; z += 9) F.raw(relief(x, z, x + 10, z + 9, 0.5, earthH, rockC));
+  for (let x = -19; x < 80; x += 2.4) {   // big stones against the wall, where the blur is weakest (none in front of the way out)
+    const s = 0.7 + fr() * 0.7, px = x + fr() * 1.2, pz = 30.5 + fr() * 0.9;
+    if (Math.abs(px - 10.5) < 2.6) continue;
+    F.add(GEO.lump, SLAB[(fr() * 4) | 0], px, earthH(px, pz) + s * 0.3, pz, s, s * 0.6, s * 0.8, fr() * 3);
+  }
+  for (let i = 0; i < 70; i++) { const x = -20 + fr() * 100, z = 31.6 + fr() * 16, s = fr() < 0.5 ? 0.35 + fr() * 0.25 : 0.7 + fr() * 0.5; F.add(GEO.lump, SLAB[(fr() * 4) | 0], x, earthH(x, z) + s * 0.3, z, s, s * 0.62, s * 0.8, fr() * 3); }
+  for (let i = 0; i < 26; i++) { const x = -20 + fr() * 100, z = 30.4 + fr() * 17; F.add(GEO.box, 0x0a0806, x, earthH(x, z) + 0.02, z, 0.14, 0.08, 1.6 + fr() * 1.8, fr() * 3); }   // cracks
+  for (const [x, z, a] of [[6.2, 31.4, 0.4], [6.9, 32.2, 1.2], [7.9, 32.7, 0.2], [14.6, 31.2, 2.2], [15.2, 32.0, 1.5]]) F.add(GEO.cyl, 0x4a3524, x, earthH(x, z) + 0.05, z, 0.09, 1.1, 0.09, a, 0, Math.PI / 2);   // roots coming out of the wall
   const fg = F.buildChunks(10); fg.traverse(o => { o.castShadow = false; }); inn.add(fg);
   // the way out to the forest: a low stone arch in the south wall of D1, daylight in the opening and warm light spilling over the floor
   const EX = new Builder();
