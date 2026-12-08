@@ -307,6 +307,42 @@ function addCrates(B, x, z, rnd) {
 function addLamp(B, x, z) {
   B.add(GEO.cyl, 0x4a4f63, x, 0.7, z, 0.06, 1.4, 0.06).add(GEO.sph, 0xcfe0ea, x, 1.5, z, 0.16).add(GEO.cyl, 0x4a4f63, x, 1.68, z, 0.2, 0.05, 0.2);
 }
+// Village decorations (screen V): merged into the static scenery like everything else, and solid where they take up room.
+// [kind, x, z, quarter turns]: 0 faces south (the camera), 1 east, -1 west. The static pieces come in pairs mirrored about x = 10.
+const VILLAGE_DECOR = [
+  ['bench', 5.5, 5.5, 1], ['bench', 15.5, 5.5, -1], ['bench', 5.5, 9.5, 1], ['bench', 15.5, 9.5, -1],   // on the grass edge of the plaza, facing the fountain
+  ['lamp', 2.5, 5.5, 0], ['lamp', 18.5, 5.5, 0], ['lamp', 2.5, 9.5, 0], ['lamp', 18.5, 9.5, 0],   // flanking the road at both ends of the village
+  ['planter', 2.5, 13.05, 0], ['planter', 18.5, 13.05, 0], ['planter', 4.5, 13.05, 0], ['planter', 16.5, 13.05, 0],   // along the south walls of the two southern houses
+  ['pot', 2.5, 3.25, 0], ['pot', 8.5, 3.25, 0], ['pot', 16.5, 3.25, 0],   // beside the doors of the northern houses
+  ['stall', 15, 3.5, 0],   // market stall north of the plaza, facing it
+];
+const DECOR_SOLID = { bench: [0.45, 0.2], lamp: [0.14, 0.14], planter: [0.45, 0.18], pot: [0.2, 0.2], stall: [0.95, 0.42] };   // half extents of each piece
+function addDecor(B, scr) {
+  for (const [kind, x, z, q] of VILLAGE_DECOR) {
+    const ry = q * Math.PI / 2, c = Math.cos(ry), s = Math.sin(ry), [w, d] = DECOR_SOLID[kind];
+    const at = (geo, color, ox, y, oz, sx, sy = sx, sz = sx, rx = 0) => { B.add(geo, color, x + ox * c + oz * s, y, z - ox * s + oz * c, sx, sy, sz, ry, rx); return { at }; };   // returns something with .at, so the parts can be chained
+    scr.props.push({ x: scr.ox + x, z: scr.oz + z, hx: q ? d : w, hz: q ? w : d });
+    if (kind === 'lamp') addLamp(B, x, z);   // same farol as the map's own 'l' tiles: no real light
+    else if (kind === 'bench') {
+      at(GEO.box, 0x9a6b3c, 0, 0.3, 0, 0.9, 0.07, 0.32).at(GEO.box, 0x9a6b3c, 0, 0.5, -0.15, 0.9, 0.24, 0.06);   // seat and back
+      for (const ox of [-0.38, 0.38]) at(GEO.box, 0x6b4a2a, ox, 0.15, 0, 0.07, 0.3, 0.3);
+    } else if (kind === 'pot') {
+      at(GEO.cyl, 0xb5533c, 0, 0.15, 0, 0.17, 0.3, 0.17).at(GEO.tor, 0xc96a4a, 0, 0.3, 0, 0.18, 0.18, 0.12, Math.PI / 2)   // pot and rim
+        .at(GEO.sph, 0x37b24d, 0, 0.45, 0, 0.22, 0.19, 0.22).at(GEO.sph, 0xff6b9d, 0.1, 0.57, 0.07, 0.06).at(GEO.sph, 0xffd23c, -0.09, 0.56, 0.08, 0.055);
+    } else if (kind === 'planter') {
+      at(GEO.box, 0x8a5a2b, 0, 0.17, 0, 0.9, 0.34, 0.34).at(GEO.box, 0x5c3a1e, 0, 0.345, 0, 0.82, 0.02, 0.26);   // box and soil
+      for (const [ox, col] of [[-0.28, 0xff6b9d], [0, 0xffffff], [0.28, 0xffd23c]]) at(GEO.sph, 0x37b24d, ox, 0.44, 0, 0.15, 0.12, 0.14).at(GEO.sph, col, ox, 0.56, 0.03, 0.06);
+    } else {   // stall: counter with goods, four posts and a striped awning with its front edge raised, so the goods show from the camera
+      at(GEO.box, 0x9a6b3c, 0, 0.3, 0, 1.8, 0.6, 0.6).at(GEO.box, 0x6b4a2a, 0, 0.62, 0.28, 1.84, 0.06, 0.1);
+      for (const ox of [-0.85, 0.85]) for (const oz of [-0.3, 0.3]) at(GEO.cyl, 0x6b4a2a, ox, 0.8, oz, 0.045, 1.6, 0.045);
+      for (let i = 0; i < 6; i++) at(GEO.box, i % 2 ? 0xfff1d6 : 0xe5484d, -0.75 + i * 0.3, 1.58, 0.05, 0.3, 0.06, 1.0, -0.2);
+      for (const ox of [-0.5, 0.15]) at(GEO.box, 0xb9834f, ox, 0.63, 0.05, 0.4, 0.06, 0.3);   // trays
+      for (const [ox, col] of [[-0.6, 0xff922b], [-0.4, 0xff922b], [-0.5, 0xffa94d], [0.05, 0xe5484d], [0.25, 0xe5484d], [0.62, 0x74c0fc]]) at(GEO.sph, col, ox, 0.7, 0.05, 0.09);
+    }
+  }
+}
+// Village animals: [kind, x, z, radius] in tiles of screen V. They stroll inside that circle on plain grass; they are not solid and there is nothing to do with them.
+const VILLAGE_ANIMALS = [['chicken', 0.9, 1.0, 1.2], ['chicken', 1.7, 0.5, 0.9], ['chicken', 0.6, 2.3, 0.9], ['cat', 6.5, 12.4, 1.3]];
 function addStump(B, x, z, rnd) {
   B.add(GEO.cyl, 0x8a5a2b, x, 0.18, z, 0.3, 0.36, 0.3).add(GEO.cyl, 0xd9a066, x, 0.37, z, 0.26, 0.02, 0.26);
   if (rnd() < 0.5) B.add(GEO.cyl, 0xfff1d6, x + 0.34, 0.05, z + 0.1, 0.04, 0.1, 0.04).add(GEO.sph, 0xe5484d, x + 0.34, 0.1, z + 0.1, 0.1, 0.08, 0.1);   // mushroom
@@ -512,7 +548,7 @@ function makeFlowers(list) {
 }
 
 function buildScreen(def, idx) {
-  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], puffs: [], fountain: null, fountains: [], solved: false, seal: null, boss: null, enemies: [] };
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, seal: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
   const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
@@ -590,6 +626,14 @@ function buildScreen(def, idx) {
   if (!dun && def.sz === 2) {   // the cliff that closes the forest to the north: one continuous wall, open only where the cave mouth is
     const p = rows[0].indexOf('.');
     cliffWall(B, 0, SW, scr.ox, 0.5, p >= 0 ? { x: scr.ox + p + 0.5, rx: 1.62, ry: 2.3 } : null);
+  }
+  if (def.kind === 'village') {
+    addDecor(B, scr);
+    for (const [kind, x, z, roam] of VILLAGE_ANIMALS) {
+      const m = kind === 'cat' ? buildCat() : buildChicken(), wx = scr.ox + x, wz = scr.oz + z;
+      m.root.position.set(x, 0, z); scr.group.add(m.root);
+      scr.animals.push({ ...m, kind, x: wx, z: wz, r: 0.2, home: { x: wx, z: wz }, roam, speed: kind === 'cat' ? 1.5 : 0.9, st: 'idle', t: Math.random() * 3, ph: 0, dir: Math.random() * TAU, tx: wx, tz: wz });
+    }
   }
   scr.group.add(makeFloor(scr));
   if (water.length) scr.group.add(makeWater(scr, water, def.kind === 'village'));

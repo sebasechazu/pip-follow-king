@@ -262,56 +262,77 @@ function buildRam() {   // woolly body on four legs, dark face and two big curle
   return { root, g, eyes, legs, mats, color: 0xf1e8d8 };
 }
 
-// Ram horn: an open spiral that leaves the head thick, thins out and ends pointing forward. Built once for the right side; the left horn is its mirror image.
-const HORN_GEO = (() => {
-  const N = 24, M = 8, pos = [], idx = [];
-  const u = new THREE.Vector3(0.35, 0.25, -0.9).normalize(), v = new THREE.Vector3(0.75, -0.6, 0.1).normalize(), w = new THREE.Vector3().crossVectors(u, v).normalize();   // plane of the curl: back and up, then out and down
-  const c = new THREE.Vector3(), t = new THREE.Vector3(), n = new THREE.Vector3();
-  for (let i = 0; i <= N; i++) {
-    const k = i / N, a = k * 3.5, R = 0.55 * (1 - 0.3 * k), r = 0.23 * (1 - k) + 0.01;   // the curl tightens and the horn thins toward the tip
-    c.set(0, 0, 0).addScaledVector(u, R * Math.sin(a)).addScaledVector(v, 0.55 - R * Math.cos(a));
-    t.set(0, 0, 0).addScaledVector(u, Math.cos(a)).addScaledVector(v, Math.sin(a)).normalize();
-    n.crossVectors(w, t);
-    for (let j = 0; j < M; j++) { const b = j / M * TAU, cs = Math.cos(b) * r, sn = Math.sin(b) * r; pos.push(c.x + n.x * cs + w.x * sn, c.y + n.y * cs + w.y * sn, c.z + n.z * cs + w.z * sn); }
-  }
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M; idx.push(a, b, a + M, b, b + M, a + M); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  return g;
-})();
-
-function buildBoss(o = {}) {   // o: other colours and horns instead of a crown (the Baron)
-  const [mats, mm] = matsOf();
-  const stem = mm(o.stem ?? 0xf3e3c3), cap = mm(o.cap ?? 0x6a3fb0), spot = mm(o.spot ?? 0xff5fa2), gold = mm(o.gold ?? 0xffc93c, { rough: 0.25, metal: 0.6 }), white = mm(0xffffff), dark = mm(0x1d2430), cape = mm(o.cape ?? 0xb0305c), blush = mm(o.blush ?? 0xff9ab8, { rough: 0.6 });
+function buildToadKing() {   // King Gloomcrown: a huge toad; the crown sits on the nape behind his eyes and the cape is draped over his back
+  const M = enemyMat({ rough: 0.45 }), gold = enemyMat({ rough: 0.25, metal: 0.6 }), mats = [M, gold];
+  const skin = 0x6b46a8, skinD = 0x4a2f7a, belly = 0xe6d8f5, wart = 0xff5fa2, leg = 0x5a3a92, cape = 0xb0305c, goldC = 0xffc93c, dark = 0x1d2430, white = 0xffffff;
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  g.add(mk(GEO.cyl, stem, 0, 0.5, 0, 0.62, 1.0, 0.62), mk(GEO.cyl, stem, 0, 0.06, 0, 0.7, 0.12, 0.7));   // body with a flared foot
-  const capM = mk(GEO.hemi, cap, 0, 0.85, 0, 1.35, 1.05, 1.35); g.add(capM);
-  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; g.add(mk(GEO.sph, spot, Math.sin(a) * 0.9, 1.63, Math.cos(a) * 0.9, 0.2, 0.1, 0.2)); }
-  const crown = new THREE.Group(); crown.position.y = 1.88; g.add(crown);
-  if (o.horns) {   // the Baron: bone ram horns, plus a snout and heavy brows that stick out of the cap, so his facing reads from above
-    const horn = mm(0xdccfae, { rough: 0.75 });
-    for (const s of [-1, 1]) crown.add(mk(HORN_GEO, horn, s * 0.9, -0.4, -0.1, s, 1, 1));   // scale.x = -1 mirrors the right horn
-    g.add(mk(GEO.sph, stem, 0, 0.55, 1.22, 0.42, 0.32, 0.52));   // snout
-    for (const s of [-1, 1]) {
-      g.add(mk(GEO.sph, dark, s * 0.14, 0.68, 1.66, 0.06, 0.05, 0.05));   // nostrils
-      const brow = mk(GEO.box, dark, s * 0.42, 1.14, 1.3, 0.52, 0.1, 0.22); brow.rotation.z = s * 0.42; g.add(brow);
-    }
-  } else {
-    const ring = mk(GEO.tor, gold, 0, 0, 0, 0.42, 0.42, 0.32); ring.rotation.x = Math.PI / 2; crown.add(ring);
-    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; crown.add(mk(GEO.cone, gold, Math.sin(a) * 0.42, 0.16, Math.cos(a) * 0.42, 0.11, 0.36, 0.11)); }
-    crown.add(mk(GEO.sph, spot, 0, 0.02, 0.44, 0.07));   // jewel
-  }
-  const eyes = new THREE.Group(); g.add(eyes);
-  for (const s of [-1, 1]) {
-    eyes.add(mk(GEO.sph, white, s * 0.24, 0.62, 0.55, 0.14, 0.16, 0.08), mk(GEO.sph, dark, s * 0.22, 0.6, 0.62, 0.06, 0.07, 0.03), mk(GEO.sph, white, s * 0.2, 0.63, 0.645, 0.025, 0.025, 0.015));
-    const brow = mk(GEO.box, dark, s * 0.24, 0.82, 0.58, 0.28, 0.06, 0.06); brow.rotation.z = s * 0.45; g.add(brow);
-    g.add(mk(GEO.sph, blush, s * 0.4, 0.42, 0.5, 0.1, 0.06, 0.04));
-  }
-  const mouth = mk(GEO.box, dark, 0, 0.3, 0.61, 0.32, 0.06, 0.04); g.add(mouth);
-  const mkArm = (s) => { const a = new THREE.Group(); a.position.set(s * 0.66, 0.72, 0.1); g.add(a); a.add(mk(GEO.cap, stem, 0, -0.2, 0, 0.11, 0.14, 0.11), mk(GEO.sph, stem, 0, -0.4, 0, 0.14)); return a; };
+  const capM = piece(partGeo('kingToad', () => {   // the whole body: it glows while he can be hurt
+    const b = new Builder().add(GEO.sph, skin, 0, 0.6, -0.1, 1.05, 0.72, 1.15).add(GEO.sph, belly, 0, 0.42, 0.5, 0.82, 0.5, 0.72)
+      .add(GEO.sph, skin, 0, 0.74, 0.78, 0.8, 0.5, 0.6)   // head
+      .add(GEO.sph, skin, -0.45, 1.12, 0.84, 0.3, 0.26, 0.28).add(GEO.sph, skin, 0.45, 1.12, 0.84, 0.3, 0.26, 0.28);   // eye bumps
+    for (const s of [-1, 1]) b.add(GEO.sph, leg, s * 0.98, 0.42, -0.3, 0.42, 0.34, 0.6).add(GEO.sph, skinD, s * 1.32, 0.17, 0.12, 0.3, 0.12, 0.5).add(GEO.sph, skinD, s * 1.2, 0.17, -0.62, 0.26, 0.12, 0.36);   // hind legs folded out to the sides
+    for (const [x, y, z, r] of [[-0.5, 1.18, 0.3, 0.16], [0.45, 1.2, 0.25, 0.14], [0.05, 1.27, 0.45, 0.17], [-0.25, 1.15, 0.62, 0.12], [0.72, 0.95, 0.7, 0.13]]) b.add(GEO.sph, wart, x, y, z, r, r * 0.55, r);   // pink warts
+    return b;
+  }), M);
+  g.add(capM);
+  g.add(piece(partGeo('kingCape', () => new Builder().add(GEO.sph, cape, 0, 0.55, -0.75, 0.95, 0.72, 0.6)), M));   // only over the rear of the back: head and most of the skin stay visible
+  const crown = new THREE.Group(); crown.position.set(0, 1.28, 0.1); g.add(crown);
+  crown.add(piece(partGeo('kingCrown', () => {
+    const b = new Builder().add(GEO.tor, goldC, 0, 0.06, 0, 0.36, 0.36, 0.3, 0, Math.PI / 2, 0);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; b.add(GEO.cone, goldC, Math.sin(a) * 0.36, 0.3, Math.cos(a) * 0.36, 0.1, 0.34, 0.1); }
+    return b.add(GEO.sph, wart, 0, 0.1, 0.38, 0.07);   // jewel
+  }), gold));
+  const eyes = piece(partGeo('kingEyes', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.sph, white, s * 0.45, 0, 0, 0.21, 0.2, 0.17).add(GEO.sph, dark, s * 0.45, 0.03, 0.13, 0.1, 0.11, 0.06);
+    return b; }), M, 0, 1.2, 0.96);
+  g.add(eyes);
+  const mouth = new THREE.Group(); mouth.position.set(0, 0.74, 0.78); g.add(mouth);   // a group, so scale.y 1 is the closed mouth
+  mouth.add(piece(partGeo('kingMouth', () => new Builder().add(GEO.tor, dark, 0, 0, 0, 0.664, 0.504, 0.24, 0, Math.PI / 2, 0)), M));   // the tube is 0.25 x the radius, so the centre sits 0.17 inside the head: the front arc is a line on the face and never leaves the silhouette
+  const armG = partGeo('kingArm', () => new Builder().add(GEO.cap, leg, 0, -0.2, 0, 0.14, 0.14, 0.14).add(GEO.sph, skinD, 0, -0.42, 0.1, 0.22, 0.1, 0.3));
+  const mkArm = (s) => { const a = new THREE.Group(); a.position.set(s * 0.72, 0.5, 0.95); a.add(piece(armG, M)); g.add(a); return a; };
   const armL = mkArm(-1), armR = mkArm(1);
-  g.add(mk(GEO.box, cape, 0, 0.62, -0.64, 1.1, 1.0, 0.08));
-  return { root, g, capM, crown, eyes, mouth, armL, armR, mats, color: o.cap ?? 0x6a3fb0 };
+  return { root, g, capM, crown, eyes, mouth, armL, armR, mats, color: skin };
+}
+
+function buildBull() {   // Baron Cornamusgo: a mossy bull: hump over the shoulders, pale muzzle, ears out to the sides and horns that point out and up
+  const M = enemyMat({ rough: 0.5 }), mats = [M];
+  const hide = 0x6b4a2e, hideD = 0x4a3320, moss = 0x5f8f3a, mossD = 0x476b2c, muzzle = 0xd9b38c, hoof = 0x2b1f1a, horn = 0xefe3c8, hornD = 0x9a7a45, dark = 0x1d2430, white = 0xffffff, tail = 0x33241a;
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  const capM = piece(partGeo('baronBull', () => {   // the body: it glows while he can be hurt
+    const b = new Builder().add(GEO.sph, hide, 0, 0.95, -0.15, 0.8, 0.78, 1.15)   // barrel
+      .add(GEO.sph, hideD, 0, 1.25, 0.35, 0.7, 0.55, 0.6)   // hump
+      .add(GEO.sph, hide, 0, 0.98, -0.9, 0.78, 0.72, 0.55)   // rump
+      .add(GEO.sph, moss, 0, 1.72, 0.3, 0.5, 0.2, 0.45).add(GEO.sph, mossD, 0.28, 1.6, -0.35, 0.34, 0.16, 0.42).add(GEO.sph, moss, -0.3, 1.52, -0.6, 0.3, 0.15, 0.36)   // moss on the back
+      .add(GEO.cap, tail, 0, 0.8, -1.5, 0.07, 0.45, 0.07, 0, 0.7, 0).add(GEO.sph, tail, 0, 0.45, -1.82, 0.13, 0.2, 0.13);   // tail and tuft
+    for (const s of [-1, 1]) b.add(GEO.cap, hideD, s * 0.62, 0.5, -0.85, 0.2, 0.28, 0.2).add(GEO.cyl, hoof, s * 0.62, 0.1, -0.85, 0.21, 0.2, 0.21);   // hind legs
+    return b;
+  }), M);
+  g.add(capM);
+  const head = new THREE.Group(); head.position.set(0, 1.2, 0.7); g.add(head);   // pivots at the neck: 14-boss.js lowers it for the warning and the charge
+  head.add(piece(partGeo('baronHead', () => {
+    const b = new Builder().add(GEO.sph, hide, 0, 0.02, 0.28, 0.5, 0.46, 0.5)   // skull
+      .add(GEO.sph, muzzle, 0, -0.16, 0.78, 0.38, 0.29, 0.36)   // pale muzzle
+      .add(GEO.sph, hideD, 0, 0.14, 0.6, 0.42, 0.26, 0.28)   // brow
+      .add(GEO.sph, mossD, 0, 0.38, 0.25, 0.26, 0.14, 0.26);   // moss forelock
+    for (const s of [-1, 1]) b.add(GEO.sph, hideD, s * 0.68, 0.1, 0.15, 0.3, 0.09, 0.17, s * 0.35, 0, s * 0.2)   // ears
+      .add(GEO.sph, dark, s * 0.15, -0.1, 1.1, 0.07, 0.055, 0.05);   // nostrils
+    return b;
+  }), M));
+  const crown = new THREE.Group(); crown.position.set(0, 0.3, 0.2); head.add(crown);   // the horns
+  crown.add(piece(partGeo('baronHorns', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.cap, horn, s * 0.7, 0.1, 0.02, 0.15, 0.4, 0.15, 0, 0, -s * 1.25)   // out and slightly up
+      .add(GEO.cone, hornD, s * 1.08, 0.34, 0.12, 0.13, 0.46, 0.13, 0, 0.45, -s * 0.7);   // tips curve up and forward
+    return b; }), M));
+  const eyes = piece(partGeo('baronEyes', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.sph, white, s * 0.44, 0, 0, 0.12, 0.13, 0.1).add(GEO.sph, dark, s * 0.49, 0, 0.06, 0.06, 0.07, 0.04);
+    return b; }), M, 0, 0.1, 0.45);
+  head.add(eyes);
+  const mouth = new THREE.Group(); mouth.position.set(0, -0.22, 1.08); head.add(mouth);
+  mouth.add(piece(partGeo('baronMouth', () => new Builder().add(GEO.box, dark, 0, 0, 0, 0.34, 0.08, 0.12)), M));
+  const armG = partGeo('baronLeg', () => new Builder().add(GEO.cap, hideD, 0, -0.36, 0, 0.19, 0.3, 0.19).add(GEO.cyl, hoof, 0, -0.74, 0, 0.2, 0.16, 0.2));
+  const mkArm = (s) => { const a = new THREE.Group(); a.position.set(s * 0.62, 0.82, 0.7); a.add(piece(armG, M)); g.add(a); return a; };
+  const armL = mkArm(-1), armR = mkArm(1);
+  return { root, g, capM, crown, head, eyes, mouth, armL, armR, mats, color: hide };
 }
 
 // ---- props ----
@@ -445,6 +466,36 @@ function makeSeal() {
   for (const r of [0, Math.PI / 2]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.5), m); p.position.y = 0.75; p.rotation.y = r; g.add(p); }
   g.userData.m = m;
   return g;
+}
+// Village animals: not enemies, nothing to hit or pick up. A hen and a cat: one merged body each, plus the parts that move.
+function buildChicken() {   // plump white hen: red comb and wattle, yellow beak and legs, tail feathers
+  const white = 0xfff8ec, wing = 0xe8dcc0, red = 0xe5484d, beak = 0xffb02e, dark = 0x1d2430;
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  g.add(piece(partGeo('hen', () => new Builder()
+    .add(GEO.sph, white, 0, 0.3, -0.02, 0.2, 0.19, 0.26).add(GEO.sph, wing, -0.19, 0.3, -0.02, 0.05, 0.14, 0.17).add(GEO.sph, wing, 0.19, 0.3, -0.02, 0.05, 0.14, 0.17)   // body and wings
+    .add(GEO.cone, white, 0, 0.45, -0.25, 0.12, 0.22, 0.1, 0, -0.9)   // tail feathers
+    .add(GEO.sph, white, 0, 0.5, 0.17, 0.12, 0.13, 0.12).add(GEO.cone, beak, 0, 0.49, 0.31, 0.045, 0.11, 0.045, 0, Math.PI / 2)   // head and beak
+    .add(GEO.sph, red, 0, 0.63, 0.17, 0.035, 0.06, 0.09).add(GEO.sph, red, 0, 0.42, 0.26, 0.04, 0.05, 0.04)   // comb and wattle
+    .add(GEO.sph, dark, 0.07, 0.53, 0.25, 0.022).add(GEO.sph, dark, -0.07, 0.53, 0.25, 0.022)), MAT.static));
+  const legGeo = partGeo('henLeg', () => new Builder().add(GEO.cyl, beak, 0, -0.08, 0, 0.022, 0.16, 0.022).add(GEO.box, beak, 0, -0.16, 0.03, 0.07, 0.02, 0.1));
+  const legs = [-1, 1].map((s) => { const l = piece(legGeo, MAT.static, s * 0.08, 0.17, 0); g.add(l); return l; });
+  return { root, g, legs };
+}
+function buildCat() {   // orange cat: long body, round head with pointed ears, and a tail that sways
+  const fur = 0xe8963c, furD = 0xc46f22, pale = 0xfff1d6, dark = 0x1d2430, pink = 0xff8fa3;
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  g.add(piece(partGeo('cat', () => {
+    const b = new Builder().add(GEO.sph, fur, 0, 0.26, -0.02, 0.15, 0.15, 0.3).add(GEO.sph, furD, 0, 0.31, -0.05, 0.15, 0.1, 0.2)   // body and the stripe on its back
+      .add(GEO.sph, pale, 0, 0.22, 0.17, 0.11, 0.1, 0.12).add(GEO.sph, fur, 0, 0.4, 0.28, 0.15, 0.14, 0.15).add(GEO.sph, pale, 0, 0.36, 0.4, 0.07, 0.05, 0.06)   // chest, head and muzzle
+      .add(GEO.sph, pink, 0, 0.38, 0.45, 0.025).add(GEO.sph, dark, 0.07, 0.43, 0.39, 0.022).add(GEO.sph, dark, -0.07, 0.43, 0.39, 0.022);   // nose and eyes
+    for (const s of [-1, 1]) b.add(GEO.cone, furD, s * 0.09, 0.55, 0.26, 0.05, 0.11, 0.04);   // ears
+    for (const z of [0.16, -0.2]) for (const s of [-1, 1]) b.add(GEO.cyl, furD, s * 0.09, 0.09, z, 0.04, 0.18, 0.04);   // legs
+    return b;
+  }), MAT.static));
+  const tail = piece(partGeo('catTail', () => new Builder().add(GEO.cap, fur, 0, 0.06, -0.13, 0.035, 0.09, 0.035, 0, -1.1).add(GEO.sph, furD, 0, 0.12, -0.25, 0.045)), MAT.static, 0, 0.3, -0.28);
+  g.add(tail);
+  root.scale.setScalar(1.4);   // a little bigger than life, so it reads from the camera's height
+  return { root, g, tail };
 }
 function makeBlock() {   // carved block with a golden diamond and corner studs: it is the one you can push
   return piece(partGeo('block', () => new Builder()

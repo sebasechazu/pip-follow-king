@@ -54,7 +54,7 @@ function enterScreen(scr, instant) {
   if (scr.entered) S.flags.entered = true;
   if (instant) S.cam.snap = true;   // a teleport (tp, continue, respawn) moves the camera with Pip; walking across an edge glides
   showOnly(scr);
-  S.solids = S.screens.filter(s => s.group.visible).flatMap(s => [...s.npcs, ...s.chests, ...s.signs, ...s.blocks]);   // what is in view collides, border or no border
+  S.solids = S.screens.filter(s => s.group.visible).flatMap(s => [...s.npcs, ...s.chests, ...s.signs, ...s.blocks, ...s.props]);   // what is in view collides, border or no border
   $('bossbar').classList.toggle('hidden', !scr.boss);
   if (scr.boss) $('bossname').textContent = scr.boss.name;   // the name comes from the boss, not from the page
   if (scr.boss && !scr.boss.roared) { scr.boss.roared = true; sfx.roar(); }

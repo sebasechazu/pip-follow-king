@@ -14,6 +14,7 @@ function animateWorld(dt) {
   if (S.mode !== 'dying') animatePlayer(dt);
   updateFx(dt);
   for (const n of scr.npcs) updateNpc(n, dt, t);
+  for (const a of scr.animals) updateAnimal(a, dt, t, scr);
   for (const q of scr.torches) { q.f.scale.y = 0.36 + Math.sin(t * 13 + q.f.position.x) * 0.06; q.glow.scale.setScalar(2 + Math.sin(t * 9 + q.f.position.x) * 0.25); }
   for (const g of scr.gates) if (g.open && g.sink < 1) { g.sink = Math.min(1, g.sink + dt * 1.1); g.mesh.position.y = -1.25 * g.sink; if (g.sink >= 1) g.mesh.visible = false; }
   for (const d of scr.doors) if (d.open && d.sink < 1) { d.sink = Math.min(1, d.sink + dt * 1.1); d.mesh.position.y = -1.6 * d.sink; if (d.sink >= 1) d.mesh.visible = false; }
@@ -42,6 +43,7 @@ function animateWorld(dt) {
   }
   for (const o of S.screens) if (o !== scr && o.group.visible) {   // neighbours in view keep moving instead of freezing
     for (const n of o.npcs) updateNpc(n, dt, t, o);
+    for (const a of o.animals) updateAnimal(a, dt, t, o);
     for (const it of o.items) { it.t += dt; animateItem(it.mesh, it.t); }
     animateFountain(o, t);
   }
@@ -94,6 +96,41 @@ function updateNpc(n, dt, t, scr = S.screen) {
   n.armR.rotation.z = n.wave > 0 ? Math.sin(t * 14) * 0.35 : 0;
   n.root.position.set(n.x - scr.ox, 0, n.z - scr.oz);
   n.root.rotation.y = turn(n.root.rotation.y, n.dir, dt * 8);
+}
+// Village animals: stroll a little inside their circle, stop, peck or look around. They never leave the circle and never cross a solid.
+function updateAnimal(a, dt, t, scr = S.screen) {
+  a.t -= dt;
+  if (a.st === 'walk') {
+    const wx = a.tx - a.x, wz = a.tz - a.z, len = hyp(wx, wz);
+    if (len < 0.1 || a.t <= 0) { a.st = 'idle'; a.t = 1 + Math.random() * 2.5; }
+    else {
+      a.dir = turn(a.dir, Math.atan2(wx, wz), dt * 5);   // it turns to look where it is going...
+      const ox = a.x, oz = a.z;
+      moveEnt(a, wx / len * a.speed * dt, wz / len * a.speed * dt);   // ...but it walks straight at the spot, so it can never swing out of its circle
+      if (hyp(a.x - ox, a.z - oz) < a.speed * dt * 0.3) { a.st = 'idle'; a.t = 0.8; }   // blocked: wait
+    }
+  } else if (a.t <= 0) {   // next spot: on plain grass inside the circle, where it fits
+    for (let i = 0; i < 6 && a.st !== 'walk'; i++) {
+      const an = Math.random() * TAU, r = Math.random() * a.roam, x = a.home.x + Math.sin(an) * r, z = a.home.z + Math.cos(an) * r;
+      if (scr.map[Math.floor(z - scr.oz)]?.[Math.floor(x - scr.ox)] !== '.' || !freeAt(x, z, a.r)) continue;
+      a.tx = x; a.tz = z; a.st = 'walk'; a.t = 3;
+    }
+    if (a.st !== 'walk') a.t = 1;
+  }
+  if (hyp(a.x - a.home.x, a.z - a.home.z) > a.roam + 0.15) { a.tx = a.home.x; a.tz = a.home.z; a.st = 'walk'; a.t = 3; }   // hard limit of the zone
+  const walking = a.st === 'walk';
+  a.ph += dt * (walking ? 13 : 0);
+  const sw = walking ? Math.sin(a.ph) : 0;
+  a.root.position.set(a.x - scr.ox, walking ? Math.abs(sw) * 0.03 : 0, a.z - scr.oz);
+  a.root.rotation.y = turn(a.root.rotation.y, a.dir, dt * 8);
+  if (a.legs) {   // hen: waddles, and pecks now and then
+    a.legs.forEach((l, i) => { l.rotation.x = (i ? -sw : sw) * 0.6; });
+    a.g.rotation.x = walking ? 0 : Math.max(0, Math.sin(t * 2.4 + a.home.x * 3)) ** 6 * 0.7;
+    a.g.rotation.z = sw * 0.1;
+  } else {   // cat: the tail sways, the body bobs when it walks
+    a.tail.rotation.y = Math.sin(t * 2.2 + a.home.x) * 0.5;
+    a.g.position.y = walking ? Math.abs(sw) * 0.02 : 0;
+  }
 }
 function updateCamera(dt) {
   const c = S.cam, p = S.p, n = S.talk;

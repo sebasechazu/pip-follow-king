@@ -2,7 +2,7 @@
 // Pattern: slam (crouch -> leap onto your spot -> tired) -> spore volley (spin -> 3 rings -> tired) -> repeat.
 // He can only be hurt while idle or tired. At half health he summons two toads once.
 function makeBoss(scr) {
-  const m = buildBoss();
+  const m = buildToadKing();
   const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: -Math.PI / 2, state: 'intro', sub: 0, t: 1.8, next: 'slam', summoned: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0, sx: 0, sz: 0, volleys: 0 };
   b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
@@ -12,12 +12,12 @@ function makeBoss(scr) {
   return b;
 }
 
-// ---- second boss: Baron Cornamusgo, the ram ----
+// ---- second boss: Baron Cornamusgo, the bull ----
 // Pattern: faces Pip -> 0.8 s warning (shaking, ring ahead of him) -> straight charge. He can only be hurt while stunned against a wall (2 s)
 // or resting after a charge that ran out (0.8 s). At half health he charges faster and chains two charges. A charge that connects does 2 and
 // throws Pip along the charge: the shield keeps the damage off and halves the throw, but it does not stop him (unlike the common ram).
 function makeBaron(scr) {
-  const m = buildBoss({ stem: 0xe6dcc0, cap: 0x3f6b3a, spot: 0xa8d15a, cape: 0x5a3b22, gold: 0xe3b866, blush: 0xcfe0a8, horns: true });
+  const m = buildBull();
   const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: Math.PI / 2, state: 'intro', sub: 0, t: 1.4, chain: 0, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, cx: 0, cz: 1 };
   b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xffa62b, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
@@ -77,6 +77,7 @@ function updateBaron(b, dt) {
   const up = b.state === 'warn' ? 0.6 : b.state === 'charge' ? 1.2 : 0;   // arms: paws the ground, then lowers the horns
   b.armL.rotation.x = b.armR.rotation.x = lerp(b.armL.rotation.x, -up, 1 - Math.exp(-10 * dt));
   b.armL.rotation.z = -0.4 - up * 0.15; b.armR.rotation.z = 0.4 + up * 0.15;
+  b.head.rotation.x = lerp(b.head.rotation.x, b.state === 'warn' ? 0.3 : b.state === 'charge' ? 0.6 : b.state === 'stun' ? 0.4 : 0, 1 - Math.exp(-10 * dt));   // lowers the horns to warn, to charge and when stunned
   b.crown.rotation.z = Math.sin(t * 5) * 0.06 + (b.state === 'charge' ? Math.sin(t * 20) * 0.12 : 0);
   b.mouth.scale.y = b.state === 'warn' || b.state === 'charge' ? 1.6 + Math.sin(t * 22) * 0.6 : 1;
   b.eyes.scale.y = lerp(b.eyes.scale.y, t % 3.1 < 0.12 ? 0.15 : 1, 0.5);

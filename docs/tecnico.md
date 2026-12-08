@@ -22,7 +22,7 @@ Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export
 | `01-constants.js` | Medidas (pantalla 20×15, mundo 60×60), cámara fija inclinada y helpers (`$`, `clamp`, `lerp`, `rng`, `angDiff`, `turn`). |
 | `02-renderer-post.js` | Renderer WebGL, escena, cámara 4:3, luces y sombras, entorno PMREM y pase de posproceso tilt-shift. |
 | `03-geometry-materials.js` | Geometrías y materiales compartidos, más el helper para fusionar mallas. |
-| `04-models.js` | Modelos armados con primitivas: Pip, aldeanos, los seis enemigos, el jefe, ítems, cofre, cartel, reja, puerta, sello y bloque. |
+| `04-models.js` | Modelos armados con primitivas: Pip, aldeanos, los seis enemigos, los dos jefes, ítems, cofre, cartel, reja, puerta, sello, bloque, gallina y gato. |
 | `05-audio.js` | Música y efectos sintetizados con Web Audio; `Sound.toggle()` silencia. |
 | `06-world.js` | Las 12 pantallas (mapas ASCII, enemigos, objetos, NPC) y su construcción. |
 | `07-game-state.js` | Estado `S`, efectos (partículas y anillos) y `newGame()`. |
@@ -47,6 +47,7 @@ El objetivo que muestra el HUD sale de la lista `MISSIONS` de `src/js/16-ui-hud.
 
 Cada pantalla con jefe lleva `bossKind` (`'rey'` en D5, `'baron'` en D6) y la tabla `BOSSES` de `src/js/14-boss.js` dice el nombre que va en la barra, la bandera que lo da por vencido (`bossDead`, `ramDead`) y cómo se construye. `bossAlive(scr)` decide si la sala usa el tema `boss` (luz, fondo y canción) o el de mazmorra común: una sala con el jefe vencido se ve y suena como mazmorra normal. El nombre de `#bossname` sale de `scr.boss.name` al entrar (`enterScreen`); la barra se oculta al salir y al morir el jefe. El objeto del jefe trae `update`, `idle`, `hit` y `talk` (solo el Rey), así que `updateEnemies`, `swordHit`, `updateInteraction` y `__game.hitBoss()` no distinguen qué jefe es.
 
+- **Modelos:** `buildToadKing()` (sapo gigante con corona en la nuca y capa sobre el lomo) y `buildBull()` (toro con joroba, hocico pálido, orejas al costado y cuernos hacia afuera) en `src/js/04-models.js`, armados como los enemigos (`partGeo` + `piece` + `enemyMat`). Los dos devuelven `root`, `g`, `capM` (el cuerpo, que brilla cuando se lo puede golpear), `crown`, `eyes`, `mouth`, `armL`, `armR` y `mats`; el toro agrega `head`, que `updateBaron()` baja para avisar, embestir y cuando queda aturdido. `mouth` es un grupo con la malla adentro, así que `scale.y = 1` es la boca cerrada.
 - **Barón Cornamusgo** (D6, celda (2,0), se entra desde D3 por una casilla en el muro norte): mira a Pip, avisa 0,8 s (tiembla, anillo en el piso) y embiste en línea recta. Solo se lo puede golpear aturdido contra la pared (2 s) o en el descanso de 0,8 s tras una embestida que se quedó sin camino. Al 50 % de vida embiste más rápido y encadena dos embestidas. El golpe hace 2 de daño y empuja a Pip a lo largo de la embestida (27 casillas de impulso, 12 con el escudo): el escudo saca el daño pero no lo frena, a diferencia del carnero común. Nunca entra en la casilla de la abertura ni sale de la sala. Al vencerlo: `ramDead`, contenedor de corazón (+2 maxHp, vida llena) y `saveGame()`; no termina el juego.
 - Si salís en mitad de la pelea, vuelve entero (misma regla que el Rey).
 
@@ -76,7 +77,7 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v55`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest, los íconos y `three.module.min.js`; también guarda cualquier copia del CDN que se haya pedido como respaldo. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v56`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest, los íconos y `three.module.min.js`; también guarda cualquier copia del CDN que se haya pedido como respaldo. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -116,6 +117,8 @@ NPCs de la aldea (pantalla `V`, columnas y filas en base 0): `M` Anciana Marla (
 La aldea tiene 5 casas `h` de 3×2: tres arriba (x=2-4, 6-8 y 16-18, filas 1-2) con la puerta al sur y dos abajo (x=2-4 y 16-18, filas 11-12) con la puerta al norte, hacia la plaza. `addHouse()` centra la puerta en la pared que mira a la plaza (`def.face`, solo el eje z: con un punto único las casas de los costados caían en la pared este/oeste) y devuelve la caja de la casa y la casilla de enfrente (`scr.houses`); el cuerpo va a `HOUSE_MAT` y la puerta a un bloque aparte, para que la ventana transparente nunca la tape.
 
 **Transparencia de las casas:** `HOUSE_MAT` (`06-world.js`) es el material estático con un `discard` tramado en un cilindro alrededor de la línea cámara→Pip (`HOUSE_U.uPip`, `HOUSE_U.uRad`), solo para lo que está entre la cámara y Pip. `updateHouseCut()` (`18-loop.js`) abre y cierra el radio según si alguna caja de `scr.houses` de una pantalla visible corta el segmento cámara→Pip (pies o cabeza): sin pases ni targets nuevos, y las sombras no cambian. La fuente `u` lleva el chorro y cuatro gotas como mallas sueltas dentro de un grupo escalado (`scr.fountain`, `animateFountain()` en `18-loop.js`, también para las pantallas vecinas).
+
+**Decoraciones y animales de la aldea:** `VILLAGE_DECOR` (`06-world.js`) lista las piezas estáticas de la pantalla `V` como `[tipo, x, z, cuartos de vuelta]`; `addDecor()` las funde en el `Builder` de la pantalla y agrega una caja sólida por pieza a `scr.props`, que `enterScreen()` (`09-screens.js`) suma a `S.solids`. No cambian las casillas del mapa, así que las partidas guardadas siguen valiendo. Los animales (`VILLAGE_ANIMALS`, `buildChicken()` y `buildCat()` en `04-models.js`, `updateAnimal()` en `18-loop.js`) caminan dentro de un círculo propio sobre pasto, chocan con lo sólido y no bloquean a Pip: no son enemigos ni tienen interacción.
 
 Banderas nuevas: `tomas` (primera charla con Tomás, con `quest` activo), `lia` (primera charla con Lía, con `tomas` activo) y `encargoDone` (encargo de Bruna: 30 monedas por un contenedor de corazón, con `quest` activo). Son booleanas: el guardado las persiste sin cambios.
 
