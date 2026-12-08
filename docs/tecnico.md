@@ -11,12 +11,14 @@
 
 Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export`.
 
+`pwa/three.module.min.js` es la copia sin modificar de Three.js 0.160.0 (no se edita); el build la copia a `dist/` junto con el resto de `pwa/`. El import dinámico relativo del loader se resuelve contra la URL de la página, así que en `dist/` encuentra el archivo y en el `pip-hollow-king.html` suelto (file://) cae al CDN.
+
 ## Archivos
 
 | Archivo | Qué hace |
 |---|---|
 | `src/shell.html` | HTML, CSS y marcado del HUD, diálogos, título/fin y controles táctiles; registra el service worker y trae el marcador del JS. |
-| `00-three-loader.js` | Carga Three.js 0.160.0 desde jsDelivr con unpkg de respaldo; muestra un mensaje si no hay conexión. |
+| `00-three-loader.js` | Carga Three.js 0.160.0 desde la copia del repo (`pwa/three.module.min.js`, junto a `index.html`) con jsDelivr y unpkg de respaldo; muestra un mensaje si no se puede cargar. |
 | `01-constants.js` | Medidas (pantalla 20×15, mundo 60×60), cámara fija inclinada y helpers (`$`, `clamp`, `lerp`, `rng`, `angDiff`, `turn`). |
 | `02-renderer-post.js` | Renderer WebGL, escena, cámara 4:3, luces y sombras, entorno PMREM y pase de posproceso tilt-shift. |
 | `03-geometry-materials.js` | Geometrías y materiales compartidos, más el helper para fusionar mallas. |
@@ -74,7 +76,7 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v54`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v55`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest, los íconos y `three.module.min.js`; también guarda cualquier copia del CDN que se haya pedido como respaldo. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -135,7 +137,7 @@ No hay tests automáticos. Pasos:
 
 1. `node build.mjs`: corta con error si hay nombres duplicados o sintaxis rota.
 2. Servir `dist/` por HTTP (el manifest y el service worker no funcionan con `file://`): por ejemplo `npx serve dist` o `python -m http.server -d dist 8000`.
-3. La primera carga necesita internet para bajar Three.js del CDN; después funciona sin conexión desde la caché.
+3. No hace falta internet: Three.js sale de `dist/three.module.min.js`. El `pip-hollow-king.html` suelto abierto con file:// sí baja Three.js del CDN.
 4. Recorrido: hablar con la Anciana Marla → entrar al Viejo Hollow → encontrar la llave → abrir la puerta → vencer al Rey Gloomcrown. El HUD muestra el objetivo actual.
 5. Atajos desde la consola: `__game.internals` expone `nearestFree`, `freeAt`, `addItem` y `openSeal` para las pruebas automáticas; `__game.tp('D5', 10, 7)` salta a la sala del jefe (pantallas `V`, `F1`–`F5`, `D1`–`D6`), `__game.S` expone el estado y `__game.tick(dt)` avanza un paso.
 6. Para el táctil: emular un dispositivo en las DevTools y recargar.

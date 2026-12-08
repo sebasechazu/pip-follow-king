@@ -1,43 +1,56 @@
-# Pip y el Rey del Hollow — etapas, límites e ideas
+# Pip y el Rey del Hollow — mejoras
 
-Todo lo que figura acá está comprobado contra el código actual. Lo que ya se arregló no se lista.
+Punto de partida para seguir trabajando. Actualizado el 2026-12-08 (`pip-v55`).
 
-## Etapas hechas
+**Cómo usarlo:** elegir un ítem de "Pendiente", hacerle al dueño las preguntas anotadas antes de empezar, y al terminarlo pasarlo a "Hecho".
 
-1. **Contenido barato.** `validateScreens()` corta el arranque ante un mapa mal escrito, un cartel sin texto, un NPC sin `NPCS`/`TALK`, dos pantallas en la misma celda o una abertura hacia una celda sin pantalla. El agujero en la pared de la sala del jefe está cerrado.
-2. **Enemigos y jefes.** Tabla `ENEMY_TYPES` con seis enemigos (sapo, carnero, arquero, murciélago, escudero, araña) y tabla `BOSSES` con dos jefes (Rey Gloomcrown y Barón Cornamusgo); el nombre de la barra sale de datos.
-3. **Historia y misiones.** Objetivo del HUD como lista `MISSIONS`, Tomás y Lía con diálogo encadenado, el encargo de Bruna y el final alternativo hablando con el Rey.
-4. **Persistencia.** Guardado en `localStorage` con versión, guardado automático en cada hito, Continuar / Nueva partida en el título y reaparición en la aldea tras morir.
-5. **Rendimiento.** Arranque más rápido (arena solo donde toca agua, partes del `Builder` horneadas una sola vez) y modelos de enemigos, Pip y NPCs con sus partes rígidas fusionadas. Falta medir en un teléfono real.
+## Pendiente
 
-## Límites que siguen vigentes
+Ninguno está empezado. El orden es la recomendación, no una decisión del dueño.
 
-- **La grilla de 3×4 está llena:** hay 12 pantallas en 12 celdas. Para agregar una hay que ampliar `GW`/`GH` (`01-constants.js`) y revisar que las aberturas nuevas caigan en pantallas vecinas.
-- **Todo se construye al arrancar:** `newGame()` construye las 12 pantallas y el decorado de los bordes de una vez; el costo crece con el número de pantallas. Construir por demanda (la actual y sus vecinas, descartar las lejanas) queda pendiente: exige separar el estado por pantalla del grupo de Three.
-- **Las antorchas no iluminan:** son un cono y un sprite aditivo, no luces. Una `PointLight` por antorcha sería otro presupuesto.
-- **El posproceso no se puede apagar por pantalla:** cada frame pasa por un render target HalfFloat con MSAA 4× y un blur tilt-shift.
-- **Un solo scope:** los archivos de `src/js/` se concatenan y el build es lo único que detecta nombres duplicados o errores de sintaxis.
-- **Three.js viene del CDN** (jsDelivr con unpkg de respaldo): sin red en la primera carga no hay juego; después el service worker lo sirve de caché.
-- **Ítems de cuatro tipos fijos** (`coin`, `heart`, `acorn`, `key`): un tipo nuevo se levanta y desaparece sin efecto.
-- **La música sale del tema de la pantalla, no de la pantalla:** `THEMES[kind].song`, sin canción por pantalla.
+| # | Mejora | Tamaño | Preguntar antes | A tener en cuenta |
+|---|---|---|---|---|
+| 1 | Negocio al que se pueda entrar a comprar | Grande | Qué se vende y a qué precio; si Bruna pasa a atender ahí; interior aparte o puesto abierto | Un interior no tiene celda libre en el mapa (ver 4). Un ítem nuevo necesita código: hoy solo existen `coin`, `heart`, `acorn`, `key` |
+| 2 | Más decoraciones en el pueblo | Chico-mediano | Qué quiere ver (bancos, macetas, puestos, animales) | No tapar caminos ni puertas; dejar una casilla libre entre casas |
+| 3 | Jefes más reales, como los enemigos | Mediano | En qué se convierten el Rey (hongo) y el Barón | El Rey tiene nombre, diálogos y final pacífico; invoca sapos |
+| 4 | Mazmorra más grande | Grande | Cuántas salas, qué hay en ellas, dónde se entra | La grilla 3×4 está llena: ampliar `GW`/`GH`. Todo se construye al arrancar, así que puede hacer falta construir pantallas por demanda |
 
-## Bugs y comportamientos a corregir
+## A revisar jugando en el teléfono
 
-1. **El jefe vuelve entero si salís de la sala.** Al dejar de ser vecina, la pantalla se despuebla y al volver se crea un jefe nuevo con la vida completa mientras su bandera de vencido siga falsa. Los enemigos comunes muertos, en cambio, quedan muertos.
-2. **Los arbustos cortados y los objetos sueltos no se guardan.** Al recargar la página o usar Continuar vuelven, y con ellos las monedas que esconden los arbustos. Los enemigos muertos, los cofres abiertos y los ítems permanentes sí se guardan.
-3. **`newGame()` no llama a `InstancedMesh.dispose()`** del pasto ni de las flores al reiniciar; libera geometrías y materiales, pero no medí si eso acumula memoria.
+- Rendimiento, sobre todo en la sala D6 (nunca se midió en un teléfono real).
+- Carnero: aguanta 3 golpes y saca 1 de vida (el escarabajo que reemplazó: 2 y 2). ¿Se siente justo?
+- Arquero: es el enemigo más chico. ¿Se distingue?
+- Barón Cornamusgo: el sombrero le tapa los ojos y las cejas parecen dos barras. ¿Se entiende hacia dónde mira? ¿Alcanza el aviso antes de embestir?
+- Antorchas: el soporte de hierro se distingue poco contra la pared.
+
+## Detalle técnico sin resolver
+
+- `newGame()` no llama a `InstancedMesh.dispose()` del pasto ni de las flores al reiniciar. No se midió si acumula memoria.
 
 ## Decisiones del dueño (no volver a proponer)
 
-- **Sin ciclo de día y noche:** el juego queda siempre de día.
-- **La resolución solo baja:** si el rendimiento cae, `pixelRatio` baja y no se recupera; la subida automática se probó y se quitó porque causaba tirones.
-- **Sin exportar la partida:** el guardado es solo local.
-- **Los enemigos nuevos reemplazan, no se suman:** ocupan los mismos caracteres, casillas y cantidades del mapa, así los ids de spawn y las partidas guardadas siguen valiendo.
+- Sin ciclo de día y noche: siempre de día.
+- La resolución solo baja, no vuelve a subir (subirla causaba tirones).
+- Sin exportar ni importar la partida entre dispositivos.
+- Los enemigos nuevos reemplazan a los viejos, no se suman, y son cosas reconocibles.
+- Al volver o recargar: los arbustos y objetos sueltos reaparecen y el jefe vivo vuelve con la vida completa. Los enemigos muertos no vuelven.
+- El segundo jefe es opcional.
 
-## Ideas para más adelante
+## Límites del código
 
-1. Más decoraciones en el pueblo.
-2. Un negocio al que se pueda entrar a comprar.
-3. Jefes más reales, como los enemigos.
-4. Copiar Three.js al juego para poder jugar sin internet desde la primera carga.
-5. Mazmorra más grande: la grilla de 3×4 está llena, hay que ampliarla.
+- Grilla de 3×4 llena (12 pantallas).
+- `newGame()` construye todas las pantallas al arrancar; el costo crece con cada una.
+- Las antorchas no iluminan (cono y sprite, sin luces reales).
+- La música sale del tema (`THEMES[kind].song`), no de cada pantalla.
+- `src/js/` comparte un solo scope; solo el build detecta nombres duplicados.
+
+## Hecho
+
+1. **Contenido:** validación de mapas al arrancar y pantallas nuevas.
+2. **Enemigos y jefes:** sapo, carnero, arquero, murciélago, escudero y araña; sala D6 con el Barón Cornamusgo; nombre del jefe desde datos.
+3. **Historia:** misiones como lista, Tomás y Lía, encargo de Bruna, final pacífico.
+4. **Guardado:** automático, con Continuar / Nueva partida.
+5. **Rendimiento:** arranque más rápido y modelos fusionados.
+6. **Sin internet:** Three.js 0.160.0 en el repo (`pwa/three.module.min.js`), precargado por el service worker; el HTML suelto sigue usando el CDN.
+
+Cómo está armado el código: [tecnico.md](tecnico.md).

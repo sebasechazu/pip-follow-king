@@ -1,6 +1,6 @@
 # Pip y el Rey del Hollow
 
-Juego de aventura en el navegador: Three.js desde CDN y todo lo demás generado por código. Instalable como PWA, en pantalla horizontal y con los textos del juego en español.
+Juego de aventura en el navegador: Three.js incluido en el repo y todo lo demás generado por código. Instalable como PWA, en pantalla horizontal y con los textos del juego en español.
 
 ## Qué hay
 

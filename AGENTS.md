@@ -13,7 +13,7 @@ Responder siempre en español (es-AR).
 
 ## Qué es
 
-Juego de aventura en el navegador (Three.js desde CDN, todo lo demás generado por código), instalable como PWA, en pantalla horizontal. Textos del juego en español.
+Juego de aventura en el navegador (Three.js incluido en el repo, todo lo demás generado por código), instalable como PWA, en pantalla horizontal. Textos del juego en español.
 
 ## Comandos
 
@@ -31,3 +31,4 @@ No hay dependencias, `package.json` ni tests automáticos.
 ## Detalle
 
 - `docs/tecnico.md`: estructura del código y cómo probar.
+- `docs/mejoras.md`: pendientes, decisiones del dueño y qué está hecho. Leerlo antes de arrancar una mejora y actualizarlo al terminarla.
