@@ -130,7 +130,8 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   timeU.value += dt;
   readInput();
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
-  $('touch').classList.toggle('dlg', S.mode === 'dialog');   // the box is at the bottom: keep the pads out of the way while it is open
+  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause');   // the box is at the bottom: keep the pads out of the way while it is open
+  if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
   if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
@@ -221,6 +222,9 @@ $('again').addEventListener('click', restart);
 $('full').classList.toggle('hidden', !document.fullscreenEnabled);
 $('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else lockLandscape(); });
 $('mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
+$('pbtn').addEventListener('click', () => setPause(true));
+$('resume').addEventListener('click', () => setPause(false));
+$('quit').addEventListener('click', quitToMenu);
 if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) $('touch').classList.remove('hidden');
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') $('touch').classList.remove('hidden'); }, { passive: true });
 requestAnimationFrame(frame);

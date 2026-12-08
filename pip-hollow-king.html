@@ -43,6 +43,8 @@ canvas{display:block;width:100%;height:100%}
 #mute{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*1.6);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;border:0;background:#1b2033cc;color:#fff;font-size:calc(var(--u)*2.6);font-weight:900;cursor:pointer;line-height:1;z-index:5;display:grid;place-items:center;padding:0}
 #full{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*6.8);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;border:0;background:#1b2033cc;cursor:pointer;z-index:5;display:grid;place-items:center;padding:0}
 #full svg{width:55%;height:55%}
+#pbtn{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*12);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;border:0;background:#1b2033cc;cursor:pointer;z-index:5;display:grid;place-items:center;padding:0}
+#pbtn svg{width:55%;height:55%}
 #mute.off{color:#ff6b6b;text-decoration:line-through}
 #dlg{position:absolute;left:5%;right:5%;bottom:4%;margin:0 auto;width:fit-content;min-width:40%;background:#fffdf5;color:#2b2f45;border-radius:calc(var(--u)*2);border:calc(var(--u)*.5) solid #2b2f45;box-shadow:0 calc(var(--u)*.8) 0 #0005;padding:calc(var(--u)*3.2) calc(var(--u)*5.6) calc(var(--u)*2.2) calc(var(--u)*2.6);font-size:calc(var(--u)*2.6);font-weight:700;line-height:1.3;cursor:pointer}
 #dlgtext .rest{visibility:hidden}
@@ -80,6 +82,25 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
 #bC.hot{box-shadow:0 0 0 calc(var(--px)*.9) #ffd23c}
 #touch.over #stick,#touch.over #pads button{opacity:.6}
 #touch.dlg #stick,#touch.dlg #pads{visibility:hidden}
+/* touch screens: the HUD is sized like the pads (--px), not like the stage (--u), so it stays readable on a phone */
+body:has(#touch:not(.hidden)) #hearts{left:calc(var(--px)*1);top:calc(var(--px)*1);gap:calc(var(--px)*.5)}
+body:has(#touch:not(.hidden)) #hearts svg{width:calc(var(--px)*5.5);height:calc(var(--px)*5.5)}
+body:has(#touch:not(.hidden)) #inv{left:calc(var(--px)*1);top:calc(var(--px)*7.25);gap:calc(var(--px)*.75)}
+body:has(#touch:not(.hidden)) .pill{font-size:calc(var(--px)*2.5);gap:calc(var(--px)*.7);padding:calc(var(--px)*.5) calc(var(--px)*1.2) calc(var(--px)*.5) calc(var(--px)*.7)}
+body:has(#touch:not(.hidden)) .ic{width:calc(var(--px)*5.5);height:calc(var(--px)*5.5)}
+body:has(#touch:not(.hidden)) #mute,body:has(#touch:not(.hidden)) #full,body:has(#touch:not(.hidden)) #pbtn{width:calc(var(--px)*5.5);height:calc(var(--px)*5.5);font-size:calc(var(--px)*3);right:calc(var(--px)*1);top:calc(var(--px)*1)}
+body:has(#touch:not(.hidden)) #full{right:calc(var(--px)*7.25)}
+body:has(#touch:not(.hidden)) #pbtn{right:calc(var(--px)*13.5)}
+body:has(#touch:not(.hidden)) #obj{top:calc(var(--px)*1.8);font-size:calc(var(--px)*2.2);padding:calc(var(--px)*.6) calc(var(--px)*1.2);border-radius:calc(var(--px)*1.2);max-width:44%}
+body:has(#touch:not(.hidden)) #hud:has(#bossbar:not(.hidden)) #obj{top:calc(var(--px)*1.8)}
+body:has(#touch:not(.hidden)) #bossbar{right:calc(var(--px)*1);top:calc(var(--px)*7.25);width:40%}
+body:has(#touch:not(.hidden)) #bossname{font-size:calc(var(--px)*2.2)}
+body:has(#touch:not(.hidden)) .bar{height:calc(var(--px)*1.5)}
+body:has(#touch:not(.hidden)) #dlg{font-size:calc(var(--px)*4.4);padding:calc(var(--px)*5) calc(var(--px)*8) calc(var(--px)*4) calc(var(--px)*5);border-radius:calc(var(--px)*4)}
+body:has(#touch:not(.hidden)) #dlgname{font-size:calc(var(--px)*4);top:calc(var(--px)*-4.6);left:calc(var(--px)*4)}
+body:has(#touch:not(.hidden)) #dlgnext{font-size:calc(var(--px)*4.4)}
+body:has(#touch:not(.hidden)) #prompt{font-size:calc(var(--px)*4.4);bottom:calc(var(--px)*4);padding:calc(var(--px)*1.2) calc(var(--px)*3)}
+body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(var(--px)*1.6) calc(var(--px)*3.6)}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;font-size:18px;line-height:1.5}
 </style>
 </head>
@@ -100,6 +121,7 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
     <div id="prompt"></div>
   </div>
   <button id="mute" title="Silenciar (M)">&#9835;</button>
+  <button id="pbtn" class="hidden" title="Pausa (P o Esc)" aria-label="Pausa"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
   <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
   <div id="title" class="overlay">
@@ -116,6 +138,7 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
     </div>
     <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> silenciar</div>
   </div>
+  <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
   <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button class="btn" id="again">Jugar de nuevo</button></div>
 </div>
 <div id="touch" class="hidden">
@@ -893,8 +916,8 @@ const SCREENS = [
     ',,,,,,,......~.....#', '......,~~~~~~~~....#', '...o..,.~~~~...2...#', '......,........b...#', '....t.,..........1.#', '.bb...,,,,,.t....t.#', '.a........,...c....#', 
     '.........,,,.......#'] },
   { id: 'V', sx: 1, sz: 3, kind: 'village', sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '.........,,,........', '.t...l...,,...s...b.', '..hh......,,........', '..hh...M..,,...hhh..', '..hh......,,...hhh..', '......N..,,,.O.hhh..', '...ff...,,,,........', 
-    ',,,,,,,,,,,,,,,,,,,,', '...m....,,,,........', '.......,,,,,,.l..w..', '.....,,,,,,,,,,...t.', '....,,,~~~~,,,,.....', '.r..,,,~~~~,,,......', '.......,,P,,........', 
+    '.........,,,........', '.t..hh...,,,....hh..', '.f..hhT..,,,...Lhh..', '..b.....,,,.........', '...hhh...,,,..hhh...', '.f.hhhM..,,,.Nhhh...', '...hhh...,,,..hhh...', 
+    ',,,,,,,,,,,,,,,,,,,,', '.t...l...,,,s..l....', '..hh.....,,,..Ohhh..', '..hh..w..,,,...hhh..', '....~~~~.,,,........', '.r..~~~~.,,,........', '.........,P,........', 
     '####################'] },
   { id: 'F4', sx: 0, sz: 3, kind: 'forest', map: [
     '#........,,,........', '#..t.r...b,.t.t.....', '#....bb...,......t..', '#..1.....t,....t....', '#.........,bb.......', '#.t.......,.........', '#.........,t..2..b..', 
@@ -905,7 +928,7 @@ const SCREENS = [
     ',,,,,..~~~~~~..s...#', '......~~~~~~...3..##', '...t...~~~~..c....##', '.r..........2.....##', '..b......t.......o##', '................3.##', '....t.....b.......##', 
     '####################'] },
 ];
-const SOLID_CH = new Set('#~trhfbGDXcsBMNOwlmo'.split(''));
+const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmo'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
   village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
@@ -918,7 +941,11 @@ const NPCS = {
   M: { name: 'Anciana Marla', roam: 0.7, robe: true, top: 0x8e6bbf, hair: 0xe9e9f0, acc: 0xffd23c, skin: 0xf2c9a0,
     after() { if (S.flags.quest) return; S.flags.quest = true; openSeal(); sfx.seal(); toast('¡El sello del Hollow se ha roto!'); } },
   N: { name: 'Bruna', roam: 1.0, top: 0xc94f3d, bottom: 0x4a4a5a, hair: 0x3b2a20, acc: 0xe8dcc0, hat: 'bandana', apron: true,
-    after() { const p = S.p; if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; p.blade.color.set(0x9fe8ff); sfx.key(); toast('¡Espada mejorada!'); } } },
+    after() {
+      const p = S.p, f = S.flags;
+      if (f.quest && !f.encargoDone && p.coins >= 30) { p.coins -= 30; p.maxHp += 2; p.hp = p.maxHp; f.encargoDone = true; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); }   // encargo: 30 monedas por un contenedor
+      if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; p.blade.color.set(0x9fe8ff); sfx.key(); toast('¡Espada mejorada!'); }
+    } },
   O: { name: 'Odo', roam: 1.0, top: 0x4c9a2a, hair: 0xd9a441, acc: 0xf08c2e, hat: 'cap', pack: true,
     after() {
       const p = S.p, f = S.flags;
@@ -927,14 +954,32 @@ const NPCS = {
       if (!f.odo2 && p.acorns >= 6) { f.odo2 = true; n++; }
       if (n) { p.maxHp += 2 * n; p.hp = p.maxHp; sfx.heart(); toast(n > 1 ? '¡Obtuviste dos contenedores de corazón!' : '¡Obtuviste un contenedor de corazón!'); }
     } },
+  T: { name: 'Tomás', roam: 0.8, top: 0x3f7d4f, bottom: 0x4a3b2a, hair: 0x5a3b22, acc: 0xd9a441, hat: 'cap', pack: true,
+    after() { const f = S.flags; if (f.quest && !f.tomas) f.tomas = true; } },
+  L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
+    after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
 };
 const TALK = {
   M() { return S.flags.quest
     ? ['El sello está roto: la cueva del cerro te espera. Ve al norte hasta el bosque, camina al oeste y busca la boca de piedra en la ladera.', 'El Rey es peligroso cuando está furioso. ¡Espera a que se canse y entonces golpea!']
     : ['¡Pip! Por fin. El Rey del Hollow ha despertado bajo el Bosque de Elderwood y su penumbra se arrastra hacia nuestra aldea.', 'El Viejo Hollow está bajo el cerro, al noroeste del bosque. Sellé la boca de la cueva para que ningún aldeano se aventurara a entrar.', 'Pero tú tienes una espada y un escudo, pequeño. Yo levantaré el sello por ti.', 'Ve al norte hasta el bosque, luego al oeste, y entra en la cueva. ¡Golpea al Rey cuando esté cansado después de sus grandes saltos!']; },
-  N() { const p = S.p; return p.lvl >= 2 ? ['Ese filo aguantará. Dale un buen pinchazo al Rey del Hollow de mi parte.']
+  N() { const p = S.p, f = S.flags;
+    if (f.quest && !f.encargoDone) {   // encargo: 30 monedas por un contenedor de corazón
+      const lines = p.coins >= 30
+        ? ['¡Treinta monedas! Justo lo que andaba buscando. No te muevas...', '¡Listo! Este contenedor de corazón es tuyo: vas a aguantar más golpes.']
+        : ['Estoy juntando monedas para un encargo, y vos tenés con qué ganártelas.', `Traeme 30 monedas y te doy un contenedor de corazón. Llevás ${p.coins}.`];
+      if (p.lvl < 2 && p.coins >= (p.coins >= 30 ? 55 : 25)) lines.push('Y de paso te afilo la espada: tu hoja va a morder el doble de profundo.');
+      return lines;
+    }
+    return p.lvl >= 2 ? ['Ese filo aguantará. Dale un buen pinchazo al Rey del Hollow de mi parte.']
     : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
     : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
+  T() { const f = S.flags; return f.quest
+    ? ['El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas.', 'Al oeste del bosque, pegada al cerro, está la boca de piedra. Con el sello roto ya se puede entrar.']
+    : ['Nadie entra al cerro: el sello de la boca de la cueva no deja pasar a nadie.', 'La Anciana Marla sabe más que yo. Preguntale a ella.']; },
+  L() { const f = S.flags; return f.tomas
+    ? ['Bruna anda buscando monedas para algo que no quiere contar. Si tenés unas de sobra, capaz te conviene ayudarla.', 'Es la única de la aldea que te da algo a cambio.']
+    : ['¡Qué día hermoso! El bosque siempre está más verde después de la lluvia.']; },
   O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Seis bellotas doradas, y el bosque vuelve a estar a salvo! ¡Eres una maravilla, Pip!']
     : !f.odo1 && p.acorns >= 6 ? ['¡¿Las seis de una vez?! Nunca había visto tal botín. ¡Toma mis dos contenedores de corazón!']
     : f.odo1 && p.acorns >= 6 ? ['¡¿Las seis?! Nunca había visto tal botín. ¡Toma mi último contenedor de corazón!']
@@ -943,7 +988,7 @@ const TALK = {
 };
 
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
-const NPC_CH = new Set(['M', 'N', 'O']);
+const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L']);
 const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
 // Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime.
 function validateScreens() {
@@ -1336,7 +1381,7 @@ function buildScreen(def, idx) {
       case 'm': addCrates(B, lx, lz, rnd); break;
       case 'l': addLamp(B, lx, lz); break;
       case 'o': addStump(B, lx, lz, rnd); break;
-      case 'M': case 'N': case 'O': {
+      case 'M': case 'N': case 'O': case 'T': case 'L': {
         const def2 = NPCS[ch], m = buildPerson(def2), n = { ...m, kind: 'npc', id: ch, name: def2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: def2.after,
           home: { x: wx, z: wz }, roam: def2.roam, st: 'idle', t: rnd() * 2, ph: 0, wave: 0, tx: wx, tz: wz };
         put(n.root); scr.npcs.push(n); scr.interact.push(n); break;
@@ -2098,9 +2143,12 @@ function hitBoss(b, dmg) {
 
 // ---- interaction & dialogue ----
 function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; saveGame(); } }
+const BOSS_TALK = { kind: 'boss', label: 'Hablar', x: 0, z: 0 };   // one shared entry: the king moves, so x/z are refreshed every frame from the boss of the current screen
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
   for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
+  const k = S.screen.boss;   // he is solid (Pip stops 1.43 from his centre), so the same reach is measured from his body
+  if (k && S.flags.encargoDone && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
   if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
@@ -2118,6 +2166,16 @@ function doInteract(it) {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra la boca de la cueva. Quizá la anciana de la aldea sepa cómo romperlo.']);
+  else if (it.kind === 'boss') say('Rey Gloomcrown', [
+    '¿Hablar? Hace siglos que nadie me habla sin gritar.',
+    'Ya no tengo fuerzas para pelear, Pip. Me dormí bajo el cerro demasiado tiempo.',
+    'Vuelvo a dormir. Ustedes cuiden el bosque.',
+  ], () => {   // peaceful ending: same clean-up as his death, no damage and no drops
+    const s = S.screen, b = s.boss;
+    S.flags.pacifico = true; S.flags.bossDead = true;
+    if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+    S.mode = 'winwait'; S.endT = 1.2; Sound.play(null);
+  });
 }
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
 function typeLine(line, n) { $('dlgtext').replaceChildren(line.slice(0, n), Object.assign(document.createElement('span'), { className: 'rest', textContent: line.slice(n) })); }
@@ -2152,14 +2210,18 @@ function updateHUD() {
   $('keypill').classList.toggle('off', !p.hasKey); $('swpill').classList.toggle('off', p.lvl < 2);
 }
 function toast(msg, dur = 2.6) { toastEl.textContent = msg; toastEl.classList.add('on'); S.toastT = dur; }
+const MISSIONS = [
+  { texto: 'Habla con la Anciana Marla', hecha: (f) => f.quest },
+  { texto: 'Entra en la cueva del cerro (al noroeste del bosque)', hecha: (f) => f.entered },
+  { texto: 'Encuentra la llave pequeña', hecha: (f, p) => p.hasKey || f.door },
+  { texto: 'Abre la puerta del Hollow', hecha: (f) => f.door },
+  { texto: 'Derrota al Rey Gloomcrown', hecha: (f) => f.bossDead },
+];
 function objective() {
-  const f = S.flags;
+  const f = S.flags, p = S.p;
   if (f.bossDead) return '';
-  if (!f.quest) return 'Habla con la Anciana Marla';
-  if (f.door) return 'Derrota al Rey Gloomcrown';
-  if (S.p.hasKey) return 'Abre la puerta del Hollow';
-  if (f.entered) return 'Encuentra la llave pequeña';
-  return 'Entra en la cueva del cerro (al noroeste del bosque)';
+  const m = MISSIONS.find((x) => !x.hecha(f, p));
+  return m ? m.texto : '';
 }
 function setObjective() { $('obj').textContent = objective(); }
 function showEnd(win) {
@@ -2167,8 +2229,11 @@ function showEnd(win) {
   S.mode = win ? 'win' : 'over';
   $('end').classList.remove('hidden'); $('end').classList.toggle('lose', !win);
   $('endtitle').textContent = win ? '¡Victoria!' : 'Fin del juego';
+  const winText = S.flags.pacifico
+    ? 'Gloomcrown se retiró a dormir bajo el cerro sin pelear. El bosque está a salvo, y Pip vuelve a casa sin una sola cicatriz.'
+    : 'El Rey Gloomcrown fue derrotado y el Bosque de Elderwood está a salvo.';
   $('endtext').innerHTML = win
-    ? `El Rey Gloomcrown fue derrotado y el Bosque de Elderwood está a salvo.<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
+    ? `${winText}<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
     : 'Pip cayó en batalla... pero todo héroe merece otra oportunidad.';
   $('again').textContent = win ? 'Jugar de nuevo' : 'Seguir desde la aldea';
   if (win) { sfx.win(); clearSave(); }
@@ -2176,7 +2241,7 @@ function showEnd(win) {
 function startPlay() {
   if (S.mode !== 'title') return;
   Sound.init();
-  $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
+  $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('pbtn').classList.remove('hidden');
   S.mode = 'play'; pressed.clear(); Sound.play(THEMES[S.screen.kind].song); setObjective();
 }
 function restart() {
@@ -2185,6 +2250,21 @@ function restart() {
   if (S.mode === 'over') respawn(); else { newGame(); startPlay(); }   // dying keeps the progress; winning starts over
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
+function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)
+  if (on && S.mode !== 'play') return;
+  if (!on && S.mode !== 'pause') return;
+  S.mode = on ? 'pause' : 'play';
+  keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the pause
+  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  $('pausebox').classList.toggle('hidden', !on);
+  $('pbtn').classList.toggle('hidden', on);
+}
+function quitToMenu() {   // pause -> title: the game is saved first, so the title offers Continuar
+  if (S.mode !== 'pause') return;
+  S.mode = 'play'; saveGame();
+  $('pausebox').classList.add('hidden'); $('pbtn').classList.add('hidden'); $('hud').classList.add('hidden'); $('title').classList.remove('hidden');
+  newGame(); showTitle();
+}
 
 // ---- keyboard ----
 const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: false }, tj = { x: 0, z: 0, b: false };
@@ -2198,6 +2278,7 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn) pressed.add(a);
   if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
   else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });
@@ -2465,7 +2546,8 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   timeU.value += dt;
   readInput();
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
-  $('touch').classList.toggle('dlg', S.mode === 'dialog');   // the box is at the bottom: keep the pads out of the way while it is open
+  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause');   // the box is at the bottom: keep the pads out of the way while it is open
+  if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
   if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
@@ -2556,6 +2638,9 @@ $('again').addEventListener('click', restart);
 $('full').classList.toggle('hidden', !document.fullscreenEnabled);
 $('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else lockLandscape(); });
 $('mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
+$('pbtn').addEventListener('click', () => setPause(true));
+$('resume').addEventListener('click', () => setPause(false));
+$('quit').addEventListener('click', quitToMenu);
 if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) $('touch').classList.remove('hidden');
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') $('touch').classList.remove('hidden'); }, { passive: true });
 requestAnimationFrame(frame);

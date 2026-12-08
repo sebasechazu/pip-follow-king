@@ -35,8 +35,8 @@ const SCREENS = [
     ',,,,,,,......~.....#', '......,~~~~~~~~....#', '...o..,.~~~~...2...#', '......,........b...#', '....t.,..........1.#', '.bb...,,,,,.t....t.#', '.a........,...c....#', 
     '.........,,,.......#'] },
   { id: 'V', sx: 1, sz: 3, kind: 'village', sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '.........,,,........', '.t...l...,,...s...b.', '..hh......,,........', '..hh...M..,,...hhh..', '..hh......,,...hhh..', '......N..,,,.O.hhh..', '...ff...,,,,........', 
-    ',,,,,,,,,,,,,,,,,,,,', '...m....,,,,........', '.......,,,,,,.l..w..', '.....,,,,,,,,,,...t.', '....,,,~~~~,,,,.....', '.r..,,,~~~~,,,......', '.......,,P,,........', 
+    '.........,,,........', '.t..hh...,,,....hh..', '.f..hhT..,,,...Lhh..', '..b.....,,,.........', '...hhh...,,,..hhh...', '.f.hhhM..,,,.Nhhh...', '...hhh...,,,..hhh...', 
+    ',,,,,,,,,,,,,,,,,,,,', '.t...l...,,,s..l....', '..hh.....,,,..Ohhh..', '..hh..w..,,,...hhh..', '....~~~~.,,,........', '.r..~~~~.,,,........', '.........,P,........', 
     '####################'] },
   { id: 'F4', sx: 0, sz: 3, kind: 'forest', map: [
     '#........,,,........', '#..t.r...b,.t.t.....', '#....bb...,......t..', '#..1.....t,....t....', '#.........,bb.......', '#.t.......,.........', '#.........,t..2..b..', 
@@ -47,7 +47,7 @@ const SCREENS = [
     ',,,,,..~~~~~~..s...#', '......~~~~~~...3..##', '...t...~~~~..c....##', '.r..........2.....##', '..b......t.......o##', '................3.##', '....t.....b.......##', 
     '####################'] },
 ];
-const SOLID_CH = new Set('#~trhfbGDXcsBMNOwlmo'.split(''));
+const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmo'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
   village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
@@ -60,7 +60,11 @@ const NPCS = {
   M: { name: 'Anciana Marla', roam: 0.7, robe: true, top: 0x8e6bbf, hair: 0xe9e9f0, acc: 0xffd23c, skin: 0xf2c9a0,
     after() { if (S.flags.quest) return; S.flags.quest = true; openSeal(); sfx.seal(); toast('¡El sello del Hollow se ha roto!'); } },
   N: { name: 'Bruna', roam: 1.0, top: 0xc94f3d, bottom: 0x4a4a5a, hair: 0x3b2a20, acc: 0xe8dcc0, hat: 'bandana', apron: true,
-    after() { const p = S.p; if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; p.blade.color.set(0x9fe8ff); sfx.key(); toast('¡Espada mejorada!'); } } },
+    after() {
+      const p = S.p, f = S.flags;
+      if (f.quest && !f.encargoDone && p.coins >= 30) { p.coins -= 30; p.maxHp += 2; p.hp = p.maxHp; f.encargoDone = true; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); }   // encargo: 30 monedas por un contenedor
+      if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; p.blade.color.set(0x9fe8ff); sfx.key(); toast('¡Espada mejorada!'); }
+    } },
   O: { name: 'Odo', roam: 1.0, top: 0x4c9a2a, hair: 0xd9a441, acc: 0xf08c2e, hat: 'cap', pack: true,
     after() {
       const p = S.p, f = S.flags;
@@ -69,14 +73,32 @@ const NPCS = {
       if (!f.odo2 && p.acorns >= 6) { f.odo2 = true; n++; }
       if (n) { p.maxHp += 2 * n; p.hp = p.maxHp; sfx.heart(); toast(n > 1 ? '¡Obtuviste dos contenedores de corazón!' : '¡Obtuviste un contenedor de corazón!'); }
     } },
+  T: { name: 'Tomás', roam: 0.8, top: 0x3f7d4f, bottom: 0x4a3b2a, hair: 0x5a3b22, acc: 0xd9a441, hat: 'cap', pack: true,
+    after() { const f = S.flags; if (f.quest && !f.tomas) f.tomas = true; } },
+  L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
+    after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
 };
 const TALK = {
   M() { return S.flags.quest
     ? ['El sello está roto: la cueva del cerro te espera. Ve al norte hasta el bosque, camina al oeste y busca la boca de piedra en la ladera.', 'El Rey es peligroso cuando está furioso. ¡Espera a que se canse y entonces golpea!']
     : ['¡Pip! Por fin. El Rey del Hollow ha despertado bajo el Bosque de Elderwood y su penumbra se arrastra hacia nuestra aldea.', 'El Viejo Hollow está bajo el cerro, al noroeste del bosque. Sellé la boca de la cueva para que ningún aldeano se aventurara a entrar.', 'Pero tú tienes una espada y un escudo, pequeño. Yo levantaré el sello por ti.', 'Ve al norte hasta el bosque, luego al oeste, y entra en la cueva. ¡Golpea al Rey cuando esté cansado después de sus grandes saltos!']; },
-  N() { const p = S.p; return p.lvl >= 2 ? ['Ese filo aguantará. Dale un buen pinchazo al Rey del Hollow de mi parte.']
+  N() { const p = S.p, f = S.flags;
+    if (f.quest && !f.encargoDone) {   // encargo: 30 monedas por un contenedor de corazón
+      const lines = p.coins >= 30
+        ? ['¡Treinta monedas! Justo lo que andaba buscando. No te muevas...', '¡Listo! Este contenedor de corazón es tuyo: vas a aguantar más golpes.']
+        : ['Estoy juntando monedas para un encargo, y vos tenés con qué ganártelas.', `Traeme 30 monedas y te doy un contenedor de corazón. Llevás ${p.coins}.`];
+      if (p.lvl < 2 && p.coins >= (p.coins >= 30 ? 55 : 25)) lines.push('Y de paso te afilo la espada: tu hoja va a morder el doble de profundo.');
+      return lines;
+    }
+    return p.lvl >= 2 ? ['Ese filo aguantará. Dale un buen pinchazo al Rey del Hollow de mi parte.']
     : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
     : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
+  T() { const f = S.flags; return f.quest
+    ? ['El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas.', 'Al oeste del bosque, pegada al cerro, está la boca de piedra. Con el sello roto ya se puede entrar.']
+    : ['Nadie entra al cerro: el sello de la boca de la cueva no deja pasar a nadie.', 'La Anciana Marla sabe más que yo. Preguntale a ella.']; },
+  L() { const f = S.flags; return f.tomas
+    ? ['Bruna anda buscando monedas para algo que no quiere contar. Si tenés unas de sobra, capaz te conviene ayudarla.', 'Es la única de la aldea que te da algo a cambio.']
+    : ['¡Qué día hermoso! El bosque siempre está más verde después de la lluvia.']; },
   O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Seis bellotas doradas, y el bosque vuelve a estar a salvo! ¡Eres una maravilla, Pip!']
     : !f.odo1 && p.acorns >= 6 ? ['¡¿Las seis de una vez?! Nunca había visto tal botín. ¡Toma mis dos contenedores de corazón!']
     : f.odo1 && p.acorns >= 6 ? ['¡¿Las seis?! Nunca había visto tal botín. ¡Toma mi último contenedor de corazón!']
@@ -85,7 +107,7 @@ const TALK = {
 };
 
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
-const NPC_CH = new Set(['M', 'N', 'O']);
+const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L']);
 const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
 // Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime.
 function validateScreens() {
@@ -478,7 +500,7 @@ function buildScreen(def, idx) {
       case 'm': addCrates(B, lx, lz, rnd); break;
       case 'l': addLamp(B, lx, lz); break;
       case 'o': addStump(B, lx, lz, rnd); break;
-      case 'M': case 'N': case 'O': {
+      case 'M': case 'N': case 'O': case 'T': case 'L': {
         const def2 = NPCS[ch], m = buildPerson(def2), n = { ...m, kind: 'npc', id: ch, name: def2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: def2.after,
           home: { x: wx, z: wz }, roam: def2.roam, st: 'idle', t: rnd() * 2, ph: 0, wave: 0, tx: wx, tz: wz };
         put(n.root); scr.npcs.push(n); scr.interact.push(n); break;

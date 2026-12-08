@@ -37,6 +37,14 @@ Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export
 | `17b-save.js` | Guardado en `localStorage` (una clave con versión), carga de la partida, Continuar / Nueva partida del título y reaparición tras morir. |
 | `18-loop.js` | Animación del mundo, cámara, `resize`, `tick`/`frame`, `update`, arranque y hook `window.__game`. |
 
+## Misiones (objetivo del HUD)
+
+El objetivo que muestra el HUD sale de la lista `MISSIONS` de `src/js/16-ui-hud.js`: cada paso tiene `texto` y `hecha(f, p)` (`f` = `S.flags`, `p` = `S.p`), y `objective()` devuelve el texto del primer paso no cumplido (vacío si `bossDead` o si están todos hechos). Para una misión nueva, se agrega un paso en orden.
+
+## Jefe: final alternativo (vía pacífica)
+
+Con `S.flags.encargoDone` (encargo de Bruna) y el jefe vivo en D5, `updateInteraction()` (`15-interaction-dialogue.js`) ofrece `Hablar` cerca del rey: la entrada `BOSS_TALK` se consulta en vivo contra `S.screen.boss`, así que no queda colgada al salir de la sala. Al terminar el diálogo se prenden `pacifico` y `bossDead`, el jefe se quita de la escena igual que al morir y el juego pasa a `winwait`; `showEnd()` muestra el texto alternativo si `pacifico`.
+
 ## Datos guardados en el dispositivo
 
 La partida se guarda en `localStorage`, en una sola clave con número de versión (`pip-hollow-king.save`, `SAVE_V`), desde `src/js/17b-save.js`.
@@ -71,6 +79,9 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 | Escudo (se mantiene) | K o Shift | Botón `bB` |
 | Interactuar | E, Enter o L | Botón `bC` (se ilumina cuando hay algo cerca) |
 | Silenciar | M o el botón ♫ del HUD | Botón ♫ |
+| Pausar / reanudar | P o Esc, o el botón ❚❚ del HUD | Botón ❚❚ del HUD |
+
+En pausa (`S.mode === 'pause'`, solo desde `play`) `tick()` corta antes de `update()`: no se mueve nada, la cámara queda quieta y no suenan efectos de combate; la música sigue. El overlay tiene **Seguir** (vuelve a `play`) y **Salir al menú** (`quitToMenu()`: guarda con `saveGame()` y vuelve al título, que muestra **Continuar**). En pantallas táctiles el HUD se mide con `--px` (la unidad de los botones) en vez de `--u`.
 
 En el título, sin partida guardada, arranca con cualquier tecla o toque; con partida guardada, Enter o el botón Continuar. En la pantalla de fin, Enter o Espacio reinician (tras morir, desde la aldea con la vida llena). La capa táctil aparece si el puntero es grueso o al primer toque; en ese primer toque se pide pantalla completa y orientación horizontal.
 
@@ -90,6 +101,10 @@ Se agrega una entrada al final del array `SCREENS` (`src/js/06-world.js`): el í
 | `torchX` | Columnas de antorchas de una mazmorra (por defecto `[4, 15]`) |
 
 Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `P` inicio (una sola en todo el mundo), `1` Gloop, `2` Thornback, `3` Puffcap, `4` murciélago, `5` escudero, `6` slime que se divide, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
+
+NPCs de la aldea (pantalla `V`): `M` Anciana Marla, `N` Bruna, `O` Odo, `T` Tomás (guardabosques, fila 3, columna 7) y `L` Lía (fila 3, columna 16). `T` y `L` están en `SOLID_CH`, `NPC_CH` y el `switch` de `buildScreen` igual que `M`/`N`/`O`.
+
+Banderas nuevas: `tomas` (primera charla con Tomás, con `quest` activo), `lia` (primera charla con Lía, con `tomas` activo) y `encargoDone` (encargo de Bruna: 30 monedas por un contenedor de corazón, con `quest` activo). Son booleanas: el guardado las persiste sin cambios.
 
 `validateScreens()` corre antes de construir el mundo y corta el arranque con un mensaje en pantalla si el mapa no es de 20×15, hay un carácter desconocido, un cartel sin texto, un NPC sin `NPCS`/`TALK`, dos pantallas en la misma celda o fuera de la grilla, una casilla de borde que da a una celda sin pantalla o a un sólido fijo de la vecina, no hay exactamente una `P`, o no hay exactamente una pantalla con `hasSeal` con su casilla `X`.
 

@@ -1,8 +1,11 @@
 // ---- interaction & dialogue ----
 function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; saveGame(); } }
+const BOSS_TALK = { kind: 'boss', label: 'Hablar', x: 0, z: 0 };   // one shared entry: the king moves, so x/z are refreshed every frame from the boss of the current screen
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
   for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
+  const k = S.screen.boss;   // he is solid (Pip stops 1.43 from his centre), so the same reach is measured from his body
+  if (k && S.flags.encargoDone && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
   if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
@@ -20,6 +23,16 @@ function doInteract(it) {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra la boca de la cueva. Quizá la anciana de la aldea sepa cómo romperlo.']);
+  else if (it.kind === 'boss') say('Rey Gloomcrown', [
+    '¿Hablar? Hace siglos que nadie me habla sin gritar.',
+    'Ya no tengo fuerzas para pelear, Pip. Me dormí bajo el cerro demasiado tiempo.',
+    'Vuelvo a dormir. Ustedes cuiden el bosque.',
+  ], () => {   // peaceful ending: same clean-up as his death, no damage and no drops
+    const s = S.screen, b = s.boss;
+    S.flags.pacifico = true; S.flags.bossDead = true;
+    if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+    S.mode = 'winwait'; S.endT = 1.2; Sound.play(null);
+  });
 }
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
 function typeLine(line, n) { $('dlgtext').replaceChildren(line.slice(0, n), Object.assign(document.createElement('span'), { className: 'rest', textContent: line.slice(n) })); }

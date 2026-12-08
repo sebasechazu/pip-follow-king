@@ -10,6 +10,7 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn) pressed.add(a);
   if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
   else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });

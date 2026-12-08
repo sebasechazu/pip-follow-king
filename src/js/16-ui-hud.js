@@ -12,14 +12,18 @@ function updateHUD() {
   $('keypill').classList.toggle('off', !p.hasKey); $('swpill').classList.toggle('off', p.lvl < 2);
 }
 function toast(msg, dur = 2.6) { toastEl.textContent = msg; toastEl.classList.add('on'); S.toastT = dur; }
+const MISSIONS = [
+  { texto: 'Habla con la Anciana Marla', hecha: (f) => f.quest },
+  { texto: 'Entra en la cueva del cerro (al noroeste del bosque)', hecha: (f) => f.entered },
+  { texto: 'Encuentra la llave pequeña', hecha: (f, p) => p.hasKey || f.door },
+  { texto: 'Abre la puerta del Hollow', hecha: (f) => f.door },
+  { texto: 'Derrota al Rey Gloomcrown', hecha: (f) => f.bossDead },
+];
 function objective() {
-  const f = S.flags;
+  const f = S.flags, p = S.p;
   if (f.bossDead) return '';
-  if (!f.quest) return 'Habla con la Anciana Marla';
-  if (f.door) return 'Derrota al Rey Gloomcrown';
-  if (S.p.hasKey) return 'Abre la puerta del Hollow';
-  if (f.entered) return 'Encuentra la llave pequeña';
-  return 'Entra en la cueva del cerro (al noroeste del bosque)';
+  const m = MISSIONS.find((x) => !x.hecha(f, p));
+  return m ? m.texto : '';
 }
 function setObjective() { $('obj').textContent = objective(); }
 function showEnd(win) {
@@ -27,8 +31,11 @@ function showEnd(win) {
   S.mode = win ? 'win' : 'over';
   $('end').classList.remove('hidden'); $('end').classList.toggle('lose', !win);
   $('endtitle').textContent = win ? '¡Victoria!' : 'Fin del juego';
+  const winText = S.flags.pacifico
+    ? 'Gloomcrown se retiró a dormir bajo el cerro sin pelear. El bosque está a salvo, y Pip vuelve a casa sin una sola cicatriz.'
+    : 'El Rey Gloomcrown fue derrotado y el Bosque de Elderwood está a salvo.';
   $('endtext').innerHTML = win
-    ? `El Rey Gloomcrown fue derrotado y el Bosque de Elderwood está a salvo.<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
+    ? `${winText}<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
     : 'Pip cayó en batalla... pero todo héroe merece otra oportunidad.';
   $('again').textContent = win ? 'Jugar de nuevo' : 'Seguir desde la aldea';
   if (win) { sfx.win(); clearSave(); }
@@ -36,7 +43,7 @@ function showEnd(win) {
 function startPlay() {
   if (S.mode !== 'title') return;
   Sound.init();
-  $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
+  $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('pbtn').classList.remove('hidden');
   S.mode = 'play'; pressed.clear(); Sound.play(THEMES[S.screen.kind].song); setObjective();
 }
 function restart() {
@@ -45,4 +52,19 @@ function restart() {
   if (S.mode === 'over') respawn(); else { newGame(); startPlay(); }   // dying keeps the progress; winning starts over
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
+function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)
+  if (on && S.mode !== 'play') return;
+  if (!on && S.mode !== 'pause') return;
+  S.mode = on ? 'pause' : 'play';
+  keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the pause
+  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  $('pausebox').classList.toggle('hidden', !on);
+  $('pbtn').classList.toggle('hidden', on);
+}
+function quitToMenu() {   // pause -> title: the game is saved first, so the title offers Continuar
+  if (S.mode !== 'pause') return;
+  S.mode = 'play'; saveGame();
+  $('pausebox').classList.add('hidden'); $('pbtn').classList.add('hidden'); $('hud').classList.add('hidden'); $('title').classList.remove('hidden');
+  newGame(); showTitle();
+}
 

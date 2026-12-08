@@ -43,6 +43,8 @@ canvas{display:block;width:100%;height:100%}
 #mute{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*1.6);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;border:0;background:#1b2033cc;color:#fff;font-size:calc(var(--u)*2.6);font-weight:900;cursor:pointer;line-height:1;z-index:5;display:grid;place-items:center;padding:0}
 #full{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*6.8);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;border:0;background:#1b2033cc;cursor:pointer;z-index:5;display:grid;place-items:center;padding:0}
 #full svg{width:55%;height:55%}
+#pbtn{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*12);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;border:0;background:#1b2033cc;cursor:pointer;z-index:5;display:grid;place-items:center;padding:0}
+#pbtn svg{width:55%;height:55%}
 #mute.off{color:#ff6b6b;text-decoration:line-through}
 #dlg{position:absolute;left:5%;right:5%;bottom:4%;margin:0 auto;width:fit-content;min-width:40%;background:#fffdf5;color:#2b2f45;border-radius:calc(var(--u)*2);border:calc(var(--u)*.5) solid #2b2f45;box-shadow:0 calc(var(--u)*.8) 0 #0005;padding:calc(var(--u)*3.2) calc(var(--u)*5.6) calc(var(--u)*2.2) calc(var(--u)*2.6);font-size:calc(var(--u)*2.6);font-weight:700;line-height:1.3;cursor:pointer}
 #dlgtext .rest{visibility:hidden}
@@ -80,6 +82,25 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
 #bC.hot{box-shadow:0 0 0 calc(var(--px)*.9) #ffd23c}
 #touch.over #stick,#touch.over #pads button{opacity:.6}
 #touch.dlg #stick,#touch.dlg #pads{visibility:hidden}
+/* touch screens: the HUD is sized like the pads (--px), not like the stage (--u), so it stays readable on a phone */
+body:has(#touch:not(.hidden)) #hearts{left:calc(var(--px)*1);top:calc(var(--px)*1);gap:calc(var(--px)*.5)}
+body:has(#touch:not(.hidden)) #hearts svg{width:calc(var(--px)*5.5);height:calc(var(--px)*5.5)}
+body:has(#touch:not(.hidden)) #inv{left:calc(var(--px)*1);top:calc(var(--px)*7.25);gap:calc(var(--px)*.75)}
+body:has(#touch:not(.hidden)) .pill{font-size:calc(var(--px)*2.5);gap:calc(var(--px)*.7);padding:calc(var(--px)*.5) calc(var(--px)*1.2) calc(var(--px)*.5) calc(var(--px)*.7)}
+body:has(#touch:not(.hidden)) .ic{width:calc(var(--px)*5.5);height:calc(var(--px)*5.5)}
+body:has(#touch:not(.hidden)) #mute,body:has(#touch:not(.hidden)) #full,body:has(#touch:not(.hidden)) #pbtn{width:calc(var(--px)*5.5);height:calc(var(--px)*5.5);font-size:calc(var(--px)*3);right:calc(var(--px)*1);top:calc(var(--px)*1)}
+body:has(#touch:not(.hidden)) #full{right:calc(var(--px)*7.25)}
+body:has(#touch:not(.hidden)) #pbtn{right:calc(var(--px)*13.5)}
+body:has(#touch:not(.hidden)) #obj{top:calc(var(--px)*1.8);font-size:calc(var(--px)*2.2);padding:calc(var(--px)*.6) calc(var(--px)*1.2);border-radius:calc(var(--px)*1.2);max-width:44%}
+body:has(#touch:not(.hidden)) #hud:has(#bossbar:not(.hidden)) #obj{top:calc(var(--px)*1.8)}
+body:has(#touch:not(.hidden)) #bossbar{right:calc(var(--px)*1);top:calc(var(--px)*7.25);width:40%}
+body:has(#touch:not(.hidden)) #bossname{font-size:calc(var(--px)*2.2)}
+body:has(#touch:not(.hidden)) .bar{height:calc(var(--px)*1.5)}
+body:has(#touch:not(.hidden)) #dlg{font-size:calc(var(--px)*4.4);padding:calc(var(--px)*5) calc(var(--px)*8) calc(var(--px)*4) calc(var(--px)*5);border-radius:calc(var(--px)*4)}
+body:has(#touch:not(.hidden)) #dlgname{font-size:calc(var(--px)*4);top:calc(var(--px)*-4.6);left:calc(var(--px)*4)}
+body:has(#touch:not(.hidden)) #dlgnext{font-size:calc(var(--px)*4.4)}
+body:has(#touch:not(.hidden)) #prompt{font-size:calc(var(--px)*4.4);bottom:calc(var(--px)*4);padding:calc(var(--px)*1.2) calc(var(--px)*3)}
+body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(var(--px)*1.6) calc(var(--px)*3.6)}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;font-size:18px;line-height:1.5}
 </style>
 </head>
@@ -100,6 +121,7 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
     <div id="prompt"></div>
   </div>
   <button id="mute" title="Silenciar (M)">&#9835;</button>
+  <button id="pbtn" class="hidden" title="Pausa (P o Esc)" aria-label="Pausa"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
   <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
   <div id="title" class="overlay">
@@ -116,6 +138,7 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
     </div>
     <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> silenciar</div>
   </div>
+  <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
   <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button class="btn" id="again">Jugar de nuevo</button></div>
 </div>
 <div id="touch" class="hidden">
