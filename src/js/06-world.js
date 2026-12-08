@@ -410,16 +410,24 @@ function shoreField() {
   }
   return SHORE = { R, W, H, a };
 }
-const shoreDist = (x, z) => Math.max(0, sampleField(shoreField(), x, z) - 0.5) / SHORE.R;   // tiles from the water's edge
+const waterAt = (gx, gz) => { const d = SCREENS.find(s => gx >= s.sx * SW && gx < (s.sx + 1) * SW && gz >= s.sz * SH && gz < (s.sz + 1) * SH); return !!d && d.map[gz - d.sz * SH][gx - d.sx * SW] === '~'; };
 // Beach: sand from the water's edge out to ~0.3 tiles, with a slightly uneven, soft border against the grass.
+// The sand never reaches further than 0.4 tiles from the water, so only the tiles that touch water are painted (the rest of the loop is skipped whole).
 function drawShore(g, scr, px) {
-  const w = SW * px, h = SH * px, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const sg = c.getContext('2d'), img = sg.createImageData(w, h), d = img.data;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = scr.ox + (i + 0.5) / px, z = scr.oz + (j + 0.5) / px, t = shoreDist(x, z);
-    if (t > 0.4) continue;
+  const w = SW * px, h = SH * px, tiles = [];
+  for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+    let wet = false;
+    for (let dz = -1; dz <= 1 && !wet; dz++) for (let dx = -1; dx <= 1; dx++) if (waterAt(scr.ox + x + dx, scr.oz + z + dz)) { wet = true; break; }
+    if (wet) tiles.push(x * px, z * px);
+  }
+  if (!tiles.length) return;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const sg = c.getContext('2d'), img = sg.createImageData(w, h), d = img.data, F = shoreField();
+  for (let t = 0; t < tiles.length; t += 2) for (let j = tiles[t + 1]; j < tiles[t + 1] + px; j++) for (let i = tiles[t]; i < tiles[t] + px; i++) {
+    const x = scr.ox + (i + 0.5) / px, z = scr.oz + (j + 0.5) / px, dist = Math.max(0, sampleField(F, x, z) - 0.5) / F.R;   // tiles from the water's edge
+    if (dist > 0.4) continue;
     const o = (j * w + i) * 4, edge = 0.3 + Math.sin(x * 7.3 + z * 5.1) * 0.025 + Math.sin(x * 13.7 - z * 11.3) * 0.015;
-    d[o] = 234; d[o + 1] = 217; d[o + 2] = 164; d[o + 3] = 255 * clamp((edge - t) / 0.05, 0, 1);
+    d[o] = 234; d[o + 1] = 217; d[o + 2] = 164; d[o + 3] = 255 * clamp((edge - dist) / 0.05, 0, 1);
   }
   sg.putImageData(img, 0, 0); g.drawImage(c, 0, 0);
 }

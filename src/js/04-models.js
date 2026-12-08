@@ -2,95 +2,101 @@
 //  MODELS (all built from primitives)
 // ============================================================
 function buildPerson(o) {
-  const [mats, mm] = matsOf();
-  const skin = mm(o.skin ?? 0xffd3ab), top = mm(o.top), bottom = mm(o.bottom ?? 0x6b4a2e), hair = mm(o.hair ?? 0x7a4a21), dark = mm(0x27303f), acc = mm(o.acc ?? 0xffc533),
-    white = mm(0xffffff), blush = mm(0xff9a8a, { rough: 0.6 }), shoe = mm(0x3d2a1e);
+  const M = enemyMat(), mats = [M];
+  const skin = o.skin ?? 0xffd3ab, top = o.top, bottom = o.bottom ?? 0x6b4a2e, hair = o.hair ?? 0x7a4a21, dark = 0x27303f, acc = o.acc ?? 0xffc533,
+    white = 0xffffff, blush = 0xff9a8a, shoe = 0x3d2a1e;
+  const key = JSON.stringify(o);   // one cached geometry per look, shared by every instance with the same one
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const flat = (m) => { m.rotation.x = Math.PI / 2; return m; };
   const legs = [];
-  if (o.robe) body.add(mk(GEO.cone, top, 0, 0.36, 0, 0.3, 0.72, 0.3), flat(mk(GEO.tor, acc, 0, 0.06, 0, 0.29, 0.29, 0.16)));   // robe with a hem
+  if (o.robe) body.add(piece(partGeo('person-robe-' + key, () => new Builder().add(GEO.cone, top, 0, 0.36, 0, 0.3, 0.72, 0.3).add(GEO.tor, acc, 0, 0.06, 0, 0.29, 0.29, 0.16, 0, Math.PI / 2)), M));   // robe with a hem
   else for (const s of [-1, 1]) {   // legs hang from a hip pivot
     const l = new THREE.Group(); l.position.set(s * 0.1, 0.27, 0); body.add(l);
-    l.add(mk(GEO.cap, bottom, 0, -0.11, 0, 0.085, 0.065, 0.085), mk(GEO.sph, shoe, 0, -0.2, 0.04, 0.09, 0.06, 0.12));
+    l.add(piece(partGeo('person-leg-' + key, () => new Builder().add(GEO.cap, bottom, 0, -0.11, 0, 0.085, 0.065, 0.085).add(GEO.sph, shoe, 0, -0.2, 0.04, 0.09, 0.06, 0.12)), M));
     legs.push(l);
   }
-  body.add(mk(GEO.cap, top, 0, 0.45, 0, 0.2, 0.09, 0.17));
-  if (!o.robe) body.add(mk(GEO.cone, top, 0, 0.34, 0, 0.25, 0.2, 0.21));   // shirt hem
+  body.add(piece(partGeo('person-body-' + key, () => {
+    const b = new Builder().add(GEO.cap, top, 0, 0.45, 0, 0.2, 0.09, 0.17);
+    if (!o.robe) b.add(GEO.cone, top, 0, 0.34, 0, 0.25, 0.2, 0.21);   // shirt hem
+    if (o.apron) b.add(GEO.box, acc, 0, 0.4, 0.165, 0.26, 0.36, 0.04);
+    if (o.pack) b.add(GEO.box, acc, 0, 0.5, -0.25, 0.36, 0.38, 0.2).add(GEO.cyl, acc, 0, 0.72, -0.25, 0.09, 0.36, 0.09, 0, 0, Math.PI / 2);
+    return b;
+  }), M));
   const head = new THREE.Group(); head.position.set(0, 0.87, 0); body.add(head);
-  head.add(mk(GEO.sph, skin, 0, 0, 0, 0.29, 0.27, 0.28), mk(GEO.sph, dark, 0, -0.105, 0.26, 0.035, 0.013, 0.012));
+  head.add(piece(partGeo('person-head-' + key, () => {
+    const b = new Builder().add(GEO.sph, skin, 0, 0, 0, 0.29, 0.27, 0.28).add(GEO.sph, dark, 0, -0.105, 0.26, 0.035, 0.013, 0.012);
+    for (const s of [-1, 1]) b.add(GEO.sph, blush, s * 0.17, -0.075, 0.21, 0.05, 0.03, 0.02).add(GEO.sph, skin, s * 0.285, -0.03, 0.02, 0.045, 0.06, 0.035);
+    if (o.hat === 'bun') b.add(GEO.sph, hair, 0, 0.06, -0.05, 0.3, 0.27, 0.29).add(GEO.sph, hair, 0, 0.33, -0.08, 0.13);
+    else if (o.hat === 'cap') b.add(GEO.sph, hair, 0, 0.02, -0.06, 0.295, 0.26, 0.28).add(GEO.hemi, acc, 0, 0.07, 0, 0.305, 0.27, 0.305).add(GEO.box, acc, 0, 0.09, 0.27, 0.34, 0.035, 0.2);
+    else if (o.hat === 'bandana') b.add(GEO.sph, hair, 0, 0.06, -0.05, 0.3, 0.26, 0.29).add(GEO.tor, acc, 0, 0.13, 0, 0.285, 0.285, 0.22, 0, Math.PI / 2);
+    else b.add(GEO.sph, hair, 0, 0.05, -0.05, 0.3, 0.27, 0.29);
+    return b;
+  }), M));
   const eyes = new THREE.Group(); head.add(eyes);   // one group so the blink squashes both eyes
-  for (const s of [-1, 1]) {
-    eyes.add(mk(GEO.sph, dark, s * 0.1, 0, 0.255, 0.036, 0.052, 0.03), mk(GEO.sph, white, s * 0.088, 0.022, 0.282, 0.013, 0.013, 0.01));
-    head.add(mk(GEO.sph, blush, s * 0.17, -0.075, 0.21, 0.05, 0.03, 0.02), mk(GEO.sph, skin, s * 0.285, -0.03, 0.02, 0.045, 0.06, 0.035));
-  }
-  if (o.hat === 'bun') head.add(mk(GEO.sph, hair, 0, 0.06, -0.05, 0.3, 0.27, 0.29), mk(GEO.sph, hair, 0, 0.33, -0.08, 0.13));
-  else if (o.hat === 'cap') head.add(mk(GEO.sph, hair, 0, 0.02, -0.06, 0.295, 0.26, 0.28), mk(GEO.hemi, acc, 0, 0.07, 0, 0.305, 0.27, 0.305), mk(GEO.box, acc, 0, 0.09, 0.27, 0.34, 0.035, 0.2));
-  else if (o.hat === 'bandana') head.add(mk(GEO.sph, hair, 0, 0.06, -0.05, 0.3, 0.26, 0.29), flat(mk(GEO.tor, acc, 0, 0.13, 0, 0.285, 0.285, 0.22)));
-  else head.add(mk(GEO.sph, hair, 0, 0.05, -0.05, 0.3, 0.27, 0.29));
+  eyes.add(piece(partGeo('person-eyes', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.sph, dark, s * 0.1, 0, 0.255, 0.036, 0.052, 0.03).add(GEO.sph, white, s * 0.088, 0.022, 0.282, 0.013, 0.013, 0.01);
+    return b; }), M));
   const armL = new THREE.Group(), armR = new THREE.Group();
   armL.position.set(-0.26, 0.55, 0); armR.position.set(0.26, 0.55, 0); body.add(armL, armR);
-  for (const a of [armL, armR]) a.add(mk(GEO.cap, top, 0, -0.1, 0, 0.07, 0.055, 0.07), flat(mk(GEO.tor, acc, 0, -0.16, 0, 0.06, 0.06, 0.1)), mk(GEO.sph, skin, 0, -0.21, 0, 0.07));
-  if (o.apron) body.add(mk(GEO.box, acc, 0, 0.4, 0.165, 0.26, 0.36, 0.04));
-  if (o.pack) body.add(mk(GEO.box, acc, 0, 0.5, -0.25, 0.36, 0.38, 0.2), mk(GEO.cyl, acc, 0, 0.72, -0.25, 0.09, 0.36, 0.09).rotateZ(Math.PI / 2));
+  const armG = partGeo('person-arm-' + key, () => new Builder().add(GEO.cap, top, 0, -0.1, 0, 0.07, 0.055, 0.07).add(GEO.tor, acc, 0, -0.16, 0, 0.06, 0.06, 0.1, 0, Math.PI / 2).add(GEO.sph, skin, 0, -0.21, 0, 0.07));
+  armL.add(piece(armG, M)); armR.add(piece(armG, M));
   return { root, body, head, armL, armR, legs, eyes, mats };
 }
 
 function buildHero() {
-  const [mats, mm] = matsOf();
-  const skin = mm(0xffd3ab), tunic = mm(0x16b5a4), trim = mm(0x0e8f86), dark = mm(0x27303f), hat = mm(0xf2a23a), band = mm(0xb5651d), scarf = mm(0xffd23c),
-    boot = mm(0x6b4a2e), hair = mm(0x7a4a21), white = mm(0xffffff), blush = mm(0xff9a8a, { rough: 0.6 }), red = mm(0xe5484d),
-    blade = mm(0xe8eef5, { rough: 0.18, metal: 0.7 }), gold = mm(0xf5c542, { rough: 0.25, metal: 0.6 }), shieldM = mm(0x2f6fd6), shieldD = mm(0x1f4fa8), wood = mm(0x8a5a2b);
+  const M = enemyMat(), metal = enemyMat({ metal: 0.6, rough: 0.25 }), blade = mat(0xe8eef5, { rough: 0.18, metal: 0.7 }), mats = [M, metal, blade];   // blade stays its own material: the upgrade recolours it
+  const skin = 0xffd3ab, tunic = 0x16b5a4, trim = 0x0e8f86, dark = 0x27303f, hat = 0xf2a23a, band = 0xb5651d, scarf = 0xffd23c,
+    boot = 0x6b4a2e, hair = 0x7a4a21, white = 0xffffff, blush = 0xff9a8a, red = 0xe5484d, gold = 0xf5c542, shieldM = 0x2f6fd6, shieldD = 0x1f4fa8, wood = 0x8a5a2b;
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const flat = (m) => { m.rotation.x = Math.PI / 2; return m; };   // ring or cylinder lying around the vertical axis
 
   // legs hang from a hip pivot, so the whole leg swings when running
+  const legG = partGeo('hero-leg', () => new Builder().add(GEO.cap, boot, 0, -0.11, 0, 0.085, 0.065, 0.085).add(GEO.tor, trim, 0, -0.02, 0, 0.085, 0.085, 0.14, 0, Math.PI / 2).add(GEO.sph, boot, 0, -0.2, 0.045, 0.09, 0.06, 0.125));
   const mkLeg = (s) => {
     const g = new THREE.Group(); g.position.set(s * 0.1, 0.27, 0); body.add(g);
-    g.add(mk(GEO.cap, boot, 0, -0.11, 0, 0.085, 0.065, 0.085), flat(mk(GEO.tor, trim, 0, -0.02, 0, 0.085, 0.085, 0.14)), mk(GEO.sph, boot, 0, -0.2, 0.045, 0.09, 0.06, 0.125));
+    g.add(piece(legG, M));
     return g;
   };
   const legL = mkLeg(-1), legR = mkLeg(1);
 
   // torso: chest, tunic skirt, belt, scarf with two tails that trail behind
-  body.add(mk(GEO.cap, tunic, 0, 0.45, 0, 0.2, 0.09, 0.17), mk(GEO.cone, tunic, 0, 0.34, 0, 0.27, 0.22, 0.23));
-  body.add(flat(mk(GEO.tor, band, 0, 0.41, 0, 0.215, 0.185, 0.2)), mk(GEO.box, gold, 0, 0.41, 0.19, 0.07, 0.06, 0.03));
-  body.add(flat(mk(GEO.tor, scarf, 0, 0.64, 0, 0.17, 0.17, 0.2)), mk(GEO.sph, scarf, 0, 0.63, -0.19, 0.06));
+  body.add(piece(partGeo('hero-body', () => new Builder().add(GEO.cap, tunic, 0, 0.45, 0, 0.2, 0.09, 0.17).add(GEO.cone, tunic, 0, 0.34, 0, 0.27, 0.22, 0.23)
+    .add(GEO.tor, band, 0, 0.41, 0, 0.215, 0.185, 0.2, 0, Math.PI / 2).add(GEO.tor, scarf, 0, 0.64, 0, 0.17, 0.17, 0.2, 0, Math.PI / 2).add(GEO.sph, scarf, 0, 0.63, -0.19, 0.06)), M));
+  body.add(piece(partGeo('hero-buckle', () => new Builder().add(GEO.box, gold, 0, 0.41, 0.19, 0.07, 0.06, 0.03)), metal));
+  const tailG = partGeo('hero-tail', () => new Builder().add(GEO.cap, scarf, 0, -0.11, 0, 0.045, 0.075, 0.022));
   const tails = [-1, 1].map((s) => {
     const g = new THREE.Group(); g.position.set(s * 0.05, 0.62, -0.2); body.add(g);
-    g.add(mk(GEO.cap, scarf, 0, -0.11, 0, 0.045, 0.075, 0.022));
+    g.add(piece(tailG, M));
     return g;
   });
 
   const head = new THREE.Group(); head.position.set(0, 0.87, 0); body.add(head);
-  head.add(mk(GEO.sph, skin, 0, 0, 0, 0.29, 0.27, 0.28), mk(GEO.sph, hair, 0, 0.03, -0.05, 0.3, 0.27, 0.28), mk(GEO.sph, dark, 0, -0.105, 0.26, 0.035, 0.013, 0.012));
+  head.add(piece(partGeo('hero-head', () => { const b = new Builder().add(GEO.sph, skin, 0, 0, 0, 0.29, 0.27, 0.28).add(GEO.sph, hair, 0, 0.03, -0.05, 0.3, 0.27, 0.28).add(GEO.sph, dark, 0, -0.105, 0.26, 0.035, 0.013, 0.012);
+    for (const s of [-1, 1]) b.add(GEO.sph, blush, s * 0.17, -0.075, 0.21, 0.05, 0.03, 0.02).add(GEO.sph, skin, s * 0.285, -0.03, 0.02, 0.045, 0.06, 0.035);
+    return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6); }), M));
   const eyes = new THREE.Group(); head.add(eyes);   // one group so the blink squashes both eyes
-  for (const s of [-1, 1]) {
-    eyes.add(mk(GEO.sph, dark, s * 0.1, 0, 0.255, 0.036, 0.052, 0.03), mk(GEO.sph, white, s * 0.088, 0.022, 0.282, 0.013, 0.013, 0.01));
-    head.add(mk(GEO.sph, blush, s * 0.17, -0.075, 0.21, 0.05, 0.03, 0.02), mk(GEO.sph, skin, s * 0.285, -0.03, 0.02, 0.045, 0.06, 0.035));
-  }
-  head.add(mk(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36), mk(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25), mk(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258));
-  const feather = mk(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015); feather.rotation.z = -0.6; head.add(feather);
-
+  eyes.add(piece(partGeo('person-eyes', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.sph, dark, s * 0.1, 0, 0.255, 0.036, 0.052, 0.03).add(GEO.sph, white, s * 0.088, 0.022, 0.282, 0.013, 0.013, 0.01);
+    return b; }), M));
+  const armG = partGeo('hero-arm', () => new Builder().add(GEO.hemi, trim, 0, 0.03, 0, 0.1, 0.08, 0.1).add(GEO.cap, tunic, 0, -0.1, 0, 0.07, 0.055, 0.07).add(GEO.tor, trim, 0, -0.16, 0, 0.062, 0.062, 0.1, 0, Math.PI / 2).add(GEO.sph, skin, 0, -0.21, 0, 0.07));
   const mkArm = (s) => {
     const g = new THREE.Group(); g.position.set(s * 0.26, 0.55, 0); body.add(g);
-    g.add(mk(GEO.hemi, trim, 0, 0.03, 0, 0.1, 0.08, 0.1), mk(GEO.cap, tunic, 0, -0.1, 0, 0.07, 0.055, 0.07), flat(mk(GEO.tor, trim, 0, -0.16, 0, 0.062, 0.062, 0.1)), mk(GEO.sph, skin, 0, -0.21, 0, 0.07));
+    g.add(piece(armG, M));
     return g;
   };
   const armL = mkArm(-1), armR = mkArm(1);
 
   // sword: blade with a ridge and a pointed tip, guard, grip, pommel
   const sword = new THREE.Group(); sword.position.set(0, -0.21, 0.03); armR.add(sword);
-  const tip = mk(GEO.cone, blade, 0, 0, 0.73, 0.04, 0.14, 0.015); tip.rotation.x = Math.PI / 2;
-  sword.add(mk(GEO.box, blade, 0, 0, 0.38, 0.08, 0.03, 0.56), mk(GEO.box, blade, 0, 0, 0.36, 0.025, 0.05, 0.5), tip,
-    mk(GEO.box, gold, 0, 0, 0.08, 0.24, 0.06, 0.05), mk(GEO.sph, gold, -0.12, 0, 0.08, 0.045), mk(GEO.sph, gold, 0.12, 0, 0.08, 0.045), mk(GEO.sph, gold, 0, 0, -0.1, 0.045),
-    flat(mk(GEO.cyl, wood, 0, 0, -0.01, 0.03, 0.14, 0.03)));
+  sword.add(piece(partGeo('hero-blade', () => new Builder().add(GEO.box, 0xffffff, 0, 0, 0.38, 0.08, 0.03, 0.56).add(GEO.box, 0xffffff, 0, 0, 0.36, 0.025, 0.05, 0.5).add(GEO.cone, 0xffffff, 0, 0, 0.73, 0.04, 0.14, 0.015, 0, Math.PI / 2)), blade));
+  sword.add(piece(partGeo('hero-hilt', () => new Builder().add(GEO.box, gold, 0, 0, 0.08, 0.24, 0.06, 0.05).add(GEO.sph, gold, -0.12, 0, 0.08, 0.045).add(GEO.sph, gold, 0.12, 0, 0.08, 0.045).add(GEO.sph, gold, 0, 0, -0.1, 0.045)), metal));
+  sword.add(piece(partGeo('hero-grip', () => new Builder().add(GEO.cyl, wood, 0, 0, -0.01, 0.03, 0.14, 0.03, 0, Math.PI / 2)), M));
 
   // shield: face, raised boss plate, metal rim, studs
   const shield = new THREE.Group(); body.add(shield);
-  const face = mk(GEO.cyl, shieldM, 0, 0, 0, 0.23, 0.05, 0.23), plate = mk(GEO.cyl, shieldD, 0, 0, 0.012, 0.17, 0.05, 0.17);
-  face.rotation.x = plate.rotation.x = Math.PI / 2;
-  shield.add(face, plate, mk(GEO.tor, blade, 0, 0, 0, 0.23, 0.23, 0.12), mk(GEO.sph, gold, 0, 0, 0.045, 0.075, 0.075, 0.05));
-  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; shield.add(mk(GEO.sph, gold, Math.sin(a) * 0.19, Math.cos(a) * 0.19, 0.03, 0.025, 0.025, 0.02)); }
+  shield.add(piece(partGeo('hero-shield', () => new Builder().add(GEO.cyl, shieldM, 0, 0, 0, 0.23, 0.05, 0.23, 0, Math.PI / 2).add(GEO.cyl, shieldD, 0, 0, 0.012, 0.17, 0.05, 0.17, 0, Math.PI / 2)), M));
+  shield.add(piece(partGeo('hero-shield-rim', () => new Builder().add(GEO.tor, 0xffffff, 0, 0, 0, 0.23, 0.23, 0.12)), blade));
+  shield.add(piece(partGeo('hero-shield-studs', () => { const b = new Builder().add(GEO.sph, gold, 0, 0, 0.045, 0.075, 0.075, 0.05);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; b.add(GEO.sph, gold, Math.sin(a) * 0.19, Math.cos(a) * 0.19, 0.03, 0.025, 0.025, 0.02); }
+    return b; }), metal));
 
   // white arc that flashes during a swing
   const slash = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.4, 14, 1, -Math.PI / 2 - 1.15, 2.3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));

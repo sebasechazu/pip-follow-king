@@ -24,17 +24,27 @@ function mk(geo, material, x, y, z, sx, sy = sx, sz = sx) {
 function matsOf() { const list = []; return [list, (color, o) => { const m = mat(color, o); list.push(m); return m; }]; }
 function glow(mats, hex, k) { for (const m of mats) { m.emissive.setHex(hex); m.emissiveIntensity = k; } }
 
-function mergeGeos(list) {
+// Bakes a list of parts into one geometry: a part is either a shared geometry plus a transform and a colour, or a geometry that already carries its colours.
+function bakeParts(parts) {
   let nv = 0, ni = 0;
-  for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
+  for (const p of parts) { nv += p.geo.attributes.position.count; ni += p.geo.index.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
   const idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
   let vo = 0, io = 0;
-  for (const g of list) {
-    pos.set(g.attributes.position.array, vo * 3); nor.set(g.attributes.normal.array, vo * 3); col.set(g.attributes.color.array, vo * 3);
-    const ia = g.index.array;
+  for (const p of parts) {
+    const g = p.geo, sp = g.attributes.position.array, sn = g.attributes.normal.array, n = g.attributes.position.count, ia = g.index.array, o = vo * 3;
+    if (p.m) {   // transform straight into the merged arrays: no clone, no second copy
+      const e = p.m.elements, nm = _n3.getNormalMatrix(p.m).elements;
+      for (let i = 0; i < n; i++) {
+        const k = i * 3, x = sp[k], y = sp[k + 1], z = sp[k + 2], a = sn[k], b = sn[k + 1], c = sn[k + 2];
+        pos[o + k] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        const nx = nm[0] * a + nm[3] * b + nm[6] * c, ny = nm[1] * a + nm[4] * b + nm[7] * c, nz = nm[2] * a + nm[5] * b + nm[8] * c, l = Math.hypot(nx, ny, nz) || 1;
+        nor[o + k] = nx / l; nor[o + k + 1] = ny / l; nor[o + k + 2] = nz / l;
+        col[o + k] = p.r; col[o + k + 1] = p.g; col[o + k + 2] = p.b;
+      }
+    } else { pos.set(sp, o); nor.set(sn, o); col.set(g.attributes.color.array, o); }
     for (let i = 0; i < ia.length; i++) idx[io + i] = ia[i] + vo;
-    vo += g.attributes.position.count; io += ia.length;
+    vo += n; io += ia.length;
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -45,31 +55,34 @@ function mergeGeos(list) {
 }
 
 // Collects coloured primitives and bakes them into one mesh (one draw call per screen for all static props).
-const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _n3 = new THREE.Matrix3(), _bb = new THREE.Box3(), _v = new THREE.Vector3();
 class Builder {
   constructor() { this.parts = []; }
+  // The part is kept as (shared geometry + transform + colour) and baked once, at geometry()/buildChunks() time.
   add(geo, color, x, y, z, sx, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) {
     _q.setFromEuler(_e.set(rx, ry, rz));
-    const g = geo.clone().applyMatrix4(_m4.compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz)));
-    const n = g.attributes.position.count, c = new Float32Array(n * 3); _c.set(color);
-    for (let i = 0; i < n; i++) { c[i * 3] = _c.r; c[i * 3 + 1] = _c.g; c[i * 3 + 2] = _c.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    this.parts.push(g);
+    _c.set(color);
+    this.parts.push({ geo, m: new THREE.Matrix4().compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz)), r: _c.r, g: _c.g, b: _c.b });
     return this;
   }
-  raw(g) { this.parts.push(g); return this; }   // geometry that already carries its own vertex colours
-  geometry() { return mergeGeos(this.parts); }
+  raw(g) { this.parts.push({ geo: g }); return this; }   // geometry that already carries its own vertex colours
+  geometry() { return bakeParts(this.parts); }
   // One mesh per block of tiles, so the close camera (and the shadow pass) culls what it cannot see.
   buildChunks(size, material = MAT.static) {
     const cells = new Map();
-    for (const g of this.parts) {
-      g.computeBoundingBox();
-      const k = Math.floor(g.boundingBox.getCenter(_p).x / size) + ',' + Math.floor(g.boundingBox.getCenter(_p).z / size);
+    for (const p of this.parts) {
+      if (!p.geo.boundingBox) p.geo.computeBoundingBox();
+      const bb = p.geo.boundingBox;
+      if (p.m) {   // bounding box of the transformed box: enough to pick the block, and far cheaper than baking the part first
+        _bb.makeEmpty();
+        for (let i = 0; i < 8; i++) _bb.expandByPoint(_v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(p.m));
+      } else _bb.copy(bb);
+      const k = Math.floor(_bb.getCenter(_p).x / size) + ',' + Math.floor(_bb.getCenter(_p).z / size);
       if (!cells.has(k)) cells.set(k, []);
-      cells.get(k).push(g);
+      cells.get(k).push(p);
     }
     const grp = new THREE.Group();
-    for (const list of cells.values()) { const m = new THREE.Mesh(mergeGeos(list), material); m.castShadow = m.receiveShadow = true; grp.add(m); }
+    for (const list of cells.values()) { const m = new THREE.Mesh(bakeParts(list), material); m.castShadow = m.receiveShadow = true; grp.add(m); }
     return grp;
   }
   build(material = MAT.static) { const m = new THREE.Mesh(this.geometry(), material); m.castShadow = m.receiveShadow = true; return m; }
