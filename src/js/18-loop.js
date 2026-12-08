@@ -1,4 +1,14 @@
 // ---- per-frame world animation that runs in every mode ----
+// The fountain jet rises and falls a little, and four drops fall from its tip into the basin. Driven by the global clock: no state to reset.
+function animateFountain(scr, t) {
+  const f = scr.fountain; if (!f) return;
+  const h = 0.55 + Math.sin(t * 2.6) * 0.1, top = 1.0 + h;
+  f.jet.scale.set(0.08, h, 0.08); f.jet.position.y = 1.0 + h / 2;
+  f.drops.forEach((d, i) => {
+    const u = (t * 1.1 + i / f.drops.length) % 1, a = i * 2.4 + t * 0.5, r = 0.1 + 0.4 * u;   // u: 0 at the tip, 1 in the basin
+    d.position.set(f.x + Math.sin(a) * r, top - (top - 0.34) * u * u, f.z + Math.cos(a) * r);
+  });
+}
 function animateWorld(dt) {
   const scr = S.screen, t = timeU.value, p = S.p;
   if (S.mode !== 'dying') animatePlayer(dt);
@@ -25,7 +35,7 @@ function animateWorld(dt) {
     f.m.scale.setScalar(Math.sin((1 - f.life / 1.8) * Math.PI) * 0.24);
   }
   for (const b of scr.wells) b.position.y = 0.95 + Math.sin(t * 1.6 + b.position.x) * 0.08;
-  if (scr.fountain) { const k = Math.sin(t * 8) * 0.12; scr.fountain.scale.set(0.05 - k * 0.1, 0.5 + k, 0.05 - k * 0.1); scr.fountain.position.y = 1.0 + scr.fountain.scale.y / 2; }
+  animateFountain(scr, t);
   for (const b of scr.bushes.values()) {   // rustle in the wind, harder when Pip brushes past
     const near = hyp(p.x - b.x, p.z - b.z) < 1.5;
     b.mesh.scale.setScalar(1 + Math.sin(t * 2.4 + b.x * 3) * 0.03 + (near ? Math.sin(t * 18) * 0.07 : 0));
@@ -33,6 +43,7 @@ function animateWorld(dt) {
   for (const o of S.screens) if (o !== scr && o.group.visible) {   // neighbours in view keep moving instead of freezing
     for (const n of o.npcs) updateNpc(n, dt, t, o);
     for (const it of o.items) { it.t += dt; animateItem(it.mesh, it.t); }
+    animateFountain(o, t);
   }
   const s = scr.seal;
   if (s) {
@@ -99,6 +110,19 @@ function updateCamera(dt) {
   camera.lookAt(cx, 0, cz);
   sun.position.set(cx - 5, 15, cz + 6); sun.target.position.set(cx, 0, cz); sun.target.updateMatrixWorld();
   ground.position.set(cx, -0.05, cz);
+  updateHouseCut(dt);
+}
+// See-through window in the houses: open it, smoothly, while a house stands between the camera and Pip (feet or head), and close it otherwise.
+let houseRad = 0;
+const _head = new THREE.Vector3(), _feet = new THREE.Vector3();
+function updateHouseCut(dt) {
+  const p = S.p, c = camera.position;
+  _feet.set(p.x, 0.15, p.z); _head.set(p.x, 0.9, p.z);
+  let hit = false;
+  for (const s of S.screens) { if (!s.group.visible) continue; for (const h of s.houses) if (segHitsBox(c, _feet, h) || segHitsBox(c, _head, h)) { hit = true; break; } if (hit) break; }
+  houseRad = lerp(houseRad, hit ? 1.3 : 0, 1 - Math.exp(-10 * dt));
+  HOUSE_U.uPip.value.copy(_feet).setY(0.5);
+  HOUSE_U.uRad.value = houseRad < 0.02 ? 0 : houseRad;
 }
 
 // The game view keeps a 4:3 shape: pillarboxed in landscape, placed at the top in portrait (touch controls sit below it).

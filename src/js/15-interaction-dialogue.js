@@ -32,6 +32,8 @@ function doInteract(it) {
     const s = S.screen, b = s.boss;
     S.flags.pacifico = true; S.flags.bossDead = true;
     if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+    for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); s.group.remove(e.root); for (const m of e.mats) m.dispose(); }   // the Gloops he summoned fade away with him: no drop, no hit sound, not recorded in S.dead
+    s.enemies.length = 0;
     S.mode = 'winwait'; S.endT = 1.2; Sound.play(null);
   });
 }

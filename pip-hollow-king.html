@@ -917,9 +917,10 @@ const SCREENS = [
     ',,,,,,,......~.....#', ',,,,,,,~~~~~~~~....#', '...o.,,.~~~~...2...#', '.....,,........b...#', '....t,,..........1.#', '.bb..,,,,,,.t....t.#', '.a...,,,,,,...c....#', 
     '.........,,,.......#'] },
   { id: 'V', sx: 1, sz: 3, kind: 'village', face: { x: 10, z: 7 }, sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '.........,,,........', '.t.......,,,..s..t..', '.hh.hhT..,,,.Lhh....', '.hh.hh...,,,..hh.hh.', '.f.......,,,....Ohh.', '.l......,,,,....b...', 
-    ',,,,,,,,,uu,,,,,,,,,', ',,,,,,,,,uu,,,,,,,,,', '.t.....l,,,,...l....', '...hhh...,,,..hhh...', '.f.hhhM..,,,.Nhhh...', '...hhh...,,,..hhh...', 
-    '.t....w..,,,.....t..', '.........,P,........', '####################'] },
+    '.........,,,........', '..hhh.hhh,,,.t..hhh.', '..hhh.hhh,,,.w..hhh.', '...,T.L,.,,,s....,O.', '...,..l,,,,,,,l..,..', '...,..,,,,,,,,,..,..',
+    ',,,,,,,,,uuu,,,,,,,,', ',,,,,,,,,uuu,,,,,,,,', ',,,,,,,,,uuu,,,,,,,,', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,....hhh.',
+    '.thhh..t.,,,.t..hhh.', '.........,P,........', '####################'] },
+
   { id: 'F4', sx: 0, sz: 3, kind: 'forest', map: [
     '#........,,,........', '#..t.r...b,,t.t.....', '#....bb...,,.....t..', '#..1.....t,,...t....', '#.........,,bb......', '#.t.......,,........', '#.........,,t.2..b..', 
     '#........c,,,,,,,,,,', '#..t.....b,,,,,,,,,,', '#......bb....t......', '#....5.....3........', '#.t...........b..r..', '#....o........t.....', '#..t.........1......', 
@@ -1103,22 +1104,49 @@ function relief(x0, z0, x1, z1, step, hFn, cFn, skirt = 0, gap = () => false) {
   return g;
 }
 const HOUSE_ROOFS = [0xe2553d, 0x3d7fd9, 0x8e5bd0, 0x2f9e6b, 0xd98b2b], HOUSE_WALLS = [0xfff1d0, 0xf3e2c0, 0xe6d3b3, 0xdfe6f0];
-function addHouse(B, x, z, w, d, rnd, face) {   // footprint of w x d tiles; door and windows on the wall that looks at face (camera side when there is none)
+function addHouse(B, DB, x, z, w, d, rnd, face) {   // footprint of w x d tiles; door and windows on the wall that looks at face, the door in the middle of that wall
   const cx = x + w / 2, cz = z + d / 2, bw = w - 0.2, bd = d - 0.4, fz = bd / 2 + 0.01;
-  const dx = face ? face.x - cx : 0, dz = face ? face.z - cz : 1, east = Math.abs(dx) > Math.abs(dz);
-  const a = east ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI);   // 0 sur (camara), PI/2 este, PI norte, -PI/2 oeste
-  const fac = (geo, color, ox, y, oz, sx, sy, sz) => { B.add(geo, color, cx + ox * Math.cos(a) + oz * Math.sin(a), y, cz - ox * Math.sin(a) + oz * Math.cos(a), sx, sy, sz, a); fac.fac = fac; return fac; };
+  const dz = face ? face.z - cz : 1;
+  const a = dz > 0 ? 0 : Math.PI;   // the wall that looks at the plaza: 0 sur (camara), PI norte. A single face point would put the doors of the outer houses on their side walls
+  const fac = (geo, color, ox, y, oz, sx, sy, sz, into = B) => { into.add(geo, color, cx + ox * Math.cos(a) + oz * Math.sin(a), y, cz - ox * Math.sin(a) + oz * Math.cos(a), sx, sy, sz, a); fac.fac = fac; return fac; };
   const roof = HOUSE_ROOFS[(rnd() * HOUSE_ROOFS.length) | 0], wall = HOUSE_WALLS[(rnd() * HOUSE_WALLS.length) | 0];
-  const door = (((rnd() * 3) | 0) - 1) * 0.35, side = rnd() < 0.5 ? -1 : 1, wx = door ? -Math.sign(door) * 0.5 : 0.55;
+  const side = rnd() < 0.5 ? -1 : 1, wx = 0.55;
   B.add(GEO.box, wall, cx, 0.7, cz, bw, 1.4, bd).add(GEO.pyr, roof, cx, 1.95, cz, bw * 0.9, 1.1, bd * 0.846);
-  fac(GEO.box, 0x8a5a2b, door, 0.42, fz, 0.5, 0.84, 0.06).fac(GEO.box, 0x8fd3ff, wx, 0.9, fz, 0.34, 0.34, 0.05);
-  if (!door) fac(GEO.box, 0x8fd3ff, -0.55, 0.9, fz, 0.34, 0.34, 0.05);
+  fac(GEO.box, 0x8a5a2b, 0, 0.42, fz, 0.5, 0.84, 0.06, DB).fac(GEO.box, 0x8fd3ff, wx, 0.9, fz, 0.34, 0.34, 0.05).fac(GEO.box, 0x8fd3ff, -0.55, 0.9, fz, 0.34, 0.34, 0.05);
   B.add(GEO.box, 0xb5533c, cx + side * (bw / 2 - 0.4), 2.05, cz - bd * 0.27, 0.3, 0.7, 0.3);
   if (rnd() < 0.6) fac(GEO.box, 0x8a5a2b, wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).fac(GEO.sph, 0xff6b9d, wx - 0.12, 0.76, fz + 0.08, 0.07).fac(GEO.sph, 0xffd23c, wx + 0.02, 0.77, fz + 0.08, 0.07).fac(GEO.sph, 0xffffff, wx + 0.14, 0.76, fz + 0.08, 0.07);
   if (rnd() < 0.5) B.add(GEO.cyl, 0x8a5a2b, cx - side * (bw / 2 - 0.25), 0.25, cz + fz - 0.15, 0.17, 0.5, 0.17).add(GEO.tor, 0x4a4f63, cx - side * (bw / 2 - 0.25), 0.36, cz + fz - 0.15, 0.17, 0.17, 0.12, 0, Math.PI / 2);
   if (rnd() < 0.5) for (const [dx, dy] of [[-0.09, 0.09], [0.09, 0.09], [0, 0.24]]) B.add(GEO.cyl, 0x9a6b3c, cx + side * (bw / 2 - 0.2) + dx, dy, cz, 0.09, 0.5, 0.09, 0, Math.PI / 2);   // woodpile against the side wall
   return { x: cx + side * (bw / 2 - 0.4), y: 2.45, z: cz - bd * 0.27,   // chimney top, for the smoke
-    door: { x: cx + door * Math.cos(a) + fz * Math.sin(a), z: cz - door * Math.sin(a) + fz * Math.cos(a), wall: east ? (dx > 0 ? 'este' : 'oeste') : (dz > 0 ? 'sur' : 'norte') } };
+    box: { x0: cx - bw / 2, x1: cx + bw / 2, z0: cz - bd / 2, z1: cz + bd / 2, y1: 2.5 },   // what can hide Pip from the camera
+    fx: Math.floor(cx), fz: dz > 0 ? z + d : z - 1,   // the tile in front of the door
+    door: { x: cx + fz * Math.sin(a), z: cz + fz * Math.cos(a), wall: dz > 0 ? 'sur' : 'norte' } };
+}
+// Houses: like the rest of the scenery, but with a see-through window when a house stands between the camera and Pip: a cylinder around the line camera→Pip,
+// cut with a dithered edge, so it costs a few instructions in the house material and no extra pass or target. Nothing behind Pip is touched.
+const HOUSE_U = { uPip: { value: new THREE.Vector3() }, uRad: { value: 0 } };
+const HOUSE_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.5 });
+HOUSE_MAT.onBeforeCompile = (sh) => {
+  sh.uniforms.uPip = HOUSE_U.uPip; sh.uniforms.uRad = HOUSE_U.uRad;
+  sh.vertexShader = 'varying vec3 vHW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vHW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = 'uniform vec3 uPip; uniform float uRad; varying vec3 vHW;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    if (uRad > 0.01) {
+      vec3 ax = uPip - cameraPosition; float t = dot(vHW - cameraPosition, ax) / dot(ax, ax);
+      if (t > 0.0 && t < 1.0) {
+        float k = smoothstep(0.7, 1.0, length(vHW - cameraPosition - ax * t) / uRad);
+        if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > k) discard;
+      }
+    }`);
+};
+// Does the segment c→p go through the box? (slab test; only used to decide whether the window has to open)
+function segHitsBox(c, p, b) {
+  let t0 = 0, t1 = 1;
+  for (const [o, dl, lo, hi] of [[c.x, p.x - c.x, b.x0, b.x1], [c.y, p.y - c.y, 0, b.y1], [c.z, p.z - c.z, b.z0, b.z1]]) {
+    if (Math.abs(dl) < 1e-9) { if (o < lo || o > hi) return false; continue; }
+    let u = (lo - o) / dl, v = (hi - o) / dl; if (u > v) [u, v] = [v, u];
+    t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false;
+  }
+  return true;
 }
 function addFence(B, x, z, tile) {
   const lx = x + 0.5, lz = z + 0.5;
@@ -1127,14 +1155,15 @@ function addFence(B, x, z, tile) {
     B.add(GEO.box, 0xd9a066, lx + dx * 0.5, 0.36, lz + dz * 0.5, dx ? 1 : 0.07, 0.07, dz ? 1 : 0.07).add(GEO.box, 0xd9a066, lx + dx * 0.5, 0.18, lz + dz * 0.5, dx ? 1 : 0.07, 0.07, dz ? 1 : 0.07);
 }
 // The village fountain: one merged piece for the whole block of u tiles, centred on the corner they share. Round plinth and basin with a stone rim,
-// water in the bottom, a pillar with a bowl and a jet, and two stones at the corners of the block.
+// water in the bottom, a pillar with a bowl and the nozzle, and two stones at the corners of the block. The jet and its drops are loose meshes (animateFountain).
+const JET_MAT = mat(0xeaf9ff);   // jet and drops of the fountain: one material, shared geometry
 function fountainGeo() {
   return partGeo('fountain', () => {
     const B = new Builder();
     B.add(GEO.cyl, 0xa9aeb8, 0, 0.04, 0, 0.98, 0.08, 0.98).add(GEO.cyl, 0xb8bcc8, 0, 0.17, 0, 0.8, 0.26, 0.8)
       .add(GEO.tor, 0xd5d9e2, 0, 0.34, 0, 0.72, 0.72, 0.62, 0, Math.PI / 2).add(GEO.cyl, 0x3d8fd1, 0, 0.32, 0, 0.6, 0.02, 0.6)
       .add(GEO.cyl, 0xc9cdd6, 0, 0.6, 0, 0.15, 0.62, 0.15).add(GEO.cyl, 0xd5d9e2, 0, 0.95, 0, 0.4, 0.09, 0.4)
-      .add(GEO.cyl, 0x6fdcf5, 0, 1.0, 0, 0.33, 0.02, 0.33).add(GEO.sph, 0x8fd3ff, 0, 1.08, 0, 0.13).add(GEO.cyl, 0xbfe9ff, 0, 1.32, 0, 0.05, 0.4, 0.05)
+      .add(GEO.cyl, 0x6fdcf5, 0, 1.0, 0, 0.33, 0.02, 0.33).add(GEO.sph, 0x8fd3ff, 0, 1.08, 0, 0.13)
       .add(GEO.lump, 0x8a847c, 0.82, 0.08, 0.8, 0.2, 0.14, 0.18, 0.7).add(GEO.lump, 0x7d7770, -0.8, 0.07, -0.82, 0.17, 0.12, 0.2, 2.1);
     return B;
   });
@@ -1353,9 +1382,9 @@ function makeFlowers(list) {
 }
 
 function buildScreen(def, idx) {
-  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], wells: [], puffs: [], fountain: null, fountains: [], solved: false, seal: null, boss: null, enemies: [] };
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], puffs: [], fountain: null, fountains: [], solved: false, seal: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
-  const B = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';
+  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
@@ -1383,7 +1412,13 @@ function buildScreen(def, idx) {
       case 'u': us.push([x, z]); break;
       case 't': addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4); break;
       case 'r': addRock(B, lx, lz, rnd, !dun); break;
-      case 'h': if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') { let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++; scr.chimneys.push({ ...addHouse(B, x, z, w, d, rnd, def.face), t: rnd() * 0.6 }); } break;
+      case 'h': if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') {
+        let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++;
+        const hs = addHouse(HB, DB, x, z, w, d, rnd, def.face);
+        scr.chimneys.push({ ...hs, t: rnd() * 0.6 });
+        scr.houses.push({ ...hs.box, x0: scr.ox + hs.box.x0, x1: scr.ox + hs.box.x1, z0: scr.oz + hs.box.z0, z1: scr.oz + hs.box.z1, fx: hs.fx, fz: hs.fz });
+        break;
+      }
       case 'f': addFence(B, x, z, tile); break;
       case 'b': { const m = put(new THREE.Mesh(BUSH_GEOS[(rnd() * BUSH_GEOS.length) | 0], MAT.static)); m.rotation.y = (rnd() - 0.5) * 0.8; m.castShadow = m.receiveShadow = true; scr.bushes.set(gi, { mesh: m, x: wx, z: wz }); break; }
       case 'G': { const g = { gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeGate()) }; g.mesh.rotation.y = Math.PI / 2; scr.gates.push(g); break; }
@@ -1424,12 +1459,18 @@ function buildScreen(def, idx) {
   }
   scr.group.add(makeFloor(scr));
   if (water.length) scr.group.add(makeWater(scr, water, def.kind === 'village'));
-  if (us.length) {   // one piece for the whole block of u, centred on the corner its tiles share
-    const cx = (Math.min(...us.map(t => t[0])) + Math.max(...us.map(t => t[0])) + 1) / 2, cz = (Math.min(...us.map(t => t[1])) + Math.max(...us.map(t => t[1])) + 1) / 2;
-    const m = new THREE.Mesh(fountainGeo(), MAT.static); m.name = 'fountain'; m.position.set(cx, 0, cz); m.castShadow = m.receiveShadow = true; scr.group.add(m);
+  if (us.length) {   // one piece for the whole block of u, scaled to fill it: the piece is drawn for a 2x2 block and sits on the corner its tiles share
+    const xs = us.map(t => t[0]), zs = us.map(t => t[1]), cx = (Math.min(...xs) + Math.max(...xs) + 1) / 2, cz = (Math.min(...zs) + Math.max(...zs) + 1) / 2;
+    const g = new THREE.Group(); g.position.set(cx, 0, cz); g.scale.setScalar(Math.min(Math.max(...xs) - Math.min(...xs) + 1, Math.max(...zs) - Math.min(...zs) + 1) / 2 * 0.95); scr.group.add(g);
+    const m = new THREE.Mesh(fountainGeo(), MAT.static); m.name = 'fountain'; m.castShadow = m.receiveShadow = true; g.add(m);
     scr.fountains.push({ x: scr.ox + cx, z: scr.oz + cz, tiles: us.length });
+    const jet = new THREE.Mesh(GEO.cyl, JET_MAT); jet.position.set(0, 1.2, 0); jet.scale.set(0.08, 0.55, 0.08); g.add(jet);
+    const drops = [0, 1, 2, 3].map(() => { const d = new THREE.Mesh(GEO.sph, JET_MAT); d.scale.setScalar(0.065); d.position.set(0, 1.2, 0); g.add(d); return d; });
+    scr.fountain = { jet, drops, x: 0, z: 0 };   // jet and drops live in the scaled group, so the animation stays in the piece's own units
   }
   scr.group.add(B.buildChunks(CHUNK));
+  if (HB.parts.length) scr.group.add(HB.buildChunks(CHUNK, HOUSE_MAT));
+  if (DB.parts.length) scr.group.add(DB.buildChunks(CHUNK));
   if (tufts.length) scr.group.add(chunked(tufts, CHUNK * 2, makeGrass));   // tufts and flowers are small: blocks twice as big keep the draw calls down
   if (flowers.length) scr.group.add(chunked(flowers, CHUNK * 2, makeFlowers));
   scr.group.visible = false;
@@ -2186,6 +2227,8 @@ function doInteract(it) {
     const s = S.screen, b = s.boss;
     S.flags.pacifico = true; S.flags.bossDead = true;
     if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+    for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); s.group.remove(e.root); for (const m of e.mats) m.dispose(); }   // the Gloops he summoned fade away with him: no drop, no hit sound, not recorded in S.dead
+    s.enemies.length = 0;
     S.mode = 'winwait'; S.endT = 1.2; Sound.play(null);
   });
 }
@@ -2427,6 +2470,16 @@ function respawn() {   // after dying: the village, full life, everything else k
   newGame(); applySave(d, true); startPlay(); saveGame();
 }
 // ---- per-frame world animation that runs in every mode ----
+// The fountain jet rises and falls a little, and four drops fall from its tip into the basin. Driven by the global clock: no state to reset.
+function animateFountain(scr, t) {
+  const f = scr.fountain; if (!f) return;
+  const h = 0.55 + Math.sin(t * 2.6) * 0.1, top = 1.0 + h;
+  f.jet.scale.set(0.08, h, 0.08); f.jet.position.y = 1.0 + h / 2;
+  f.drops.forEach((d, i) => {
+    const u = (t * 1.1 + i / f.drops.length) % 1, a = i * 2.4 + t * 0.5, r = 0.1 + 0.4 * u;   // u: 0 at the tip, 1 in the basin
+    d.position.set(f.x + Math.sin(a) * r, top - (top - 0.34) * u * u, f.z + Math.cos(a) * r);
+  });
+}
 function animateWorld(dt) {
   const scr = S.screen, t = timeU.value, p = S.p;
   if (S.mode !== 'dying') animatePlayer(dt);
@@ -2453,7 +2506,7 @@ function animateWorld(dt) {
     f.m.scale.setScalar(Math.sin((1 - f.life / 1.8) * Math.PI) * 0.24);
   }
   for (const b of scr.wells) b.position.y = 0.95 + Math.sin(t * 1.6 + b.position.x) * 0.08;
-  if (scr.fountain) { const k = Math.sin(t * 8) * 0.12; scr.fountain.scale.set(0.05 - k * 0.1, 0.5 + k, 0.05 - k * 0.1); scr.fountain.position.y = 1.0 + scr.fountain.scale.y / 2; }
+  animateFountain(scr, t);
   for (const b of scr.bushes.values()) {   // rustle in the wind, harder when Pip brushes past
     const near = hyp(p.x - b.x, p.z - b.z) < 1.5;
     b.mesh.scale.setScalar(1 + Math.sin(t * 2.4 + b.x * 3) * 0.03 + (near ? Math.sin(t * 18) * 0.07 : 0));
@@ -2461,6 +2514,7 @@ function animateWorld(dt) {
   for (const o of S.screens) if (o !== scr && o.group.visible) {   // neighbours in view keep moving instead of freezing
     for (const n of o.npcs) updateNpc(n, dt, t, o);
     for (const it of o.items) { it.t += dt; animateItem(it.mesh, it.t); }
+    animateFountain(o, t);
   }
   const s = scr.seal;
   if (s) {
@@ -2527,6 +2581,19 @@ function updateCamera(dt) {
   camera.lookAt(cx, 0, cz);
   sun.position.set(cx - 5, 15, cz + 6); sun.target.position.set(cx, 0, cz); sun.target.updateMatrixWorld();
   ground.position.set(cx, -0.05, cz);
+  updateHouseCut(dt);
+}
+// See-through window in the houses: open it, smoothly, while a house stands between the camera and Pip (feet or head), and close it otherwise.
+let houseRad = 0;
+const _head = new THREE.Vector3(), _feet = new THREE.Vector3();
+function updateHouseCut(dt) {
+  const p = S.p, c = camera.position;
+  _feet.set(p.x, 0.15, p.z); _head.set(p.x, 0.9, p.z);
+  let hit = false;
+  for (const s of S.screens) { if (!s.group.visible) continue; for (const h of s.houses) if (segHitsBox(c, _feet, h) || segHitsBox(c, _head, h)) { hit = true; break; } if (hit) break; }
+  houseRad = lerp(houseRad, hit ? 1.3 : 0, 1 - Math.exp(-10 * dt));
+  HOUSE_U.uPip.value.copy(_feet).setY(0.5);
+  HOUSE_U.uRad.value = houseRad < 0.02 ? 0 : houseRad;
 }
 
 // The game view keeps a 4:3 shape: pillarboxed in landscape, placed at the top in portrait (touch controls sit below it).

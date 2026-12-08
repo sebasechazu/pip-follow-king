@@ -67,7 +67,7 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v25`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v46`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -100,9 +100,13 @@ Se agrega una entrada al final del array `SCREENS` (`src/js/06-world.js`): el í
 | `entered` | `true` en la pantalla que marca "entró al Hollow" |
 | `torchX` | Columnas de antorchas de una mazmorra (por defecto `[4, 15]`) |
 
-Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `u` fuente (bloque de 2×2, una sola pieza redonda), `P` inicio (una sola en todo el mundo), `1` Gloop, `2` Thornback, `3` Puffcap, `4` murciélago, `5` escudero, `6` slime que se divide, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
+Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `u` fuente (bloque de 3×3, una sola pieza redonda escalada para llenarlo), `P` inicio (una sola en todo el mundo), `1` Gloop, `2` Thornback, `3` Puffcap, `4` murciélago, `5` escudero, `6` slime que se divide, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
 
-NPCs de la aldea (pantalla `V`): `M` Anciana Marla, `N` Bruna, `O` Odo, `T` Tomás (guardabosques, fila 3, columna 7) y `L` Lía (fila 3, columna 16). `T` y `L` están en `SOLID_CH`, `NPC_CH` y el `switch` de `buildScreen` igual que `M`/`N`/`O`.
+NPCs de la aldea (pantalla `V`, columnas y filas en base 0): `M` Anciana Marla (4,10), `N` Bruna (16,10), `O` Odo (18,3), `T` Tomás (4,3) y `L` Lía (6,3); cada uno al lado de la puerta de su casa, sin pisarla. `T` y `L` están en `SOLID_CH`, `NPC_CH` y el `switch` de `buildScreen` igual que `M`/`N`/`O`.
+
+La aldea tiene 5 casas `h` de 3×2: tres arriba (x=2-4, 6-8 y 16-18, filas 1-2) con la puerta al sur y dos abajo (x=2-4 y 16-18, filas 11-12) con la puerta al norte, hacia la plaza. `addHouse()` centra la puerta en la pared que mira a la plaza (`def.face`, solo el eje z: con un punto único las casas de los costados caían en la pared este/oeste) y devuelve la caja de la casa y la casilla de enfrente (`scr.houses`); el cuerpo va a `HOUSE_MAT` y la puerta a un bloque aparte, para que la ventana transparente nunca la tape.
+
+**Transparencia de las casas:** `HOUSE_MAT` (`06-world.js`) es el material estático con un `discard` tramado en un cilindro alrededor de la línea cámara→Pip (`HOUSE_U.uPip`, `HOUSE_U.uRad`), solo para lo que está entre la cámara y Pip. `updateHouseCut()` (`18-loop.js`) abre y cierra el radio según si alguna caja de `scr.houses` de una pantalla visible corta el segmento cámara→Pip (pies o cabeza): sin pases ni targets nuevos, y las sombras no cambian. La fuente `u` lleva el chorro y cuatro gotas como mallas sueltas dentro de un grupo escalado (`scr.fountain`, `animateFountain()` en `18-loop.js`, también para las pantallas vecinas).
 
 Banderas nuevas: `tomas` (primera charla con Tomás, con `quest` activo), `lia` (primera charla con Lía, con `tomas` activo) y `encargoDone` (encargo de Bruna: 30 monedas por un contenedor de corazón, con `quest` activo). Son booleanas: el guardado las persiste sin cambios.
 
