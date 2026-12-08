@@ -100,7 +100,7 @@ Se agrega una entrada al final del array `SCREENS` (`src/js/06-world.js`): el í
 | `entered` | `true` en la pantalla que marca "entró al Hollow" |
 | `torchX` | Columnas de antorchas de una mazmorra (por defecto `[4, 15]`) |
 
-Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `P` inicio (una sola en todo el mundo), `1` Gloop, `2` Thornback, `3` Puffcap, `4` murciélago, `5` escudero, `6` slime que se divide, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
+Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `u` fuente (bloque de 2×2, una sola pieza redonda), `P` inicio (una sola en todo el mundo), `1` Gloop, `2` Thornback, `3` Puffcap, `4` murciélago, `5` escudero, `6` slime que se divide, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
 
 NPCs de la aldea (pantalla `V`): `M` Anciana Marla, `N` Bruna, `O` Odo, `T` Tomás (guardabosques, fila 3, columna 7) y `L` Lía (fila 3, columna 16). `T` y `L` están en `SOLID_CH`, `NPC_CH` y el `switch` de `buildScreen` igual que `M`/`N`/`O`.
 

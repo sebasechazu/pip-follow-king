@@ -8,7 +8,7 @@ addEventListener('keydown', (e) => {
   if (GAME_KEYS.has(e.code) && !(btn && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault();
   if (e.repeat) return;
   keys.add(e.code);
-  const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn) pressed.add(a);
+  const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn && S.mode !== 'title') pressed.add(a);   // the key that starts the game is not an attack
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
@@ -50,7 +50,7 @@ const stickEnd = (e) => {
 stickZone.addEventListener('pointerup', stickEnd); stickZone.addEventListener('pointercancel', stickEnd);
 for (const [id, act] of [['bA', 'attack'], ['bB', 'block'], ['bC', 'interact']]) {
   const el = $(id);
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else pressed.add(act); titleStart(); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else if (S.mode !== 'title') pressed.add(act); titleStart(); });
   const up = () => { el.classList.remove('dn'); if (act === 'block') tj.b = false; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
 }

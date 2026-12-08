@@ -16,7 +16,7 @@ function pushBlock(b, fx, fz) {
   const scr = S.screen, gx = Math.floor(b.x) + fx, gz = Math.floor(b.z) + fz, gi = gz * GW + gx, tx = gx + 0.5, tz = gz + 0.5;
   if (S.solid[gi] || scr.blocks.some(o => o !== b && Math.floor(o.x) === gx && Math.floor(o.z) === gz)) return;
   if (scr.enemies.some(e => Math.abs(e.x - tx) < 0.45 + e.r && Math.abs(e.z - tz) < 0.45 + e.r) || (scr.boss && hyp(scr.boss.x - tx, scr.boss.z - tz) < 1.7)) return;
-  if (scr.items.some(it => it.perm && Math.abs(it.x - tx) < 0.6 && Math.abs(it.z - tz) < 0.6) || scr.npcs.some(n => Math.abs(n.x - tx) < 0.8 && Math.abs(n.z - tz) < 0.8)) return;
+  if (S.screens.some(s => s.group.visible && s.items.some(it => Math.abs(it.x - tx) < 0.6 && Math.abs(it.z - tz) < 0.6)) || scr.npcs.some(n => Math.abs(n.x - tx) < 0.8 && Math.abs(n.z - tz) < 0.8)) return;   // any item, loose or permanent, on either side of a border
   S.solid[Math.floor(b.z) * GW + Math.floor(b.x)] = 0;
   b.ax = b.x; b.az = b.z; b.x = tx; b.z = tz; b.at = 0.16; S.solid[gi] = 1;
   sfx.push(); checkSwitches(scr);

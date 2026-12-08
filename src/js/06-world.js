@@ -34,10 +34,10 @@ const SCREENS = [
     '####################', '...t.........b.....#', '......bb......2....#', '.t.r.....b.......5.#', '........~~~~~~.....#', '..t....~~~4~~~~.t..#', '.......~~~.a.~~....#', 
     ',,,,,,,......~.....#', '......,~~~~~~~~....#', '...o..,.~~~~...2...#', '......,........b...#', '....t.,..........1.#', '.bb...,,,,,.t....t.#', '.a........,...c....#', 
     '.........,,,.......#'] },
-  { id: 'V', sx: 1, sz: 3, kind: 'village', sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '.........,,,........', '.t..hh...,,,....hh..', '.f..hhT..,,,...Lhh..', '..b.....,,,.........', '...hhh...,,,..hhh...', '.f.hhhM..,,,.Nhhh...', '...hhh...,,,..hhh...', 
-    ',,,,,,,,,,,,,,,,,,,,', '.t...l...,,,s..l....', '..hh.....,,,..Ohhh..', '..hh..w..,,,...hhh..', '....~~~~.,,,........', '.r..~~~~.,,,........', '.........,P,........', 
-    '####################'] },
+  { id: 'V', sx: 1, sz: 3, kind: 'village', face: { x: 10, z: 7 }, sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
+    '.........,,,........', '.t.......,,,..s..t..', '.hh.hhT..,,,.Lhh....', '.hh.hh...,,,..hh.hh.', '.f.......,,,....Ohh.', '.l......,,,,....b...', 
+    ',,,,,,,,,uu,,,,,,,,,', ',,,,,,,,,uu,,,,,,,,,', '.t.....l,,,,...l....', '...hhh...,,,..hhh...', '.f.hhhM..,,,.Nhhh...', '...hhh...,,,..hhh...', 
+    '.t....w..,,,.....t..', '.........,P,........', '####################'] },
   { id: 'F4', sx: 0, sz: 3, kind: 'forest', map: [
     '#........,,,........', '#..t.r...b,.t.t.....', '#....bb...,......t..', '#..1.....t,....t....', '#.........,bb.......', '#.t.......,.........', '#.........,t..2..b..', 
     '#........c,,,,,,,,,,', '#..t.....b..........', '#......bb....t......', '#....5.....3........', '#.t...........b..r..', '#....o........t.....', '#..t.........1......', 
@@ -47,7 +47,7 @@ const SCREENS = [
     ',,,,,..~~~~~~..s...#', '......~~~~~~...3..##', '...t...~~~~..c....##', '.r..........2.....##', '..b......t.......o##', '................3.##', '....t.....b.......##', 
     '####################'] },
 ];
-const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmo'.split(''));
+const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmou'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
   village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
@@ -221,24 +221,41 @@ function relief(x0, z0, x1, z1, step, hFn, cFn, skirt = 0, gap = () => false) {
   return g;
 }
 const HOUSE_ROOFS = [0xe2553d, 0x3d7fd9, 0x8e5bd0, 0x2f9e6b, 0xd98b2b], HOUSE_WALLS = [0xfff1d0, 0xf3e2c0, 0xe6d3b3, 0xdfe6f0];
-function addHouse(B, x, z, w, d, rnd) {   // footprint of w x d tiles; door and windows on the camera side
-  const cx = x + w / 2, cz = z + d / 2, bw = w - 0.2, bd = d - 0.4, fz = cz + bd / 2 + 0.01;
+function addHouse(B, x, z, w, d, rnd, face) {   // footprint of w x d tiles; door and windows on the wall that looks at face (camera side when there is none)
+  const cx = x + w / 2, cz = z + d / 2, bw = w - 0.2, bd = d - 0.4, fz = bd / 2 + 0.01;
+  const dx = face ? face.x - cx : 0, dz = face ? face.z - cz : 1, east = Math.abs(dx) > Math.abs(dz);
+  const a = east ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI);   // 0 sur (camara), PI/2 este, PI norte, -PI/2 oeste
+  const fac = (geo, color, ox, y, oz, sx, sy, sz) => { B.add(geo, color, cx + ox * Math.cos(a) + oz * Math.sin(a), y, cz - ox * Math.sin(a) + oz * Math.cos(a), sx, sy, sz, a); fac.fac = fac; return fac; };
   const roof = HOUSE_ROOFS[(rnd() * HOUSE_ROOFS.length) | 0], wall = HOUSE_WALLS[(rnd() * HOUSE_WALLS.length) | 0];
   const door = (((rnd() * 3) | 0) - 1) * 0.35, side = rnd() < 0.5 ? -1 : 1, wx = door ? -Math.sign(door) * 0.5 : 0.55;
   B.add(GEO.box, wall, cx, 0.7, cz, bw, 1.4, bd).add(GEO.pyr, roof, cx, 1.95, cz, bw * 0.9, 1.1, bd * 0.846);
-  B.add(GEO.box, 0x8a5a2b, cx + door, 0.42, fz, 0.5, 0.84, 0.06).add(GEO.box, 0x8fd3ff, cx + wx, 0.9, fz, 0.34, 0.34, 0.05);
-  if (!door) B.add(GEO.box, 0x8fd3ff, cx - 0.55, 0.9, fz, 0.34, 0.34, 0.05);
+  fac(GEO.box, 0x8a5a2b, door, 0.42, fz, 0.5, 0.84, 0.06).fac(GEO.box, 0x8fd3ff, wx, 0.9, fz, 0.34, 0.34, 0.05);
+  if (!door) fac(GEO.box, 0x8fd3ff, -0.55, 0.9, fz, 0.34, 0.34, 0.05);
   B.add(GEO.box, 0xb5533c, cx + side * (bw / 2 - 0.4), 2.05, cz - bd * 0.27, 0.3, 0.7, 0.3);
-  if (rnd() < 0.6) B.add(GEO.box, 0x8a5a2b, cx + wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).add(GEO.sph, 0xff6b9d, cx + wx - 0.12, 0.76, fz + 0.08, 0.07).add(GEO.sph, 0xffd23c, cx + wx + 0.02, 0.77, fz + 0.08, 0.07).add(GEO.sph, 0xffffff, cx + wx + 0.14, 0.76, fz + 0.08, 0.07);
-  if (rnd() < 0.5) B.add(GEO.cyl, 0x8a5a2b, cx - side * (bw / 2 - 0.25), 0.25, fz - 0.15, 0.17, 0.5, 0.17).add(GEO.tor, 0x4a4f63, cx - side * (bw / 2 - 0.25), 0.36, fz - 0.15, 0.17, 0.17, 0.12, 0, Math.PI / 2);
+  if (rnd() < 0.6) fac(GEO.box, 0x8a5a2b, wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).fac(GEO.sph, 0xff6b9d, wx - 0.12, 0.76, fz + 0.08, 0.07).fac(GEO.sph, 0xffd23c, wx + 0.02, 0.77, fz + 0.08, 0.07).fac(GEO.sph, 0xffffff, wx + 0.14, 0.76, fz + 0.08, 0.07);
+  if (rnd() < 0.5) B.add(GEO.cyl, 0x8a5a2b, cx - side * (bw / 2 - 0.25), 0.25, cz + fz - 0.15, 0.17, 0.5, 0.17).add(GEO.tor, 0x4a4f63, cx - side * (bw / 2 - 0.25), 0.36, cz + fz - 0.15, 0.17, 0.17, 0.12, 0, Math.PI / 2);
   if (rnd() < 0.5) for (const [dx, dy] of [[-0.09, 0.09], [0.09, 0.09], [0, 0.24]]) B.add(GEO.cyl, 0x9a6b3c, cx + side * (bw / 2 - 0.2) + dx, dy, cz, 0.09, 0.5, 0.09, 0, Math.PI / 2);   // woodpile against the side wall
-  return { x: cx + side * (bw / 2 - 0.4), y: 2.45, z: cz - bd * 0.27 };   // chimney top, for the smoke
+  return { x: cx + side * (bw / 2 - 0.4), y: 2.45, z: cz - bd * 0.27,   // chimney top, for the smoke
+    door: { x: cx + door * Math.cos(a) + fz * Math.sin(a), z: cz - door * Math.sin(a) + fz * Math.cos(a), wall: east ? (dx > 0 ? 'este' : 'oeste') : (dz > 0 ? 'sur' : 'norte') } };
 }
 function addFence(B, x, z, tile) {
   const lx = x + 0.5, lz = z + 0.5;
   B.add(GEO.box, 0xb9834f, lx, 0.25, lz, 0.14, 0.5, 0.14);
   for (const [dx, dz] of [[1, 0], [0, 1]]) if (tile(x + dx, z + dz) === 'f')
     B.add(GEO.box, 0xd9a066, lx + dx * 0.5, 0.36, lz + dz * 0.5, dx ? 1 : 0.07, 0.07, dz ? 1 : 0.07).add(GEO.box, 0xd9a066, lx + dx * 0.5, 0.18, lz + dz * 0.5, dx ? 1 : 0.07, 0.07, dz ? 1 : 0.07);
+}
+// The village fountain: one merged piece for the whole block of u tiles, centred on the corner they share. Round plinth and basin with a stone rim,
+// water in the bottom, a pillar with a bowl and a jet, and two stones at the corners of the block.
+function fountainGeo() {
+  return partGeo('fountain', () => {
+    const B = new Builder();
+    B.add(GEO.cyl, 0xa9aeb8, 0, 0.04, 0, 0.98, 0.08, 0.98).add(GEO.cyl, 0xb8bcc8, 0, 0.17, 0, 0.8, 0.26, 0.8)
+      .add(GEO.tor, 0xd5d9e2, 0, 0.34, 0, 0.72, 0.72, 0.62, 0, Math.PI / 2).add(GEO.cyl, 0x3d8fd1, 0, 0.32, 0, 0.6, 0.02, 0.6)
+      .add(GEO.cyl, 0xc9cdd6, 0, 0.6, 0, 0.15, 0.62, 0.15).add(GEO.cyl, 0xd5d9e2, 0, 0.95, 0, 0.4, 0.09, 0.4)
+      .add(GEO.cyl, 0x6fdcf5, 0, 1.0, 0, 0.33, 0.02, 0.33).add(GEO.sph, 0x8fd3ff, 0, 1.08, 0, 0.13).add(GEO.cyl, 0xbfe9ff, 0, 1.32, 0, 0.05, 0.4, 0.05)
+      .add(GEO.lump, 0x8a847c, 0.82, 0.08, 0.8, 0.2, 0.14, 0.18, 0.7).add(GEO.lump, 0x7d7770, -0.8, 0.07, -0.82, 0.17, 0.12, 0.2, 2.1);
+    return B;
+  });
 }
 function addRock(B, x, z, rnd, moss) {
   const s = 0.8 + rnd() * 0.45;
@@ -299,11 +316,11 @@ function makeFloor(scr) {
       }
     for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
       const ch = scr.map[z][x];
-      if (ch === ',') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
+      if (ch === ',' || ch === 'u') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
     }
     for (let i = 0; i < 1100; i++) {   // pebbles on the path, blades on the grass
       const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
-      if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
+      if (ch === ',' || ch === 'u') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
       else if (ch === '.' || ch === 'P') { g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(190,255,150,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - 5 - rnd() * 6); g.stroke(); }
     }
     if (scr.kind !== 'village') drawShore(g, scr, px);   // the village fountain has a stone rim and no beach
@@ -454,12 +471,12 @@ function makeFlowers(list) {
 }
 
 function buildScreen(def, idx) {
-  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], wells: [], puffs: [], fountain: null, solved: false, seal: null, boss: null, enemies: [] };
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], wells: [], puffs: [], fountain: null, fountains: [], solved: false, seal: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
   const B = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
-  const tufts = [], flowers = [], water = [];
+  const tufts = [], flowers = [], water = [], us = [];
   for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
     const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
     S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) && !NPC_CH.has(ch) ? 1 : 0;   // people walk around: they collide as entities, not as their start tile
@@ -481,9 +498,10 @@ function buildScreen(def, idx) {
         else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
       case '~': water.push([x, z]); break;
+      case 'u': us.push([x, z]); break;
       case 't': addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4); break;
       case 'r': addRock(B, lx, lz, rnd, !dun); break;
-      case 'h': if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') { let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++; scr.chimneys.push({ ...addHouse(B, x, z, w, d, rnd), t: rnd() * 0.6 }); } break;
+      case 'h': if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') { let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++; scr.chimneys.push({ ...addHouse(B, x, z, w, d, rnd, def.face), t: rnd() * 0.6 }); } break;
       case 'f': addFence(B, x, z, tile); break;
       case 'b': { const m = put(new THREE.Mesh(BUSH_GEOS[(rnd() * BUSH_GEOS.length) | 0], MAT.static)); m.rotation.y = (rnd() - 0.5) * 0.8; m.castShadow = m.receiveShadow = true; scr.bushes.set(gi, { mesh: m, x: wx, z: wz }); break; }
       case 'G': { const g = { gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeGate()) }; g.mesh.rotation.y = Math.PI / 2; scr.gates.push(g); break; }
@@ -523,19 +541,11 @@ function buildScreen(def, idx) {
     cliffWall(B, 0, SW, scr.ox, 0.5, p >= 0 ? { x: scr.ox + p + 0.5, rx: 1.62, ry: 2.3 } : null);
   }
   scr.group.add(makeFloor(scr));
-  if (water.length) {
-    scr.group.add(makeWater(scr, water, def.kind === 'village'));   // the fountain fills its stone rim, with no sand inside
-    if (def.kind === 'village') {   // stone rim and centre piece of the village fountain
-      for (const [x, z] of water) {
-        if (tile(x, z - 1) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.5, 0.13, z + 0.02, 1.12, 0.26, 0.16);
-        if (tile(x, z + 1) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.5, 0.13, z + 0.98, 1.12, 0.26, 0.16);
-        if (tile(x - 1, z) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.02, 0.13, z + 0.5, 0.16, 0.26, 1.12);
-        if (tile(x + 1, z) !== '~') B.add(GEO.box, 0xc9cdd6, x + 0.98, 0.13, z + 0.5, 0.16, 0.26, 1.12);
-      }
-      const cx = water.reduce((a, w) => a + w[0], 0) / water.length + 0.5, cz = water.reduce((a, w) => a + w[1], 0) / water.length + 0.5;
-      B.add(GEO.cyl, 0xc9cdd6, cx, 0.4, cz, 0.18, 0.8, 0.18).add(GEO.cyl, 0xdfe3ea, cx, 0.8, cz, 0.5, 0.1, 0.5).add(GEO.sph, 0x8fd3ff, cx, 1.0, cz, 0.16);
-      const jet = new THREE.Mesh(GEO.cyl, mat(0xbfe9ff, { rough: 0.1 })); jet.position.set(cx, 1.25, cz); jet.scale.set(0.05, 0.5, 0.05); jet.castShadow = false; scr.group.add(jet); scr.fountain = jet;
-    }
+  if (water.length) scr.group.add(makeWater(scr, water, def.kind === 'village'));
+  if (us.length) {   // one piece for the whole block of u, centred on the corner its tiles share
+    const cx = (Math.min(...us.map(t => t[0])) + Math.max(...us.map(t => t[0])) + 1) / 2, cz = (Math.min(...us.map(t => t[1])) + Math.max(...us.map(t => t[1])) + 1) / 2;
+    const m = new THREE.Mesh(fountainGeo(), MAT.static); m.name = 'fountain'; m.position.set(cx, 0, cz); m.castShadow = m.receiveShadow = true; scr.group.add(m);
+    scr.fountains.push({ x: scr.ox + cx, z: scr.oz + cz, tiles: us.length });
   }
   scr.group.add(B.buildChunks(CHUNK));
   if (tufts.length) scr.group.add(chunked(tufts, CHUNK * 2, makeGrass));   // tufts and flowers are small: blocks twice as big keep the draw calls down

@@ -129,6 +129,7 @@ function layoutTouch(vw, w, portrait) {
 function tick(dt) {   // one simulation step (also driven manually by the test hook)
   timeU.value += dt;
   readInput();
+  if (S.mode !== 'play') hidePrompt();   // end screens, pause and dialogue: no prompt left over from the last frame in play
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
   $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
@@ -155,7 +156,7 @@ function frame(now) {
   renderer.info.reset();
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
-  if ((fpsAcc += Math.min(raw, 0.1)) > 0 && ++fpsN >= 120) {   // drop resolution if the device cannot hold the frame rate
+  if ((fpsAcc += Math.min(raw, 0.1)) > 0 && ++fpsN >= 120) {   // drop resolution if the device cannot hold the frame rate, raise it again when there is headroom
     const avg = fpsAcc / fpsN; fpsAcc = fpsN = 0;
     if (avg > 1 / 48 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
   }

@@ -6,7 +6,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = false;
-let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);   // the ceiling: the automatic drop may go below it and climb back to it
+let pixelRatio = maxPixelRatio;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x10131c);

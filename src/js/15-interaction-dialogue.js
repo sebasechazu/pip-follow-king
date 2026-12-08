@@ -10,6 +10,7 @@ function updateInteraction() {
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
 }
+function hidePrompt() { S.target = null; $('bC').classList.remove('hot'); promptEl.classList.remove('on'); }
 function doInteract(it) {
   const p = S.p;
   S.talk = it.kind === 'npc' ? it : null;   // only conversations with people zoom the camera
