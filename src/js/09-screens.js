@@ -8,7 +8,7 @@ const LOOK_T = 0.6;   // seconds of light/background cross-fade between zones
 function populate(s) {   // comes into view: fresh enemies, and the king if he is still alive
   s.populated = true;
   for (const sp of s.spawns) if (!S.dead.includes(sp.id)) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z, false, sp));   // killed ones never come back
-  if (s.isBoss && !S.flags.bossDead) s.boss = makeBoss(s);
+  if (bossAlive(s)) s.boss = BOSSES[s.bossKind].make(s);
 }
 function depopulate(s) {   // left behind: everything comes back fresh the next time it is in view
   s.populated = false;
@@ -27,7 +27,7 @@ function showOnly(cur) {   // only the current zone: from outside the dungeon is
   S.scenery.in.visible = z === 1; S.scenery.out.visible = z === 0;
 }
 function setLook(scr, instant) {   // light and background glide from what is on screen now to the theme of the new screen
-  const to = LOOKS[scr.isBoss ? 'boss' : scr.kind];
+  const to = LOOKS[bossAlive(scr) ? 'boss' : scr.kind];
   S.look = instant ? { from: to, to, k: 1 } : { from: { sky: hemi.color.clone(), gnd: hemi.groundColor.clone(), hi: hemi.intensity, sun: sun.color.clone(), si: sun.intensity, bg: scene.background.clone() }, to, k: 0 };
   applyLook(0);
 }
@@ -50,12 +50,13 @@ function enterScreen(scr, instant) {
   S.proj.length = 0;
   if (!instant) S.grace = 0.6;   // a moment before anything in the new screen can hurt
   setLook(scr, instant);
-  Sound.play(THEMES[scr.isBoss ? 'boss' : scr.kind].song);
+  Sound.play(THEMES[bossAlive(scr) ? 'boss' : scr.kind].song);
   if (scr.entered) S.flags.entered = true;
   if (instant) S.cam.snap = true;   // a teleport (tp, continue, respawn) moves the camera with Pip; walking across an edge glides
   showOnly(scr);
   S.solids = S.screens.filter(s => s.group.visible).flatMap(s => [...s.npcs, ...s.chests, ...s.signs, ...s.blocks]);   // what is in view collides, border or no border
   $('bossbar').classList.toggle('hidden', !scr.boss);
+  if (scr.boss) $('bossname').textContent = scr.boss.name;   // the name comes from the boss, not from the page
   if (scr.boss && !scr.boss.roared) { scr.boss.roared = true; sfx.roar(); }
   setObjective();
   saveGame();   // changing screen is a milestone; ignored at the title and while a save is being applied

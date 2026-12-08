@@ -78,7 +78,7 @@ function swordHit() {
   const p = S.p, scr = S.screen, fx = Math.sin(p.dir), fz = Math.cos(p.dir), R = 1.5;
   const reach = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); return d < R + r && (d < 0.7 || (dx * fx + dz * fz) / d > 0.3); };
   let any = false;
-  for (const s of S.screens) if (s.group.visible) for (const e of [...s.enemies]) {   // a copy: the swing that splits a slime must not hit its halves
+  for (const s of S.screens) if (s.group.visible) for (const e of [...s.enemies]) {   // a copy: the swing that splits a spider must not hit its spiderlings
     if (e.dead || !reach(e.x, e.z, e.r)) continue;
     any = true;
     damageEnemy(e, p.lvl, e.x - p.x, e.z - p.z, false);
@@ -86,7 +86,7 @@ function swordHit() {
   const b = scr.boss;   // the boss lives in scr.boss, not in the enemy list
   if (b && !b.dead && reach(b.x, b.z, b.r)) {
     any = true;
-    if (b.vuln) hitBoss(b, p.lvl); else { sfx.tink(); burst(b.x - fx * 0.9, 0.7, b.z - fz * 0.9, 0xffffff, 4, 2); }
+    if (b.vuln) b.hit(p.lvl); else { sfx.tink(); burst(b.x - fx * 0.9, 0.7, b.z - fz * 0.9, 0xffffff, 4, 2); }
   }
   for (const s of S.screens) if (s.group.visible) for (let gz = Math.floor(p.z - 2) - s.oz; gz <= Math.floor(p.z + 2) - s.oz; gz++) for (let gx = Math.floor(p.x - 2) - s.ox; gx <= Math.floor(p.x + 2) - s.ox; gx++) {
     const gi = (s.oz + gz) * GW + s.ox + gx;   // bushes on either side of an open border can be cut

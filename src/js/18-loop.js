@@ -260,7 +260,7 @@ window.__game = {
   tick,
   internals: { nearestFree, freeAt, addItem, openSeal },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
-  hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; hitBoss(b, 99); } },
+  hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
   look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),

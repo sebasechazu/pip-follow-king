@@ -28,6 +28,7 @@ function buildPerson(o) {
     if (o.hat === 'bun') b.add(GEO.sph, hair, 0, 0.06, -0.05, 0.3, 0.27, 0.29).add(GEO.sph, hair, 0, 0.33, -0.08, 0.13);
     else if (o.hat === 'cap') b.add(GEO.sph, hair, 0, 0.02, -0.06, 0.295, 0.26, 0.28).add(GEO.hemi, acc, 0, 0.07, 0, 0.305, 0.27, 0.305).add(GEO.box, acc, 0, 0.09, 0.27, 0.34, 0.035, 0.2);
     else if (o.hat === 'bandana') b.add(GEO.sph, hair, 0, 0.06, -0.05, 0.3, 0.26, 0.29).add(GEO.tor, acc, 0, 0.13, 0, 0.285, 0.285, 0.22, 0, Math.PI / 2);
+    else if (o.hat === 'hood') b.add(GEO.sph, hair, 0, 0.03, -0.05, 0.32, 0.3, 0.31).add(GEO.cone, hair, 0, 0.3, -0.2, 0.15, 0.3, 0.15, 0, -0.7, 0);
     else b.add(GEO.sph, hair, 0, 0.05, -0.05, 0.3, 0.27, 0.29);
     return b;
   }), M));
@@ -104,72 +105,28 @@ function buildHero() {
   return { root, body, head, armL, armR, legL, legR, sword, shield, slash, eyes, tails, mats, blade };
 }
 
-function buildBlob() {
-  const M = enemyMat({ rough: 0.15 }), mats = [M];
+function buildToad() {   // a fat toad: wide flat body, warty back, bulging eyes on top, big hind legs that push off when it hops
+  const M = enemyMat({ rough: 0.45 }), mats = [M];
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  const body = 0x5fd35a, belly = 0xb4f5a4, spot = 0x2f9e44, shine = 0xf0fff0, leaf = 0x2f9e44, dark = 0x1d2430;
-  g.add(piece(partGeo('blob', () => new Builder()
-    .add(GEO.sph, body, 0, 0.3, 0, 0.42, 0.35, 0.42).add(GEO.sph, belly, 0, 0.22, 0.17, 0.29, 0.22, 0.29)
-    .add(GEO.sph, spot, -0.25, 0.43, -0.15, 0.12, 0.07, 0.12).add(GEO.sph, spot, 0.21, 0.49, -0.2, 0.1, 0.06, 0.1).add(GEO.sph, spot, 0.06, 0.58, -0.06, 0.08, 0.05, 0.08)
-    .add(GEO.sph, shine, -0.14, 0.57, 0.14, 0.12, 0.05, 0.07, 0, 0, 0.5).add(GEO.sph, shine, -0.28, 0.43, 0.2, 0.05, 0.035, 0.04)), M));
-  const eyes = piece(partGeo('blobEyes', () => { const b = new Builder();
-    for (const s of [-1, 1]) b.add(GEO.sph, 0xffffff, s * 0.15, 0, 0.3, 0.1, 0.115, 0.07).add(GEO.sph, dark, s * 0.15, -0.01, 0.355, 0.052, 0.062, 0.03).add(GEO.sph, 0xffffff, s * 0.132, 0.03, 0.38, 0.02, 0.02, 0.012);
-    return b; }), M, 0, 0.36, 0);
+  const skin = 0x6f8f3c, skinD = 0x55732c, belly = 0xe3dba0, wart = 0x47612a, leg = 0x5d7a33, dark = 0x1d2430;
+  g.add(piece(partGeo('toad', () => {
+    const b = new Builder().add(GEO.sph, skin, 0, 0.27, -0.03, 0.42, 0.3, 0.45).add(GEO.sph, belly, 0, 0.18, 0.2, 0.3, 0.2, 0.27)
+      .add(GEO.sph, skin, 0, 0.35, 0.27, 0.31, 0.21, 0.23)   // head
+      .add(GEO.sph, skin, -0.22, 0.52, 0.27, 0.15, 0.13, 0.14).add(GEO.sph, skin, 0.22, 0.52, 0.27, 0.15, 0.13, 0.14)   // eye bumps
+      .add(GEO.sph, dark, 0, 0.31, 0.45, 0.28, 0.035, 0.07);   // wide mouth
+    for (const [x, y, z, r] of [[-0.2, 0.47, -0.2, 0.07], [0.16, 0.5, -0.12, 0.06], [0.02, 0.54, -0.28, 0.075], [-0.08, 0.46, 0.05, 0.05], [0.27, 0.4, -0.3, 0.06]]) b.add(GEO.sph, wart, x, y, z, r, r * 0.6, r);
+    for (const s of [-1, 1]) b.add(GEO.cap, leg, s * 0.33, 0.14, 0.2, 0.07, 0.05, 0.07, 0, 0, 0.5);   // front legs
+    return b;
+  }), M));
+  const eyes = piece(partGeo('toadEyes', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.sph, 0xf5d43b, s * 0.22, 0, 0.02, 0.115, 0.11, 0.1).add(GEO.sph, dark, s * 0.22, 0, 0.1, 0.055, 0.06, 0.035);
+    return b; }), M, 0, 0.56, 0.32);
   g.add(eyes);
-  const mouth = piece(partGeo('unitDark', () => new Builder().add(GEO.sph, dark, 0, 0, 0, 1)), M, 0, 0.22, 0.42); mouth.scale.set(0.085, 0.03, 0.03); g.add(mouth);
-  const sprout = piece(partGeo('blobSprout', () => new Builder()
-    .add(GEO.cyl, leaf, 0, 0.07, 0, 0.03, 0.16, 0.03)
-    .add(GEO.sph, 0x37b24d, 0.16, 0.22, 0, 0.2, 0.045, 0.11, 0, 0, 0.55).add(GEO.sph, 0x37b24d, -0.16, 0.22, 0, 0.2, 0.045, 0.11, 0, 0, -0.55)
-    .add(GEO.sph, 0x8ce99a, 0.16, 0.25, 0, 0.12, 0.02, 0.04, 0, 0, 0.55).add(GEO.sph, 0x8ce99a, -0.16, 0.25, 0, 0.12, 0.02, 0.04, 0, 0, -0.55)), M, 0, 0.58, 0);
-  g.add(sprout);   // two big leaves that sway as it hops
-  return { root, g, eyes, mouth, sprout, mats, color: 0x5fd35a };
-}
-
-function buildBeetle() {
-  const M = enemyMat({ rough: 0.35 }), mats = [M];
-  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  const shell = 0x8a5ad6, shellD = 0x5c3499, head = 0x3d2a63, spike = 0xffd23c, dark = 0x1d2430;
-  g.add(piece(partGeo('beetle', () => new Builder()
-    .add(GEO.sph, shell, 0, 0.31, 0.13, 0.4, 0.3, 0.29).add(GEO.sph, shellD, 0, 0.3, -0.05, 0.43, 0.32, 0.29).add(GEO.sph, shell, 0, 0.27, -0.25, 0.36, 0.27, 0.27)   // three shell segments
-    .add(GEO.sph, 0x2b1d47, 0, 0.2, -0.45, 0.19, 0.13, 0.13)
-    .add(GEO.sph, head, 0, 0.25, 0.42, 0.25, 0.2, 0.21)
-    .add(GEO.cone, spike, -0.17, 0.45, 0.52, 0.075, 0.34, 0.075, 0, 0.75, 0.35).add(GEO.cone, spike, 0.17, 0.45, 0.52, 0.075, 0.34, 0.075, 0, 0.75, -0.35)   // horns
-    .add(GEO.cone, spike, 0, 0.66, 0.1, 0.085, 0.28, 0.085).add(GEO.cone, spike, 0, 0.68, -0.16, 0.085, 0.28, 0.085)
-    .add(GEO.cone, spike, -0.26, 0.5, -0.02, 0.075, 0.24, 0.075, 0, 0, 0.65).add(GEO.cone, spike, 0.26, 0.5, -0.02, 0.075, 0.24, 0.075, 0, 0, -0.65)
-    .add(GEO.cone, spike, -0.21, 0.45, -0.3, 0.065, 0.2, 0.065, 0, 0, 0.65).add(GEO.cone, spike, 0.21, 0.45, -0.3, 0.065, 0.2, 0.065, 0, 0, -0.65)), M));
-  const eyes = piece(partGeo('beetleEyes', () => { const b = new Builder();
-    for (const s of [-1, 1]) b.add(GEO.sph, 0xffffff, s * 0.12, 0, 0.5, 0.075, 0.085, 0.05).add(GEO.sph, dark, s * 0.12, 0, 0.545, 0.04, 0.05, 0.025).add(GEO.sph, 0xffffff, s * 0.105, 0.025, 0.565, 0.015, 0.015, 0.01);
-    return b; }), M, 0, 0.31, 0);
-  g.add(eyes);
-  const mand = [-1, 1].map((s) => { const m = piece(partGeo('beetleMand', () => new Builder().add(GEO.cone, spike, 0, 0, 0.08, 0.05, 0.22, 0.05, 0, Math.PI / 2, 0)), M, s * 0.11, 0.2, 0.55); g.add(m); return { m, s }; });   // mandibles that snap
-  const legGeo = partGeo('beetleLeg', () => new Builder()   // femur, tibia and a claw, drawn for the right side and mirrored for the left
-    .add(GEO.cap, head, 0.065, 0.025, 0, 0.04, 0.055, 0.04, 0, 0, -1.2).add(GEO.cap, 0x2b1d47, 0.165, -0.03, 0, 0.032, 0.07, 0.032, 0, 0, -2.73).add(GEO.sph, spike, 0.2, -0.11, 0, 0.045));
-  const legs = [];
-  for (const z of [0.22, 0, -0.22]) for (const s of [-1, 1]) { const l = piece(legGeo, M, s * 0.33, 0.16, z); l.scale.x = s; g.add(l); legs.push(l); }
-  return { root, g, eyes, mand, legs, mats, color: 0x7b4bc4 };
-}
-
-function buildSpore() {
-  const M = enemyMat({ rough: 0.4 }), mats = [M];
-  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  const stem = 0xfff1d6, gill = 0xd9bf94, cap = 0xe5484d, capD = 0xa82a38, dot = 0xffffff, dark = 0x1d2430, blush = 0xffb3c1, foot = 0x8a5a2b;
-  g.add(piece(partGeo('spore', () => new Builder()
-    .add(GEO.cyl, stem, 0, 0.2, 0, 0.19, 0.4, 0.19).add(GEO.sph, stem, 0, 0.08, 0, 0.24, 0.1, 0.24)
-    .add(GEO.sph, 0xe9d3ad, 0, 0.35, 0, 0.22, 0.07, 0.22)
-    .add(GEO.sph, foot, -0.17, 0.07, 0.3, 0.12, 0.08, 0.17).add(GEO.sph, foot, 0.17, 0.07, 0.3, 0.12, 0.08, 0.17)   // feet peeking out from under the cap
-    .add(GEO.sph, blush, -0.15, 0.18, 0.13, 0.05, 0.03, 0.02).add(GEO.sph, blush, 0.15, 0.18, 0.13, 0.05, 0.03, 0.02)
-    .add(GEO.sph, dark, 0, 0.13, 0.185, 0.04, 0.02, 0.012)), M));
-  const capM = new THREE.Group(); capM.position.set(0, 0.34, 0); g.add(capM);   // squashes and wobbles as it lobs spores (scale.y is its height)
-  capM.add(piece(partGeo('sporeCap', () => new Builder()
-    .add(GEO.hemi, cap, 0, 0, 0, 0.47, 1, 0.47).add(GEO.cyl, capD, 0, -0.03, 0, 0.48, 0.1, 0.48)
-    .add(GEO.tor, gill, 0, -0.07, 0, 0.3, 0.3, 0.3, 0, Math.PI / 2, 0)
-    .add(GEO.sph, dot, 0, 0.96, 0, 0.1, 0.07, 0.1).add(GEO.sph, dot, 0, 0.66, 0.35, 0.1, 0.06, 0.1)
-    .add(GEO.sph, dot, -0.36, 0.56, -0.12, 0.1, 0.06, 0.1).add(GEO.sph, dot, 0.36, 0.56, -0.12, 0.1, 0.06, 0.1).add(GEO.sph, dot, 0, 0.68, -0.34, 0.1, 0.06, 0.1)), M));
-  const eyes = piece(partGeo('sporeEyes', () => { const b = new Builder();
-    for (const s of [-1, 1]) b.add(GEO.sph, dark, s * 0.08, 0, 0.17, 0.038, 0.055, 0.02).add(GEO.sph, dot, s * 0.068, 0.02, 0.19, 0.014, 0.014, 0.008);
-    return b; }), M, 0, 0.24, 0);
-  g.add(eyes);
-  return { root, g, capM, eyes, mats, color: 0xe5484d };
+  const legs = piece(partGeo('toadLegs', () => { const b = new Builder();   // both hind legs, pivoting at the hips
+    for (const s of [-1, 1]) b.add(GEO.sph, leg, s * 0.38, -0.03, -0.08, 0.17, 0.13, 0.22).add(GEO.sph, skinD, s * 0.55, -0.13, 0.1, 0.11, 0.04, 0.2).add(GEO.sph, skinD, s * 0.5, -0.13, -0.2, 0.09, 0.04, 0.14);   // folded legs splayed out to the sides
+    return b; }), M, 0, 0.16, -0.1);
+  g.add(legs);
+  return { root, g, eyes, legs, mats, color: 0x6f8f3c };
 }
 
 const BAT_SHADOW_GEO = new THREE.CircleGeometry(0.3, 20), BAT_SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false });
@@ -228,35 +185,122 @@ function buildShielder() {
   return { root, g, eyes, footL: feet[0], footR: feet[1], mats, color: 0x9aa5bd };
 }
 
-function buildSlime(mini) {
-  const s = mini ? 0.6 : 1, k = mini ? 'm' : 'b';   // the halves of a split slime
-  const jelly = enemyMat({ rough: 0.1, opacity: 0.6 }), core = enemyMat({ rough: 0.3 }), mats = [jelly, core];
+function buildSpider(mini) {   // a big spider: two body segments, a bright mark on the back and eight jointed legs in four pairs that scuttle; the halves are its spiderlings
+  const s = mini ? 0.6 : 1, k = mini ? 'm' : 'b';
+  const M = enemyMat({ rough: 0.4 }), mats = [M];
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  g.add(piece(partGeo('slime' + k, () => new Builder()
-    .add(GEO.sph, 0x3bc9db, 0, 0.3 * s, 0, 0.46 * s, 0.38 * s, 0.46 * s)
-    .add(GEO.sph, 0x3bc9db, -0.17 * s, 0.62 * s, 0, 0.12 * s).add(GEO.sph, 0x3bc9db, 0.15 * s, 0.6 * s, 0.05 * s, 0.1 * s)), jelly));   // twin blobs, so it is not a Gloop
-  g.add(piece(partGeo('slimeCore' + k, () => new Builder()
-    .add(GEO.sph, 0xffd43b, 0, 0.3 * s, 0, 0.27 * s, 0.22 * s, 0.27 * s).add(GEO.sph, 0xfff6c2, -0.1 * s, 0.44 * s, 0.12 * s, 0.08 * s)
-    .add(GEO.sph, 0xffffff, 0.2 * s, 0.42 * s, -0.14 * s, 0.05 * s).add(GEO.sph, 0xffffff, -0.24 * s, 0.26 * s, -0.16 * s, 0.04 * s)), core));   // the nucleus shows through the jelly
-  const eyes = piece(partGeo('slimeEyes' + k, () => { const b = new Builder();
-    for (const q of [-1, 1]) b.add(GEO.sph, 0xffffff, q * 0.16 * s, 0, 0.34 * s, 0.1 * s, 0.115 * s, 0.07 * s).add(GEO.sph, 0x1d2430, q * 0.16 * s, 0, 0.4 * s, 0.05 * s, 0.06 * s, 0.03 * s);
-    return b; }), core, 0, 0.38 * s, 0);
+  const body = 0x3a2f4d, bodyD = 0x2a2138, mark = 0xe8590c, leg = 0x241c30, dark = 0x1d2430, white = 0xffffff, eye = 0xff4d6d;
+  g.add(piece(partGeo('spider' + k, () => new Builder()
+    .add(GEO.sph, body, 0, 0.36 * s, -0.22 * s, 0.36 * s, 0.3 * s, 0.42 * s)   // abdomen
+    .add(GEO.sph, mark, 0, 0.62 * s, -0.24 * s, 0.13 * s, 0.05 * s, 0.2 * s)   // mark on the back: reads from above
+    .add(GEO.sph, bodyD, 0, 0.32 * s, 0.2 * s, 0.25 * s, 0.21 * s, 0.26 * s)   // head
+    .add(GEO.cone, leg, -0.08 * s, 0.22 * s, 0.44 * s, 0.045 * s, 0.14 * s, 0.045 * s, 0, Math.PI / 2, 0).add(GEO.cone, leg, 0.08 * s, 0.22 * s, 0.44 * s, 0.045 * s, 0.14 * s, 0.045 * s, 0, Math.PI / 2, 0)), M));   // fangs
+  const eyes = piece(partGeo('spiderEyes' + k, () => { const b = new Builder();
+    for (const q of [-1, 1]) b.add(GEO.sph, white, q * 0.1 * s, 0, 0.03 * s, 0.07 * s, 0.07 * s, 0.05 * s).add(GEO.sph, eye, q * 0.1 * s, 0, 0.07 * s, 0.035 * s, 0.04 * s, 0.02 * s).add(GEO.sph, eye, q * 0.19 * s, 0.02 * s, -0.01 * s, 0.03 * s);
+    return b; }), M, 0, 0.42 * s, 0.4 * s);
   g.add(eyes);
-  const mouth = piece(partGeo('unitDark', () => new Builder().add(GEO.sph, 0x1d2430, 0, 0, 0, 1)), core, 0, 0.24 * s, 0.47 * s); mouth.scale.set(0.085 * s, 0.03 * s, 0.03 * s); g.add(mouth);
-  return { root, g, eyes, mouth, mats, color: 0x3bc9db };
+  const addLeg = (b, a) => {   // one jointed leg: out and up to the knee, then down to the ground; a = yaw from straight out (negative = forward)
+    const c = Math.cos(a), sn = Math.sin(a), p1 = 0.6, p2 = 1.15, L1 = 0.34 * s, L2 = 0.5 * s;
+    const bx = c * 0.15 * s, bz = -sn * 0.15 * s;
+    const kx = bx + c * L1 * Math.cos(p1), ky = L1 * Math.sin(p1), kz = bz - sn * L1 * Math.cos(p1);
+    const fx = kx + c * L2 * Math.cos(p2), fy = ky - L2 * Math.sin(p2), fz = kz - sn * L2 * Math.cos(p2);
+    b.add(GEO.cyl, leg, (bx + kx) / 2, ky / 2, (bz + kz) / 2, 0.04 * s, L1, 0.04 * s, a, 0, -(Math.PI / 2 - p1))
+      .add(GEO.cyl, leg, (kx + fx) / 2, (ky + fy) / 2, (kz + fz) / 2, 0.032 * s, L2, 0.032 * s, a, 0, -(Math.PI / 2 + p2))
+      .add(GEO.sph, leg, kx, ky, kz, 0.055 * s);
+  };
+  const legs = [[-0.8, -0.3], [Math.PI + 0.8, Math.PI + 0.3], [0.3, 0.8], [Math.PI - 0.3, Math.PI - 0.8]].map((l) => {   // right-front, left-front, right-back, left-back; each swings around the body
+    const p = piece(partGeo('spiderLegs' + k + l.join(','), () => { const b = new Builder(); for (const a of l) addLeg(b, a); return b; }), M, 0, 0.3 * s, 0);
+    g.add(p); return p;
+  });
+  return { root, g, eyes, legs, s, mats, color: 0x3a2f4d };
 }
 
-function buildBoss() {
+function buildArcher() {   // a hooded person with a quiver and a big canted bow: the bow arc and the arrow on the string read from above
+  const p = buildPerson({ top: 0x4a5a3a, bottom: 0x2f2a26, acc: 0x8a2b2b, hair: 0x24332a, hat: 'hood', skin: 0xe0b48c });
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g); g.add(p.root);
+  const M = p.mats[0], wood = 0x8a5a2b, cloak = 0x24332a, dark = 0x1d2430, white = 0xffffff, red = 0xc92a2a, shaft = 0xd9b382;
+  p.body.add(piece(partGeo('archerGear', () => new Builder()
+    .add(GEO.cone, cloak, 0, 0.42, -0.15, 0.31, 0.62, 0.2)   // cloak
+    .add(GEO.cyl, 0x6b4a2e, 0.15, 0.52, -0.24, 0.07, 0.46, 0.07, 0, 0.4, 0.3)   // quiver slung across the back
+    .add(GEO.box, white, 0.24, 0.78, -0.34, 0.05, 0.16, 0.02, 0, 0.4, 0.3).add(GEO.box, red, 0.28, 0.74, -0.36, 0.05, 0.12, 0.02, 0, 0.4, 0.3)), M));   // fletchings
+  const bow = new THREE.Group(); bow.position.set(0, 0.5, 0.36); bow.rotation.z = 1.0; p.body.add(bow);   // canted, so the arc shows from above whatever way he faces
+  bow.add(piece(partGeo('archerBow', () => {
+    const b = new Builder(), R = 0.5, N = 8, A = 1.12, P = (a) => [R * Math.sin(a), -0.9 * R * (1 - Math.cos(a))];   // [y, z]: limbs curve back towards the archer
+    for (let i = 0; i < N; i++) { const a0 = -A + i * 2 * A / N, a1 = a0 + 2 * A / N, [y0, z0] = P(a0), [y1, z1] = P(a1); b.add(GEO.cyl, wood, 0, (y0 + y1) / 2, (z0 + z1) / 2, 0.034, hyp(y1 - y0, z1 - z0), 0.034, 0, Math.atan2(z1 - z0, y1 - y0), 0); }
+    const [ty, tz] = P(A); b.add(GEO.cyl, white, 0, 0, tz, 0.012, ty * 2, 0.012);   // string
+    return b;
+  }), M));
+  const arrow = piece(ARROW_GEO, M);
+  bow.add(arrow); arrow.visible = false;   // only while he draws
+  return { root, g, eyes: p.eyes, legs: p.legs, armL: p.armL, armR: p.armR, bow, arrow, mats: p.mats, color: 0x4a5a3a };
+}
+
+const ARROW_GEO = partGeo('arrow', () => new Builder()   // also the projectile: shaft, head and fletching, pointing along +z
+  .add(GEO.cyl, 0xd9b382, 0, 0, 0, 0.03, 0.7, 0.03, 0, Math.PI / 2, 0).add(GEO.cone, 0xe8eef5, 0, 0, 0.42, 0.075, 0.18, 0.075, 0, Math.PI / 2, 0)
+  .add(GEO.box, 0xffffff, 0, 0, -0.29, 0.16, 0.02, 0.14).add(GEO.box, 0xffffff, 0, 0, -0.29, 0.02, 0.16, 0.14));
+
+function buildRam() {   // woolly body on four legs, dark face and two big curled horns: reads as a ram from above
+  const M = enemyMat({ rough: 0.55 }), mats = [M];
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  const wool = 0xf1e8d8, woolD = 0xd3c4a6, face = 0x4a3b34, hoof = 0x2b1f1a, horn = 0xe3b866, hornD = 0xa8793a, dark = 0x1d2430, white = 0xffffff;
+  g.add(piece(partGeo('ram', () => {
+    const b = new Builder().add(GEO.sph, wool, 0, 0.42, -0.06, 0.31, 0.27, 0.42)   // fleece
+      .add(GEO.sph, woolD, 0, 0.46, 0.2, 0.27, 0.24, 0.22).add(GEO.sph, wool, 0, 0.4, -0.4, 0.24, 0.22, 0.2)   // chest and rump
+      .add(GEO.sph, wool, -0.2, 0.5, -0.12, 0.18, 0.16, 0.2).add(GEO.sph, wool, 0.2, 0.5, -0.12, 0.18, 0.16, 0.2)   // shoulder fluff
+      .add(GEO.sph, face, 0, 0.47, 0.42, 0.19, 0.18, 0.21).add(GEO.sph, hoof, 0, 0.4, 0.6, 0.09, 0.07, 0.06)   // head and muzzle
+      .add(GEO.sph, wool, 0, 0.63, 0.36, 0.15, 0.1, 0.14).add(GEO.sph, woolD, 0, 0.45, -0.6, 0.09, 0.09, 0.1);   // forelock and tail
+    for (const s of [-1, 1]) b.add(GEO.tor, horn, s * 0.23, 0.5, 0.36, 0.2, 0.2, 0.2, Math.PI / 2, 0, 0).add(GEO.tor, hornD, s * 0.25, 0.5, 0.32, 0.11, 0.11, 0.11, Math.PI / 2, 0, 0);   // horns curling back beside the head
+    return b;
+  }), M));
+  const eyes = piece(partGeo('ramEyes', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.sph, white, s * 0.12, 0, 0, 0.055, 0.065, 0.04).add(GEO.sph, dark, s * 0.12, -0.005, 0.035, 0.03, 0.038, 0.02);
+    return b; }), M, 0, 0.55, 0.55);
+  g.add(eyes);
+  const legGeo = partGeo('ramLeg', () => new Builder().add(GEO.cap, face, 0, -0.1, 0, 0.06, 0.06, 0.06).add(GEO.cyl, hoof, 0, -0.21, 0, 0.07, 0.06, 0.07));
+  const legs = [];
+  for (const z of [0.22, -0.3]) for (const s of [-1, 1]) { const l = piece(legGeo, M, s * 0.17, 0.26, z); g.add(l); legs.push(l); }   // front-left, front-right, back-left, back-right
+  return { root, g, eyes, legs, mats, color: 0xf1e8d8 };
+}
+
+// Ram horn: an open spiral that leaves the head thick, thins out and ends pointing forward. Built once for the right side; the left horn is its mirror image.
+const HORN_GEO = (() => {
+  const N = 24, M = 8, pos = [], idx = [];
+  const u = new THREE.Vector3(0.35, 0.25, -0.9).normalize(), v = new THREE.Vector3(0.75, -0.6, 0.1).normalize(), w = new THREE.Vector3().crossVectors(u, v).normalize();   // plane of the curl: back and up, then out and down
+  const c = new THREE.Vector3(), t = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i <= N; i++) {
+    const k = i / N, a = k * 3.5, R = 0.55 * (1 - 0.3 * k), r = 0.23 * (1 - k) + 0.01;   // the curl tightens and the horn thins toward the tip
+    c.set(0, 0, 0).addScaledVector(u, R * Math.sin(a)).addScaledVector(v, 0.55 - R * Math.cos(a));
+    t.set(0, 0, 0).addScaledVector(u, Math.cos(a)).addScaledVector(v, Math.sin(a)).normalize();
+    n.crossVectors(w, t);
+    for (let j = 0; j < M; j++) { const b = j / M * TAU, cs = Math.cos(b) * r, sn = Math.sin(b) * r; pos.push(c.x + n.x * cs + w.x * sn, c.y + n.y * cs + w.y * sn, c.z + n.z * cs + w.z * sn); }
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M; idx.push(a, b, a + M, b, b + M, a + M); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+})();
+
+function buildBoss(o = {}) {   // o: other colours and horns instead of a crown (the Baron)
   const [mats, mm] = matsOf();
-  const stem = mm(0xf3e3c3), cap = mm(0x6a3fb0), spot = mm(0xff5fa2), gold = mm(0xffc93c, { rough: 0.25, metal: 0.6 }), white = mm(0xffffff), dark = mm(0x1d2430), cape = mm(0xb0305c), blush = mm(0xff9ab8, { rough: 0.6 });
+  const stem = mm(o.stem ?? 0xf3e3c3), cap = mm(o.cap ?? 0x6a3fb0), spot = mm(o.spot ?? 0xff5fa2), gold = mm(o.gold ?? 0xffc93c, { rough: 0.25, metal: 0.6 }), white = mm(0xffffff), dark = mm(0x1d2430), cape = mm(o.cape ?? 0xb0305c), blush = mm(o.blush ?? 0xff9ab8, { rough: 0.6 });
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
   g.add(mk(GEO.cyl, stem, 0, 0.5, 0, 0.62, 1.0, 0.62), mk(GEO.cyl, stem, 0, 0.06, 0, 0.7, 0.12, 0.7));   // body with a flared foot
   const capM = mk(GEO.hemi, cap, 0, 0.85, 0, 1.35, 1.05, 1.35); g.add(capM);
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; g.add(mk(GEO.sph, spot, Math.sin(a) * 0.9, 1.63, Math.cos(a) * 0.9, 0.2, 0.1, 0.2)); }
   const crown = new THREE.Group(); crown.position.y = 1.88; g.add(crown);
-  const ring = mk(GEO.tor, gold, 0, 0, 0, 0.42, 0.42, 0.32); ring.rotation.x = Math.PI / 2; crown.add(ring);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; crown.add(mk(GEO.cone, gold, Math.sin(a) * 0.42, 0.16, Math.cos(a) * 0.42, 0.11, 0.36, 0.11)); }
-  crown.add(mk(GEO.sph, spot, 0, 0.02, 0.44, 0.07));   // jewel
+  if (o.horns) {   // the Baron: bone ram horns, plus a snout and heavy brows that stick out of the cap, so his facing reads from above
+    const horn = mm(0xdccfae, { rough: 0.75 });
+    for (const s of [-1, 1]) crown.add(mk(HORN_GEO, horn, s * 0.9, -0.4, -0.1, s, 1, 1));   // scale.x = -1 mirrors the right horn
+    g.add(mk(GEO.sph, stem, 0, 0.55, 1.22, 0.42, 0.32, 0.52));   // snout
+    for (const s of [-1, 1]) {
+      g.add(mk(GEO.sph, dark, s * 0.14, 0.68, 1.66, 0.06, 0.05, 0.05));   // nostrils
+      const brow = mk(GEO.box, dark, s * 0.42, 1.14, 1.3, 0.52, 0.1, 0.22); brow.rotation.z = s * 0.42; g.add(brow);
+    }
+  } else {
+    const ring = mk(GEO.tor, gold, 0, 0, 0, 0.42, 0.42, 0.32); ring.rotation.x = Math.PI / 2; crown.add(ring);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; crown.add(mk(GEO.cone, gold, Math.sin(a) * 0.42, 0.16, Math.cos(a) * 0.42, 0.11, 0.36, 0.11)); }
+    crown.add(mk(GEO.sph, spot, 0, 0.02, 0.44, 0.07));   // jewel
+  }
   const eyes = new THREE.Group(); g.add(eyes);
   for (const s of [-1, 1]) {
     eyes.add(mk(GEO.sph, white, s * 0.24, 0.62, 0.55, 0.14, 0.16, 0.08), mk(GEO.sph, dark, s * 0.22, 0.6, 0.62, 0.06, 0.07, 0.03), mk(GEO.sph, white, s * 0.2, 0.63, 0.645, 0.025, 0.025, 0.015));
@@ -267,7 +311,7 @@ function buildBoss() {
   const mkArm = (s) => { const a = new THREE.Group(); a.position.set(s * 0.66, 0.72, 0.1); g.add(a); a.add(mk(GEO.cap, stem, 0, -0.2, 0, 0.11, 0.14, 0.11), mk(GEO.sph, stem, 0, -0.4, 0, 0.14)); return a; };
   const armL = mkArm(-1), armR = mkArm(1);
   g.add(mk(GEO.box, cape, 0, 0.62, -0.64, 1.1, 1.0, 0.08));
-  return { root, g, capM, crown, eyes, mouth, armL, armR, mats, color: 0x6a3fb0 };
+  return { root, g, capM, crown, eyes, mouth, armL, armR, mats, color: o.cap ?? 0x6a3fb0 };
 }
 
 // ---- props ----

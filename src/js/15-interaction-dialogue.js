@@ -5,7 +5,7 @@ function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
   for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
   const k = S.screen.boss;   // he is solid (Pip stops 1.43 from his centre), so the same reach is measured from his body
-  if (k && S.flags.encargoDone && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
+  if (k && k.talk && S.flags.encargoDone && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
   if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
@@ -31,8 +31,8 @@ function doInteract(it) {
   ], () => {   // peaceful ending: same clean-up as his death, no damage and no drops
     const s = S.screen, b = s.boss;
     S.flags.pacifico = true; S.flags.bossDead = true;
-    if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
-    for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); s.group.remove(e.root); for (const m of e.mats) m.dispose(); }   // the Gloops he summoned fade away with him: no drop, no hit sound, not recorded in S.dead
+    if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; $('bossbar').classList.add('hidden'); }
+    for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); s.group.remove(e.root); for (const m of e.mats) m.dispose(); }   // the toads he summoned fade away with him: no drop, no hit sound, not recorded in S.dead
     s.enemies.length = 0;
     S.mode = 'winwait'; S.endT = 1.2; Sound.play(null);
   });

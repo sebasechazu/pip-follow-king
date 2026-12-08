@@ -116,7 +116,7 @@ body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(
       <span class="pill off" id="swpill"><i class="ic"><svg viewBox="0 0 24 24"><path fill="#9fe8ff" stroke="#1b4a66" stroke-width=".8" d="M19.5 2.5 21.5 4.5 10 16l-2-2L19.5 2.5zM6.2 13.8l4 4-1.4 1.4-1.3-1.3-2.1 2.1-1.4-1.4 2.1-2.1-1.3-1.3z"/></svg></i></span>
     </div>
     <div id="obj"></div>
-    <div id="bossbar" class="hidden"><div id="bossname">REY GLOOMCROWN</div><div class="bar"><i id="bossfill"></i></div></div>
+    <div id="bossbar" class="hidden"><div id="bossname"></div><div class="bar"><i id="bossfill"></i></div></div>
     <div id="toast"></div>
     <div id="prompt"></div>
   </div>
@@ -400,6 +400,7 @@ function buildPerson(o) {
     if (o.hat === 'bun') b.add(GEO.sph, hair, 0, 0.06, -0.05, 0.3, 0.27, 0.29).add(GEO.sph, hair, 0, 0.33, -0.08, 0.13);
     else if (o.hat === 'cap') b.add(GEO.sph, hair, 0, 0.02, -0.06, 0.295, 0.26, 0.28).add(GEO.hemi, acc, 0, 0.07, 0, 0.305, 0.27, 0.305).add(GEO.box, acc, 0, 0.09, 0.27, 0.34, 0.035, 0.2);
     else if (o.hat === 'bandana') b.add(GEO.sph, hair, 0, 0.06, -0.05, 0.3, 0.26, 0.29).add(GEO.tor, acc, 0, 0.13, 0, 0.285, 0.285, 0.22, 0, Math.PI / 2);
+    else if (o.hat === 'hood') b.add(GEO.sph, hair, 0, 0.03, -0.05, 0.32, 0.3, 0.31).add(GEO.cone, hair, 0, 0.3, -0.2, 0.15, 0.3, 0.15, 0, -0.7, 0);
     else b.add(GEO.sph, hair, 0, 0.05, -0.05, 0.3, 0.27, 0.29);
     return b;
   }), M));
@@ -476,72 +477,28 @@ function buildHero() {
   return { root, body, head, armL, armR, legL, legR, sword, shield, slash, eyes, tails, mats, blade };
 }
 
-function buildBlob() {
-  const M = enemyMat({ rough: 0.15 }), mats = [M];
+function buildToad() {   // a fat toad: wide flat body, warty back, bulging eyes on top, big hind legs that push off when it hops
+  const M = enemyMat({ rough: 0.45 }), mats = [M];
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  const body = 0x5fd35a, belly = 0xb4f5a4, spot = 0x2f9e44, shine = 0xf0fff0, leaf = 0x2f9e44, dark = 0x1d2430;
-  g.add(piece(partGeo('blob', () => new Builder()
-    .add(GEO.sph, body, 0, 0.3, 0, 0.42, 0.35, 0.42).add(GEO.sph, belly, 0, 0.22, 0.17, 0.29, 0.22, 0.29)
-    .add(GEO.sph, spot, -0.25, 0.43, -0.15, 0.12, 0.07, 0.12).add(GEO.sph, spot, 0.21, 0.49, -0.2, 0.1, 0.06, 0.1).add(GEO.sph, spot, 0.06, 0.58, -0.06, 0.08, 0.05, 0.08)
-    .add(GEO.sph, shine, -0.14, 0.57, 0.14, 0.12, 0.05, 0.07, 0, 0, 0.5).add(GEO.sph, shine, -0.28, 0.43, 0.2, 0.05, 0.035, 0.04)), M));
-  const eyes = piece(partGeo('blobEyes', () => { const b = new Builder();
-    for (const s of [-1, 1]) b.add(GEO.sph, 0xffffff, s * 0.15, 0, 0.3, 0.1, 0.115, 0.07).add(GEO.sph, dark, s * 0.15, -0.01, 0.355, 0.052, 0.062, 0.03).add(GEO.sph, 0xffffff, s * 0.132, 0.03, 0.38, 0.02, 0.02, 0.012);
-    return b; }), M, 0, 0.36, 0);
+  const skin = 0x6f8f3c, skinD = 0x55732c, belly = 0xe3dba0, wart = 0x47612a, leg = 0x5d7a33, dark = 0x1d2430;
+  g.add(piece(partGeo('toad', () => {
+    const b = new Builder().add(GEO.sph, skin, 0, 0.27, -0.03, 0.42, 0.3, 0.45).add(GEO.sph, belly, 0, 0.18, 0.2, 0.3, 0.2, 0.27)
+      .add(GEO.sph, skin, 0, 0.35, 0.27, 0.31, 0.21, 0.23)   // head
+      .add(GEO.sph, skin, -0.22, 0.52, 0.27, 0.15, 0.13, 0.14).add(GEO.sph, skin, 0.22, 0.52, 0.27, 0.15, 0.13, 0.14)   // eye bumps
+      .add(GEO.sph, dark, 0, 0.31, 0.45, 0.28, 0.035, 0.07);   // wide mouth
+    for (const [x, y, z, r] of [[-0.2, 0.47, -0.2, 0.07], [0.16, 0.5, -0.12, 0.06], [0.02, 0.54, -0.28, 0.075], [-0.08, 0.46, 0.05, 0.05], [0.27, 0.4, -0.3, 0.06]]) b.add(GEO.sph, wart, x, y, z, r, r * 0.6, r);
+    for (const s of [-1, 1]) b.add(GEO.cap, leg, s * 0.33, 0.14, 0.2, 0.07, 0.05, 0.07, 0, 0, 0.5);   // front legs
+    return b;
+  }), M));
+  const eyes = piece(partGeo('toadEyes', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.sph, 0xf5d43b, s * 0.22, 0, 0.02, 0.115, 0.11, 0.1).add(GEO.sph, dark, s * 0.22, 0, 0.1, 0.055, 0.06, 0.035);
+    return b; }), M, 0, 0.56, 0.32);
   g.add(eyes);
-  const mouth = piece(partGeo('unitDark', () => new Builder().add(GEO.sph, dark, 0, 0, 0, 1)), M, 0, 0.22, 0.42); mouth.scale.set(0.085, 0.03, 0.03); g.add(mouth);
-  const sprout = piece(partGeo('blobSprout', () => new Builder()
-    .add(GEO.cyl, leaf, 0, 0.07, 0, 0.03, 0.16, 0.03)
-    .add(GEO.sph, 0x37b24d, 0.16, 0.22, 0, 0.2, 0.045, 0.11, 0, 0, 0.55).add(GEO.sph, 0x37b24d, -0.16, 0.22, 0, 0.2, 0.045, 0.11, 0, 0, -0.55)
-    .add(GEO.sph, 0x8ce99a, 0.16, 0.25, 0, 0.12, 0.02, 0.04, 0, 0, 0.55).add(GEO.sph, 0x8ce99a, -0.16, 0.25, 0, 0.12, 0.02, 0.04, 0, 0, -0.55)), M, 0, 0.58, 0);
-  g.add(sprout);   // two big leaves that sway as it hops
-  return { root, g, eyes, mouth, sprout, mats, color: 0x5fd35a };
-}
-
-function buildBeetle() {
-  const M = enemyMat({ rough: 0.35 }), mats = [M];
-  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  const shell = 0x8a5ad6, shellD = 0x5c3499, head = 0x3d2a63, spike = 0xffd23c, dark = 0x1d2430;
-  g.add(piece(partGeo('beetle', () => new Builder()
-    .add(GEO.sph, shell, 0, 0.31, 0.13, 0.4, 0.3, 0.29).add(GEO.sph, shellD, 0, 0.3, -0.05, 0.43, 0.32, 0.29).add(GEO.sph, shell, 0, 0.27, -0.25, 0.36, 0.27, 0.27)   // three shell segments
-    .add(GEO.sph, 0x2b1d47, 0, 0.2, -0.45, 0.19, 0.13, 0.13)
-    .add(GEO.sph, head, 0, 0.25, 0.42, 0.25, 0.2, 0.21)
-    .add(GEO.cone, spike, -0.17, 0.45, 0.52, 0.075, 0.34, 0.075, 0, 0.75, 0.35).add(GEO.cone, spike, 0.17, 0.45, 0.52, 0.075, 0.34, 0.075, 0, 0.75, -0.35)   // horns
-    .add(GEO.cone, spike, 0, 0.66, 0.1, 0.085, 0.28, 0.085).add(GEO.cone, spike, 0, 0.68, -0.16, 0.085, 0.28, 0.085)
-    .add(GEO.cone, spike, -0.26, 0.5, -0.02, 0.075, 0.24, 0.075, 0, 0, 0.65).add(GEO.cone, spike, 0.26, 0.5, -0.02, 0.075, 0.24, 0.075, 0, 0, -0.65)
-    .add(GEO.cone, spike, -0.21, 0.45, -0.3, 0.065, 0.2, 0.065, 0, 0, 0.65).add(GEO.cone, spike, 0.21, 0.45, -0.3, 0.065, 0.2, 0.065, 0, 0, -0.65)), M));
-  const eyes = piece(partGeo('beetleEyes', () => { const b = new Builder();
-    for (const s of [-1, 1]) b.add(GEO.sph, 0xffffff, s * 0.12, 0, 0.5, 0.075, 0.085, 0.05).add(GEO.sph, dark, s * 0.12, 0, 0.545, 0.04, 0.05, 0.025).add(GEO.sph, 0xffffff, s * 0.105, 0.025, 0.565, 0.015, 0.015, 0.01);
-    return b; }), M, 0, 0.31, 0);
-  g.add(eyes);
-  const mand = [-1, 1].map((s) => { const m = piece(partGeo('beetleMand', () => new Builder().add(GEO.cone, spike, 0, 0, 0.08, 0.05, 0.22, 0.05, 0, Math.PI / 2, 0)), M, s * 0.11, 0.2, 0.55); g.add(m); return { m, s }; });   // mandibles that snap
-  const legGeo = partGeo('beetleLeg', () => new Builder()   // femur, tibia and a claw, drawn for the right side and mirrored for the left
-    .add(GEO.cap, head, 0.065, 0.025, 0, 0.04, 0.055, 0.04, 0, 0, -1.2).add(GEO.cap, 0x2b1d47, 0.165, -0.03, 0, 0.032, 0.07, 0.032, 0, 0, -2.73).add(GEO.sph, spike, 0.2, -0.11, 0, 0.045));
-  const legs = [];
-  for (const z of [0.22, 0, -0.22]) for (const s of [-1, 1]) { const l = piece(legGeo, M, s * 0.33, 0.16, z); l.scale.x = s; g.add(l); legs.push(l); }
-  return { root, g, eyes, mand, legs, mats, color: 0x7b4bc4 };
-}
-
-function buildSpore() {
-  const M = enemyMat({ rough: 0.4 }), mats = [M];
-  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  const stem = 0xfff1d6, gill = 0xd9bf94, cap = 0xe5484d, capD = 0xa82a38, dot = 0xffffff, dark = 0x1d2430, blush = 0xffb3c1, foot = 0x8a5a2b;
-  g.add(piece(partGeo('spore', () => new Builder()
-    .add(GEO.cyl, stem, 0, 0.2, 0, 0.19, 0.4, 0.19).add(GEO.sph, stem, 0, 0.08, 0, 0.24, 0.1, 0.24)
-    .add(GEO.sph, 0xe9d3ad, 0, 0.35, 0, 0.22, 0.07, 0.22)
-    .add(GEO.sph, foot, -0.17, 0.07, 0.3, 0.12, 0.08, 0.17).add(GEO.sph, foot, 0.17, 0.07, 0.3, 0.12, 0.08, 0.17)   // feet peeking out from under the cap
-    .add(GEO.sph, blush, -0.15, 0.18, 0.13, 0.05, 0.03, 0.02).add(GEO.sph, blush, 0.15, 0.18, 0.13, 0.05, 0.03, 0.02)
-    .add(GEO.sph, dark, 0, 0.13, 0.185, 0.04, 0.02, 0.012)), M));
-  const capM = new THREE.Group(); capM.position.set(0, 0.34, 0); g.add(capM);   // squashes and wobbles as it lobs spores (scale.y is its height)
-  capM.add(piece(partGeo('sporeCap', () => new Builder()
-    .add(GEO.hemi, cap, 0, 0, 0, 0.47, 1, 0.47).add(GEO.cyl, capD, 0, -0.03, 0, 0.48, 0.1, 0.48)
-    .add(GEO.tor, gill, 0, -0.07, 0, 0.3, 0.3, 0.3, 0, Math.PI / 2, 0)
-    .add(GEO.sph, dot, 0, 0.96, 0, 0.1, 0.07, 0.1).add(GEO.sph, dot, 0, 0.66, 0.35, 0.1, 0.06, 0.1)
-    .add(GEO.sph, dot, -0.36, 0.56, -0.12, 0.1, 0.06, 0.1).add(GEO.sph, dot, 0.36, 0.56, -0.12, 0.1, 0.06, 0.1).add(GEO.sph, dot, 0, 0.68, -0.34, 0.1, 0.06, 0.1)), M));
-  const eyes = piece(partGeo('sporeEyes', () => { const b = new Builder();
-    for (const s of [-1, 1]) b.add(GEO.sph, dark, s * 0.08, 0, 0.17, 0.038, 0.055, 0.02).add(GEO.sph, dot, s * 0.068, 0.02, 0.19, 0.014, 0.014, 0.008);
-    return b; }), M, 0, 0.24, 0);
-  g.add(eyes);
-  return { root, g, capM, eyes, mats, color: 0xe5484d };
+  const legs = piece(partGeo('toadLegs', () => { const b = new Builder();   // both hind legs, pivoting at the hips
+    for (const s of [-1, 1]) b.add(GEO.sph, leg, s * 0.38, -0.03, -0.08, 0.17, 0.13, 0.22).add(GEO.sph, skinD, s * 0.55, -0.13, 0.1, 0.11, 0.04, 0.2).add(GEO.sph, skinD, s * 0.5, -0.13, -0.2, 0.09, 0.04, 0.14);   // folded legs splayed out to the sides
+    return b; }), M, 0, 0.16, -0.1);
+  g.add(legs);
+  return { root, g, eyes, legs, mats, color: 0x6f8f3c };
 }
 
 const BAT_SHADOW_GEO = new THREE.CircleGeometry(0.3, 20), BAT_SHADOW_MAT = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false });
@@ -600,35 +557,122 @@ function buildShielder() {
   return { root, g, eyes, footL: feet[0], footR: feet[1], mats, color: 0x9aa5bd };
 }
 
-function buildSlime(mini) {
-  const s = mini ? 0.6 : 1, k = mini ? 'm' : 'b';   // the halves of a split slime
-  const jelly = enemyMat({ rough: 0.1, opacity: 0.6 }), core = enemyMat({ rough: 0.3 }), mats = [jelly, core];
+function buildSpider(mini) {   // a big spider: two body segments, a bright mark on the back and eight jointed legs in four pairs that scuttle; the halves are its spiderlings
+  const s = mini ? 0.6 : 1, k = mini ? 'm' : 'b';
+  const M = enemyMat({ rough: 0.4 }), mats = [M];
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
-  g.add(piece(partGeo('slime' + k, () => new Builder()
-    .add(GEO.sph, 0x3bc9db, 0, 0.3 * s, 0, 0.46 * s, 0.38 * s, 0.46 * s)
-    .add(GEO.sph, 0x3bc9db, -0.17 * s, 0.62 * s, 0, 0.12 * s).add(GEO.sph, 0x3bc9db, 0.15 * s, 0.6 * s, 0.05 * s, 0.1 * s)), jelly));   // twin blobs, so it is not a Gloop
-  g.add(piece(partGeo('slimeCore' + k, () => new Builder()
-    .add(GEO.sph, 0xffd43b, 0, 0.3 * s, 0, 0.27 * s, 0.22 * s, 0.27 * s).add(GEO.sph, 0xfff6c2, -0.1 * s, 0.44 * s, 0.12 * s, 0.08 * s)
-    .add(GEO.sph, 0xffffff, 0.2 * s, 0.42 * s, -0.14 * s, 0.05 * s).add(GEO.sph, 0xffffff, -0.24 * s, 0.26 * s, -0.16 * s, 0.04 * s)), core));   // the nucleus shows through the jelly
-  const eyes = piece(partGeo('slimeEyes' + k, () => { const b = new Builder();
-    for (const q of [-1, 1]) b.add(GEO.sph, 0xffffff, q * 0.16 * s, 0, 0.34 * s, 0.1 * s, 0.115 * s, 0.07 * s).add(GEO.sph, 0x1d2430, q * 0.16 * s, 0, 0.4 * s, 0.05 * s, 0.06 * s, 0.03 * s);
-    return b; }), core, 0, 0.38 * s, 0);
+  const body = 0x3a2f4d, bodyD = 0x2a2138, mark = 0xe8590c, leg = 0x241c30, dark = 0x1d2430, white = 0xffffff, eye = 0xff4d6d;
+  g.add(piece(partGeo('spider' + k, () => new Builder()
+    .add(GEO.sph, body, 0, 0.36 * s, -0.22 * s, 0.36 * s, 0.3 * s, 0.42 * s)   // abdomen
+    .add(GEO.sph, mark, 0, 0.62 * s, -0.24 * s, 0.13 * s, 0.05 * s, 0.2 * s)   // mark on the back: reads from above
+    .add(GEO.sph, bodyD, 0, 0.32 * s, 0.2 * s, 0.25 * s, 0.21 * s, 0.26 * s)   // head
+    .add(GEO.cone, leg, -0.08 * s, 0.22 * s, 0.44 * s, 0.045 * s, 0.14 * s, 0.045 * s, 0, Math.PI / 2, 0).add(GEO.cone, leg, 0.08 * s, 0.22 * s, 0.44 * s, 0.045 * s, 0.14 * s, 0.045 * s, 0, Math.PI / 2, 0)), M));   // fangs
+  const eyes = piece(partGeo('spiderEyes' + k, () => { const b = new Builder();
+    for (const q of [-1, 1]) b.add(GEO.sph, white, q * 0.1 * s, 0, 0.03 * s, 0.07 * s, 0.07 * s, 0.05 * s).add(GEO.sph, eye, q * 0.1 * s, 0, 0.07 * s, 0.035 * s, 0.04 * s, 0.02 * s).add(GEO.sph, eye, q * 0.19 * s, 0.02 * s, -0.01 * s, 0.03 * s);
+    return b; }), M, 0, 0.42 * s, 0.4 * s);
   g.add(eyes);
-  const mouth = piece(partGeo('unitDark', () => new Builder().add(GEO.sph, 0x1d2430, 0, 0, 0, 1)), core, 0, 0.24 * s, 0.47 * s); mouth.scale.set(0.085 * s, 0.03 * s, 0.03 * s); g.add(mouth);
-  return { root, g, eyes, mouth, mats, color: 0x3bc9db };
+  const addLeg = (b, a) => {   // one jointed leg: out and up to the knee, then down to the ground; a = yaw from straight out (negative = forward)
+    const c = Math.cos(a), sn = Math.sin(a), p1 = 0.6, p2 = 1.15, L1 = 0.34 * s, L2 = 0.5 * s;
+    const bx = c * 0.15 * s, bz = -sn * 0.15 * s;
+    const kx = bx + c * L1 * Math.cos(p1), ky = L1 * Math.sin(p1), kz = bz - sn * L1 * Math.cos(p1);
+    const fx = kx + c * L2 * Math.cos(p2), fy = ky - L2 * Math.sin(p2), fz = kz - sn * L2 * Math.cos(p2);
+    b.add(GEO.cyl, leg, (bx + kx) / 2, ky / 2, (bz + kz) / 2, 0.04 * s, L1, 0.04 * s, a, 0, -(Math.PI / 2 - p1))
+      .add(GEO.cyl, leg, (kx + fx) / 2, (ky + fy) / 2, (kz + fz) / 2, 0.032 * s, L2, 0.032 * s, a, 0, -(Math.PI / 2 + p2))
+      .add(GEO.sph, leg, kx, ky, kz, 0.055 * s);
+  };
+  const legs = [[-0.8, -0.3], [Math.PI + 0.8, Math.PI + 0.3], [0.3, 0.8], [Math.PI - 0.3, Math.PI - 0.8]].map((l) => {   // right-front, left-front, right-back, left-back; each swings around the body
+    const p = piece(partGeo('spiderLegs' + k + l.join(','), () => { const b = new Builder(); for (const a of l) addLeg(b, a); return b; }), M, 0, 0.3 * s, 0);
+    g.add(p); return p;
+  });
+  return { root, g, eyes, legs, s, mats, color: 0x3a2f4d };
 }
 
-function buildBoss() {
+function buildArcher() {   // a hooded person with a quiver and a big canted bow: the bow arc and the arrow on the string read from above
+  const p = buildPerson({ top: 0x4a5a3a, bottom: 0x2f2a26, acc: 0x8a2b2b, hair: 0x24332a, hat: 'hood', skin: 0xe0b48c });
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g); g.add(p.root);
+  const M = p.mats[0], wood = 0x8a5a2b, cloak = 0x24332a, dark = 0x1d2430, white = 0xffffff, red = 0xc92a2a, shaft = 0xd9b382;
+  p.body.add(piece(partGeo('archerGear', () => new Builder()
+    .add(GEO.cone, cloak, 0, 0.42, -0.15, 0.31, 0.62, 0.2)   // cloak
+    .add(GEO.cyl, 0x6b4a2e, 0.15, 0.52, -0.24, 0.07, 0.46, 0.07, 0, 0.4, 0.3)   // quiver slung across the back
+    .add(GEO.box, white, 0.24, 0.78, -0.34, 0.05, 0.16, 0.02, 0, 0.4, 0.3).add(GEO.box, red, 0.28, 0.74, -0.36, 0.05, 0.12, 0.02, 0, 0.4, 0.3)), M));   // fletchings
+  const bow = new THREE.Group(); bow.position.set(0, 0.5, 0.36); bow.rotation.z = 1.0; p.body.add(bow);   // canted, so the arc shows from above whatever way he faces
+  bow.add(piece(partGeo('archerBow', () => {
+    const b = new Builder(), R = 0.5, N = 8, A = 1.12, P = (a) => [R * Math.sin(a), -0.9 * R * (1 - Math.cos(a))];   // [y, z]: limbs curve back towards the archer
+    for (let i = 0; i < N; i++) { const a0 = -A + i * 2 * A / N, a1 = a0 + 2 * A / N, [y0, z0] = P(a0), [y1, z1] = P(a1); b.add(GEO.cyl, wood, 0, (y0 + y1) / 2, (z0 + z1) / 2, 0.034, hyp(y1 - y0, z1 - z0), 0.034, 0, Math.atan2(z1 - z0, y1 - y0), 0); }
+    const [ty, tz] = P(A); b.add(GEO.cyl, white, 0, 0, tz, 0.012, ty * 2, 0.012);   // string
+    return b;
+  }), M));
+  const arrow = piece(ARROW_GEO, M);
+  bow.add(arrow); arrow.visible = false;   // only while he draws
+  return { root, g, eyes: p.eyes, legs: p.legs, armL: p.armL, armR: p.armR, bow, arrow, mats: p.mats, color: 0x4a5a3a };
+}
+
+const ARROW_GEO = partGeo('arrow', () => new Builder()   // also the projectile: shaft, head and fletching, pointing along +z
+  .add(GEO.cyl, 0xd9b382, 0, 0, 0, 0.03, 0.7, 0.03, 0, Math.PI / 2, 0).add(GEO.cone, 0xe8eef5, 0, 0, 0.42, 0.075, 0.18, 0.075, 0, Math.PI / 2, 0)
+  .add(GEO.box, 0xffffff, 0, 0, -0.29, 0.16, 0.02, 0.14).add(GEO.box, 0xffffff, 0, 0, -0.29, 0.02, 0.16, 0.14));
+
+function buildRam() {   // woolly body on four legs, dark face and two big curled horns: reads as a ram from above
+  const M = enemyMat({ rough: 0.55 }), mats = [M];
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  const wool = 0xf1e8d8, woolD = 0xd3c4a6, face = 0x4a3b34, hoof = 0x2b1f1a, horn = 0xe3b866, hornD = 0xa8793a, dark = 0x1d2430, white = 0xffffff;
+  g.add(piece(partGeo('ram', () => {
+    const b = new Builder().add(GEO.sph, wool, 0, 0.42, -0.06, 0.31, 0.27, 0.42)   // fleece
+      .add(GEO.sph, woolD, 0, 0.46, 0.2, 0.27, 0.24, 0.22).add(GEO.sph, wool, 0, 0.4, -0.4, 0.24, 0.22, 0.2)   // chest and rump
+      .add(GEO.sph, wool, -0.2, 0.5, -0.12, 0.18, 0.16, 0.2).add(GEO.sph, wool, 0.2, 0.5, -0.12, 0.18, 0.16, 0.2)   // shoulder fluff
+      .add(GEO.sph, face, 0, 0.47, 0.42, 0.19, 0.18, 0.21).add(GEO.sph, hoof, 0, 0.4, 0.6, 0.09, 0.07, 0.06)   // head and muzzle
+      .add(GEO.sph, wool, 0, 0.63, 0.36, 0.15, 0.1, 0.14).add(GEO.sph, woolD, 0, 0.45, -0.6, 0.09, 0.09, 0.1);   // forelock and tail
+    for (const s of [-1, 1]) b.add(GEO.tor, horn, s * 0.23, 0.5, 0.36, 0.2, 0.2, 0.2, Math.PI / 2, 0, 0).add(GEO.tor, hornD, s * 0.25, 0.5, 0.32, 0.11, 0.11, 0.11, Math.PI / 2, 0, 0);   // horns curling back beside the head
+    return b;
+  }), M));
+  const eyes = piece(partGeo('ramEyes', () => { const b = new Builder();
+    for (const s of [-1, 1]) b.add(GEO.sph, white, s * 0.12, 0, 0, 0.055, 0.065, 0.04).add(GEO.sph, dark, s * 0.12, -0.005, 0.035, 0.03, 0.038, 0.02);
+    return b; }), M, 0, 0.55, 0.55);
+  g.add(eyes);
+  const legGeo = partGeo('ramLeg', () => new Builder().add(GEO.cap, face, 0, -0.1, 0, 0.06, 0.06, 0.06).add(GEO.cyl, hoof, 0, -0.21, 0, 0.07, 0.06, 0.07));
+  const legs = [];
+  for (const z of [0.22, -0.3]) for (const s of [-1, 1]) { const l = piece(legGeo, M, s * 0.17, 0.26, z); g.add(l); legs.push(l); }   // front-left, front-right, back-left, back-right
+  return { root, g, eyes, legs, mats, color: 0xf1e8d8 };
+}
+
+// Ram horn: an open spiral that leaves the head thick, thins out and ends pointing forward. Built once for the right side; the left horn is its mirror image.
+const HORN_GEO = (() => {
+  const N = 24, M = 8, pos = [], idx = [];
+  const u = new THREE.Vector3(0.35, 0.25, -0.9).normalize(), v = new THREE.Vector3(0.75, -0.6, 0.1).normalize(), w = new THREE.Vector3().crossVectors(u, v).normalize();   // plane of the curl: back and up, then out and down
+  const c = new THREE.Vector3(), t = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i <= N; i++) {
+    const k = i / N, a = k * 3.5, R = 0.55 * (1 - 0.3 * k), r = 0.23 * (1 - k) + 0.01;   // the curl tightens and the horn thins toward the tip
+    c.set(0, 0, 0).addScaledVector(u, R * Math.sin(a)).addScaledVector(v, 0.55 - R * Math.cos(a));
+    t.set(0, 0, 0).addScaledVector(u, Math.cos(a)).addScaledVector(v, Math.sin(a)).normalize();
+    n.crossVectors(w, t);
+    for (let j = 0; j < M; j++) { const b = j / M * TAU, cs = Math.cos(b) * r, sn = Math.sin(b) * r; pos.push(c.x + n.x * cs + w.x * sn, c.y + n.y * cs + w.y * sn, c.z + n.z * cs + w.z * sn); }
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M; idx.push(a, b, a + M, b, b + M, a + M); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+})();
+
+function buildBoss(o = {}) {   // o: other colours and horns instead of a crown (the Baron)
   const [mats, mm] = matsOf();
-  const stem = mm(0xf3e3c3), cap = mm(0x6a3fb0), spot = mm(0xff5fa2), gold = mm(0xffc93c, { rough: 0.25, metal: 0.6 }), white = mm(0xffffff), dark = mm(0x1d2430), cape = mm(0xb0305c), blush = mm(0xff9ab8, { rough: 0.6 });
+  const stem = mm(o.stem ?? 0xf3e3c3), cap = mm(o.cap ?? 0x6a3fb0), spot = mm(o.spot ?? 0xff5fa2), gold = mm(o.gold ?? 0xffc93c, { rough: 0.25, metal: 0.6 }), white = mm(0xffffff), dark = mm(0x1d2430), cape = mm(o.cape ?? 0xb0305c), blush = mm(o.blush ?? 0xff9ab8, { rough: 0.6 });
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
   g.add(mk(GEO.cyl, stem, 0, 0.5, 0, 0.62, 1.0, 0.62), mk(GEO.cyl, stem, 0, 0.06, 0, 0.7, 0.12, 0.7));   // body with a flared foot
   const capM = mk(GEO.hemi, cap, 0, 0.85, 0, 1.35, 1.05, 1.35); g.add(capM);
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; g.add(mk(GEO.sph, spot, Math.sin(a) * 0.9, 1.63, Math.cos(a) * 0.9, 0.2, 0.1, 0.2)); }
   const crown = new THREE.Group(); crown.position.y = 1.88; g.add(crown);
-  const ring = mk(GEO.tor, gold, 0, 0, 0, 0.42, 0.42, 0.32); ring.rotation.x = Math.PI / 2; crown.add(ring);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; crown.add(mk(GEO.cone, gold, Math.sin(a) * 0.42, 0.16, Math.cos(a) * 0.42, 0.11, 0.36, 0.11)); }
-  crown.add(mk(GEO.sph, spot, 0, 0.02, 0.44, 0.07));   // jewel
+  if (o.horns) {   // the Baron: bone ram horns, plus a snout and heavy brows that stick out of the cap, so his facing reads from above
+    const horn = mm(0xdccfae, { rough: 0.75 });
+    for (const s of [-1, 1]) crown.add(mk(HORN_GEO, horn, s * 0.9, -0.4, -0.1, s, 1, 1));   // scale.x = -1 mirrors the right horn
+    g.add(mk(GEO.sph, stem, 0, 0.55, 1.22, 0.42, 0.32, 0.52));   // snout
+    for (const s of [-1, 1]) {
+      g.add(mk(GEO.sph, dark, s * 0.14, 0.68, 1.66, 0.06, 0.05, 0.05));   // nostrils
+      const brow = mk(GEO.box, dark, s * 0.42, 1.14, 1.3, 0.52, 0.1, 0.22); brow.rotation.z = s * 0.42; g.add(brow);
+    }
+  } else {
+    const ring = mk(GEO.tor, gold, 0, 0, 0, 0.42, 0.42, 0.32); ring.rotation.x = Math.PI / 2; crown.add(ring);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; crown.add(mk(GEO.cone, gold, Math.sin(a) * 0.42, 0.16, Math.cos(a) * 0.42, 0.11, 0.36, 0.11)); }
+    crown.add(mk(GEO.sph, spot, 0, 0.02, 0.44, 0.07));   // jewel
+  }
   const eyes = new THREE.Group(); g.add(eyes);
   for (const s of [-1, 1]) {
     eyes.add(mk(GEO.sph, white, s * 0.24, 0.62, 0.55, 0.14, 0.16, 0.08), mk(GEO.sph, dark, s * 0.22, 0.6, 0.62, 0.06, 0.07, 0.03), mk(GEO.sph, white, s * 0.2, 0.63, 0.645, 0.025, 0.025, 0.015));
@@ -639,7 +683,7 @@ function buildBoss() {
   const mkArm = (s) => { const a = new THREE.Group(); a.position.set(s * 0.66, 0.72, 0.1); g.add(a); a.add(mk(GEO.cap, stem, 0, -0.2, 0, 0.11, 0.14, 0.11), mk(GEO.sph, stem, 0, -0.4, 0, 0.14)); return a; };
   const armL = mkArm(-1), armR = mkArm(1);
   g.add(mk(GEO.box, cape, 0, 0.62, -0.64, 1.1, 1.0, 0.08));
-  return { root, g, capM, crown, eyes, mouth, armL, armR, mats, color: 0x6a3fb0 };
+  return { root, g, capM, crown, eyes, mouth, armL, armR, mats, color: o.cap ?? 0x6a3fb0 };
 }
 
 // ---- props ----
@@ -903,7 +947,7 @@ const sfx = Sound.sfx;
 //  WORLD: 11 screens (village, 5 forest, 5 dungeon) on a 3x4 grid
 // ============================================================
 const SCREENS = [
-  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, torchX: ['4', '15'], map: [
+  { id: 'D5', sx: 1, sz: 0, kind: 'dungeon', isBoss: true, bossKind: 'rey', torchX: ['4', '15'], map: [
     '####################', '#..................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', 
     '...................#', '#..................#', '#..................#', '#....#........#....#', '#..................#', '#..................#', '#..................#', 
     '####################'] },
@@ -920,7 +964,7 @@ const SCREENS = [
     '..............r.r..G', '#........#.........#', '#........#.........#', '#........#.........#', '#....B...#...B.....#', '#........#....6....#', '#.R...............##', 
     '####################'] },
   { id: 'D3', sx: 2, sz: 1, kind: 'dungeon', torchX: ['6', '13'], map: [
-    '####################', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#', 
+    '##########.#########', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#', 
     '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#.5#', '#..#............#..#', '#..####...6..####..#', '#..................#', 
     '####################'] },
   { id: 'F3', sx: 0, sz: 2, kind: 'forest', posts: ['9', '11'], hasSeal: true, map: [
@@ -948,6 +992,10 @@ const SCREENS = [
     '.........,,,.......#', '.t...tb..,,....b.t.#', '...1,,,,,,,...t...##', '....,,,,,,,.......##', '..t.,,b~~~~........#', '....,,~~~~~~..t...##', '....,,.~~~~~......##', 
     ',,,,,,.~~~~~~..s...#', ',,,,,.~~~~~~...3..##', '...t...~~~~..c....##', '.r..........2.....##', '..b......t.......o##', '................3.##', '....t.....b.......##', 
     '####################'] },
+  { id: 'D6', sx: 2, sz: 0, kind: 'dungeon', bossKind: 'baron', map: [   // the Baron's arena: wide open, one way in from D3
+    '####################', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', 
+    '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', 
+    '##########.#########'] },
 ];
 const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmou'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
@@ -1682,7 +1730,7 @@ const LOOK_T = 0.6;   // seconds of light/background cross-fade between zones
 function populate(s) {   // comes into view: fresh enemies, and the king if he is still alive
   s.populated = true;
   for (const sp of s.spawns) if (!S.dead.includes(sp.id)) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z, false, sp));   // killed ones never come back
-  if (s.isBoss && !S.flags.bossDead) s.boss = makeBoss(s);
+  if (bossAlive(s)) s.boss = BOSSES[s.bossKind].make(s);
 }
 function depopulate(s) {   // left behind: everything comes back fresh the next time it is in view
   s.populated = false;
@@ -1701,7 +1749,7 @@ function showOnly(cur) {   // only the current zone: from outside the dungeon is
   S.scenery.in.visible = z === 1; S.scenery.out.visible = z === 0;
 }
 function setLook(scr, instant) {   // light and background glide from what is on screen now to the theme of the new screen
-  const to = LOOKS[scr.isBoss ? 'boss' : scr.kind];
+  const to = LOOKS[bossAlive(scr) ? 'boss' : scr.kind];
   S.look = instant ? { from: to, to, k: 1 } : { from: { sky: hemi.color.clone(), gnd: hemi.groundColor.clone(), hi: hemi.intensity, sun: sun.color.clone(), si: sun.intensity, bg: scene.background.clone() }, to, k: 0 };
   applyLook(0);
 }
@@ -1724,12 +1772,13 @@ function enterScreen(scr, instant) {
   S.proj.length = 0;
   if (!instant) S.grace = 0.6;   // a moment before anything in the new screen can hurt
   setLook(scr, instant);
-  Sound.play(THEMES[scr.isBoss ? 'boss' : scr.kind].song);
+  Sound.play(THEMES[bossAlive(scr) ? 'boss' : scr.kind].song);
   if (scr.entered) S.flags.entered = true;
   if (instant) S.cam.snap = true;   // a teleport (tp, continue, respawn) moves the camera with Pip; walking across an edge glides
   showOnly(scr);
   S.solids = S.screens.filter(s => s.group.visible).flatMap(s => [...s.npcs, ...s.chests, ...s.signs, ...s.blocks]);   // what is in view collides, border or no border
   $('bossbar').classList.toggle('hidden', !scr.boss);
+  if (scr.boss) $('bossname').textContent = scr.boss.name;   // the name comes from the boss, not from the page
   if (scr.boss && !scr.boss.roared) { scr.boss.roared = true; sfx.roar(); }
   setObjective();
   saveGame();   // changing screen is a milestone; ignored at the title and while a save is being applied
@@ -1843,7 +1892,7 @@ function swordHit() {
   const p = S.p, scr = S.screen, fx = Math.sin(p.dir), fz = Math.cos(p.dir), R = 1.5;
   const reach = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); return d < R + r && (d < 0.7 || (dx * fx + dz * fz) / d > 0.3); };
   let any = false;
-  for (const s of S.screens) if (s.group.visible) for (const e of [...s.enemies]) {   // a copy: the swing that splits a slime must not hit its halves
+  for (const s of S.screens) if (s.group.visible) for (const e of [...s.enemies]) {   // a copy: the swing that splits a spider must not hit its spiderlings
     if (e.dead || !reach(e.x, e.z, e.r)) continue;
     any = true;
     damageEnemy(e, p.lvl, e.x - p.x, e.z - p.z, false);
@@ -1851,7 +1900,7 @@ function swordHit() {
   const b = scr.boss;   // the boss lives in scr.boss, not in the enemy list
   if (b && !b.dead && reach(b.x, b.z, b.r)) {
     any = true;
-    if (b.vuln) hitBoss(b, p.lvl); else { sfx.tink(); burst(b.x - fx * 0.9, 0.7, b.z - fz * 0.9, 0xffffff, 4, 2); }
+    if (b.vuln) b.hit(p.lvl); else { sfx.tink(); burst(b.x - fx * 0.9, 0.7, b.z - fz * 0.9, 0xffffff, 4, 2); }
   }
   for (const s of S.screens) if (s.group.visible) for (let gz = Math.floor(p.z - 2) - s.oz; gz <= Math.floor(p.z + 2) - s.oz; gz++) for (let gx = Math.floor(p.x - 2) - s.ox; gx <= Math.floor(p.x + 2) - s.ox; gx++) {
     const gi = (s.oz + gz) * GW + s.ox + gx;   // bushes on either side of an open border can be cut
@@ -1921,12 +1970,12 @@ function updatePlates() {   // stepping on the purple plate sends the blocks hom
 // `spin` is how fast the model turns to face `dir` (0 = it snaps, so `dir` is what the player sees);
 // `guard` returns true when a hit coming from that direction bounces; `split` makes it divide when it dies.
 const ENEMY_TYPES = {
-  1: { build: buildBlob, update: updBlob, r: 0.34, hp: 2 },
-  2: { build: buildBeetle, update: updBeetle, r: 0.38, hp: 2 },
-  3: { build: buildSpore, update: updSpore, r: 0.34, hp: 2 },
+  1: { build: buildToad, update: updToad, r: 0.34, hp: 2 },
+  2: { build: buildRam, update: updRam, r: 0.4, hp: 3 },
+  3: { build: buildArcher, update: updArcher, r: 0.36, hp: 2 },
   4: { build: buildBat, update: updBat, r: 0.3, hp: 1 },
   5: { build: buildShielder, update: updShielder, r: 0.38, hp: 3, spin: 0, guard: (e, nx, nz) => -(Math.sin(e.dir) * nx + Math.cos(e.dir) * nz) / (hyp(nx, nz) || 1) > 0.25 },
-  6: { build: buildSlime, update: updSlime, r: 0.46, hp: 2, miniR: 0.24, split: true },
+  6: { build: buildSpider, update: updSpider, r: 0.46, hp: 2, miniR: 0.24, split: true },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
 function makeEnemy(scr, type, x, z, mini, sp) {   // sp = the map spawn it came from (null for the king's summons): a killed spawn stays dead
@@ -1944,8 +1993,8 @@ function damageEnemy(e, dmg, nx, nz, boss) {
   if (e.hp <= 0) {
     e.dead = true; e.dieT = 0.3; sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
     if (!boss && freeAt(e.x, e.z, 0.1)) { const r = Math.random(); if (r < 0.4) addItem(e.scr, 'coin', e.x, e.z); else if (r < 0.65 && S.p.hp < S.p.maxHp) addItem(e.scr, 'heart', e.x, e.z); }
-    if (!boss && t.split && !e.mini) splitSlime(e);
-    if (e.sp) {   // the spawn counts as dead when the big slime and both halves are gone; leaving with a half alive brings it back whole
+    if (!boss && t.split && !e.mini) splitSpider(e);
+    if (e.sp) {   // the spawn counts as dead when the big spider and both spiderlings are gone; leaving with one alive brings it back whole
       e.sp.left = e.mini ? e.sp.left - 1 : (t.split ? 2 : 0);
       if (e.sp.left <= 0 && !S.dead.includes(e.sp.id)) { S.dead.push(e.sp.id); saveGame(); }
     }
@@ -1977,14 +2026,14 @@ function updateEnemies(dt) {
     e.root.position.set(e.x - scr.ox, 0, e.z - scr.oz); e.root.rotation.y = spin ? turn(e.root.rotation.y, e.dir, dt * spin) : e.dir;
     glow(e.mats, e.flash > 0 ? 0xffffff : 0x000000, e.flash > 0 ? 0.9 : 0);
   }
-  if (scr.boss) updateBoss(scr.boss, dt);
+  if (scr.boss) scr.boss.update(dt);
   for (const o of S.screens) if (o !== scr && o.group.visible) {   // neighbours wait where they stand
     for (const e of o.enemies) if (!e.dead) idleEnemy(e, dt);
-    if (o.boss) idleBoss(o.boss, dt);
+    if (o.boss) o.boss.idle(dt);
   }
 }
-// Gloop: hops straight at you
-function updBlob(e, dt) {
+// Toad: hops straight at you
+function updToad(e, dt) {
   const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
   let k = 0;
   if (d < 7.5 && !p.dead) { k = 1.75; e.dir = Math.atan2(dx, dz); e.t = 1; }
@@ -1994,65 +2043,8 @@ function updBlob(e, dt) {
   e.ph += dt * (k ? 9 : 3);
   const h = Math.abs(Math.sin(e.ph)), q = 0.5 - h;
   e.g.position.y = h * (k ? 0.22 : 0.06); e.g.scale.set(1 + q * 0.12, 1 - q * 0.2 + h * 0.08, 1 + q * 0.12);
+  e.legs.rotation.x = h * 0.6;   // hind legs kick down and back on every hop
   e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 2.9 < 0.12 ? 0.15 : 1, 0.5);
-  e.sprout.rotation.z = Math.sin(e.ph * 0.6) * 0.25;
-  e.mouth.scale.y = k ? 0.03 + Math.abs(Math.sin(e.ph * 0.5)) * 0.05 : 0.03;   // mouth opens while it chases
-}
-// Thornback: patrols, winds up (shaking), then charges in a straight line; stunned if it hits a wall or your shield
-function updBeetle(e, dt) {
-  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
-  e.cd -= dt;
-  if (e.state === 'patrol') {
-    const ox = e.x, oz = e.z;
-    moveEnt(e, (Math.sin(e.dir) * 1.1 + e.kx) * dt, (Math.cos(e.dir) * 1.1 + e.kz) * dt);
-    if (hyp(e.x - ox, e.z - oz) < 0.4 * dt) e.dir += Math.PI * (0.5 + Math.random());
-    if (d < 8 && e.cd <= 0 && !p.dead) { e.state = 'wind'; e.t = 0.65; e.dir = Math.atan2(dx, dz); sfx.windup(); }
-  } else if (e.state === 'wind') {
-    e.t -= dt; moveEnt(e, e.kx * dt, e.kz * dt);
-    e.g.position.x = Math.sin(timeU.value * 70) * 0.045;
-    if (e.t <= 0) { e.state = 'charge'; e.t = 1.0; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir); }
-  } else if (e.state === 'charge') {
-    const ox = e.x, oz = e.z;
-    moveEnt(e, e.cx * 9.5 * dt, e.cz * 9.5 * dt);
-    e.t -= dt;
-    if (hyp(e.x - ox, e.z - oz) < 9.5 * dt * 0.5 || e.t <= 0) { e.state = 'stun'; e.t = 1.3; S.shake = Math.max(S.shake, 0.12); burst(e.x + e.cx * 0.4, 0.3, e.z + e.cz * 0.4, 0xffffff, 4, 2); }
-  } else {
-    e.t -= dt; moveEnt(e, e.kx * dt, e.kz * dt);
-    e.g.rotation.z = Math.sin(timeU.value * 12) * 0.14;
-    if (e.t <= 0) { e.state = 'patrol'; e.cd = 1.2; e.dir = Math.random() * TAU; e.g.rotation.z = 0; }
-  }
-  if (d < e.r + p.r + 0.05) {
-    if (e.state === 'charge' && hurtPlayer(2, e.x, e.z) === 'blocked') { e.state = 'stun'; e.t = 1.7; e.kx = -e.cx * 7; e.kz = -e.cz * 7; }
-    else hurtPlayer(1, e.x, e.z);
-  }
-  const moving = e.state === 'patrol' || e.state === 'charge';
-  e.ph += dt * (moving ? 20 : 0);
-  const sc = moving ? Math.sin(e.ph) : 0, snap = e.state === 'wind' || e.state === 'charge' ? 0.5 + Math.sin(timeU.value * 30) * 0.3 : 0.1;
-  e.legs.forEach((l, i) => { l.rotation.x = (i & 1 ? -sc : sc) * 0.5; });
-  for (const q of e.mand) q.m.rotation.z = -q.s * (0.3 + snap);
-  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.3 < 0.12 ? 0.15 : 1, 0.5);
-}
-// Puffcap: keeps its distance and lobs spores after a short squash
-function updSpore(e, dt) {
-  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
-  e.cd -= dt; let k = 0;
-  if (e.state === 'aim') {
-    e.t -= dt; e.dir = Math.atan2(dx, dz);
-    const q = 1 - e.t / 0.5; e.capM.scale.y = 0.36 * (1 - 0.45 * q); e.capM.position.y = 0.34 - 0.07 * q;
-    if (e.t <= 0) {
-      shoot(e.x + Math.sin(e.dir) * 0.4, e.z + Math.cos(e.dir) * 0.4, e.dir, 4.2, 0.17, 1, 0xff7ab8); sfx.shoot();
-      e.state = 'idle'; e.cd = 2.3; e.capM.scale.y = 0.36; e.capM.position.y = 0.34;
-    }
-  } else {
-    if (d < 8.5 && e.cd <= 0 && !p.dead) { e.state = 'aim'; e.t = 0.5; }
-    else if (d < 2.6) { k = -1.2; e.dir = Math.atan2(dx, dz); }
-    else if (d > 6) { k = 0.6; e.dir = Math.atan2(dx, dz); }
-    else { e.t -= dt; if (e.t <= 0) { e.t = 1.5 + Math.random() * 2; e.dir = Math.random() * TAU; e.wander = Math.random() < 0.5; } k = e.wander ? 0.5 : 0; }
-  }
-  moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
-  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
-  e.capM.rotation.z = Math.sin(timeU.value * 2.2 + e.ph) * 0.07;
-  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
 }
 // Bat: weaves towards Pip above the ground; only walls, doors and the edge of its screen stop it
 function batMove(e, dx, dz) {
@@ -2085,8 +2077,8 @@ function updShielder(e, dt) {
   e.footL.position.z = sw * 0.09; e.footR.position.z = -sw * 0.09;
   e.g.position.y = Math.abs(sw) * 0.03;
 }
-// Slime: hops like a Gloop; the big one splits in two small, fast halves that never split again
-function updSlime(e, dt) {
+// Spider: scuttles straight at you on its eight legs; the big one splits in two small, fast spiderlings that never split again
+function updSpider(e, dt) {
   const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
   let k = 0;
   if (e.rest > 0) e.rest -= dt;   // just born: still and harmless
@@ -2094,19 +2086,90 @@ function updSlime(e, dt) {
   else { e.t -= dt; if (e.t <= 0) { e.t = 1 + Math.random() * 2; e.dir = Math.random() * TAU; e.wander = Math.random() < 0.6; } k = e.wander ? 0.7 : 0; }
   moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
   if (e.rest <= 0 && d < e.r + p.r + 0.06) hurtPlayer(1, e.x, e.z);
-  e.ph += dt * (k ? 9 : 3);
-  const h = Math.abs(Math.sin(e.ph)), q = 0.5 - h;
-  e.g.position.y = h * (k ? 0.26 : 0.06); e.g.scale.set(1 + q * 0.12, 1 - q * 0.2 + h * 0.08, 1 + q * 0.12);
+  e.ph += dt * (k ? 11 : 2.5);
+  const sw = Math.sin(e.ph), y0 = 0.3 * e.s;
+  e.g.position.y = Math.abs(sw) * 0.025;
+  e.legs[0].rotation.y = e.legs[2].rotation.y = sw * 0.32; e.legs[1].rotation.y = e.legs[3].rotation.y = -sw * 0.32;   // two diagonal pairs swing together
+  e.legs[0].position.y = e.legs[3].position.y = y0 + Math.max(0, sw) * 0.05; e.legs[1].position.y = e.legs[2].position.y = y0 + Math.max(0, -sw) * 0.05;   // and lift off the ground
   e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 2.9 < 0.12 ? 0.15 : 1, 0.5);
-  e.mouth.scale.y = k ? 0.03 + Math.abs(Math.sin(e.ph * 0.5)) * 0.05 : 0.03;
 }
-function splitSlime(e) {
+// Archer: keeps his distance (backs off when Pip is close, closes in when far), stops, draws for half a second and looses one arrow
+function updArcher(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
+  e.cd -= dt; let k = 0, draw = 0;
+  if (e.state === 'aim') {
+    e.t -= dt; e.dir = Math.atan2(dx, dz); draw = clamp(1 - e.t / 0.5, 0, 1);
+    if (e.t <= 0) {
+      shootArrow(e.x + Math.sin(e.dir) * 0.4, e.z + Math.cos(e.dir) * 0.4, e.dir, 4.2, 0.17, 1); sfx.shoot();
+      e.state = 'idle'; e.cd = 2.3;
+    }
+  } else {
+    if (d < 8.5 && e.cd <= 0 && !p.dead) { e.state = 'aim'; e.t = 0.5; sfx.windup(); }
+    else if (d < 2.6) { k = -1.2; e.dir = Math.atan2(dx, dz); }
+    else if (d > 6) { k = 0.6; e.dir = Math.atan2(dx, dz); }
+    else { e.t -= dt; if (e.t <= 0) { e.t = 1.5 + Math.random() * 2; e.dir = Math.random() * TAU; e.wander = Math.random() < 0.5; } k = e.wander ? 0.5 : 0; }
+  }
+  moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  const aiming = e.state === 'aim';
+  e.ph += dt * (k ? 9 : 0);
+  const sw = Math.sin(e.ph);
+  e.legs[0].rotation.x = sw * 0.7; e.legs[1].rotation.x = -sw * 0.7;
+  e.g.position.y = Math.abs(sw) * 0.03;
+  e.armL.rotation.x = e.armR.rotation.x = aiming ? -1.35 : sw * 0.5;   // both arms come up to the bow while he draws
+  e.bow.position.y = aiming ? 0.58 : 0.46; e.bow.rotation.z = aiming ? 1.25 : 1.0;
+  e.arrow.visible = aiming; e.arrow.position.z = -0.22 * draw;
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Ram: patrols, paws the ground, then charges in a straight line; a hit throws Pip back along the charge (less with the shield up); stunned against a wall
+function updRam(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
+  e.cd -= dt;
+  if (e.state === 'patrol') {
+    const ox = e.x, oz = e.z;
+    moveEnt(e, (Math.sin(e.dir) * 1.0 + e.kx) * dt, (Math.cos(e.dir) * 1.0 + e.kz) * dt);
+    if (hyp(e.x - ox, e.z - oz) < 0.4 * dt) e.dir += Math.PI * (0.5 + Math.random());
+    if (d < 8 && e.cd <= 0 && !p.dead) { e.state = 'wind'; e.t = 0.7; e.dir = Math.atan2(dx, dz); sfx.windup(); }
+  } else if (e.state === 'wind') {
+    e.t -= dt; moveEnt(e, e.kx * dt, e.kz * dt);
+    e.g.position.x = Math.sin(timeU.value * 70) * 0.045;
+    if (e.t <= 0) { e.state = 'charge'; e.t = 1.0; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir); }
+  } else if (e.state === 'charge') {
+    const ox = e.x, oz = e.z;
+    moveEnt(e, e.cx * 9 * dt, e.cz * 9 * dt);
+    e.t -= dt;
+    if (hyp(e.x - ox, e.z - oz) < 9 * dt * 0.5 || e.t <= 0) { e.state = 'stun'; e.t = 1.3; S.shake = Math.max(S.shake, 0.12); burst(e.x + e.cx * 0.4, 0.3, e.z + e.cz * 0.4, 0xffffff, 4, 2); }
+  } else {
+    e.t -= dt; moveEnt(e, e.kx * dt, e.kz * dt);
+    e.g.rotation.z = Math.sin(timeU.value * 12) * 0.14;
+    if (e.t <= 0) { e.state = 'patrol'; e.cd = 1.2; e.dir = Math.random() * TAU; e.g.rotation.z = 0; }
+  }
+  if (d < e.r + p.r + 0.05) {
+    const res = hurtPlayer(1, e.x, e.z);
+    if (e.state === 'charge' && res !== 'none') {   // p.kx/p.kz decay at 9/s, so the impulse is the distance in tiles: 3 in the open, 1 behind the shield; moveEnt keeps Pip out of solids
+      const k = res === 'blocked' ? 9 : 27;
+      p.kx = e.cx * k; p.kz = e.cz * k;
+      if (res === 'blocked') { e.state = 'stun'; e.t = 1.7; e.kx = -e.cx * 7; e.kz = -e.cz * 7; }
+    }
+  }
+  const moving = e.state === 'patrol' || e.state === 'charge';
+  e.ph += dt * (moving ? 18 : 0);
+  const sc = moving ? Math.sin(e.ph) : 0;
+  e.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? sc : -sc) * 0.5; });   // trot: front-left with back-right
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.3 < 0.12 ? 0.15 : 1, 0.5);
+}
+function splitSpider(e) {
   for (const s of [-1, 1]) {
     const ax = Math.cos(e.dir) * s, az = -Math.sin(e.dir) * s;
     let x = e.x, z = e.z;
     for (const o of [0.45, 0.25]) if (freeAt(e.x + ax * o, e.z + az * o, 0.24)) { x = e.x + ax * o; z = e.z + az * o; break; }   // never inside a solid
     e.scr.enemies.push(makeEnemy(e.scr, e.type, x, z, true, e.sp));
   }
+}
+const ARROW_MAT = enemyMat({ rough: 0.4 });
+function shootArrow(x, z, a, speed, r, dmg) {   // an arrow that points where it flies (the same geometry the archer nocks)
+  const m = new THREE.Mesh(ARROW_GEO, ARROW_MAT); m.position.set(x, 0.5, z); m.rotation.y = a; m.castShadow = true; world.add(m);
+  S.proj.push({ x, z, r, vx: Math.sin(a) * speed, vz: Math.cos(a) * speed, life: 3.2, dmg, mesh: m });
 }
 function shoot(x, z, a, speed, r, dmg, color) {
   const m = new THREE.Mesh(GEO.sph, pmat(color)); m.scale.setScalar(r); m.position.set(x, 0.45, z); world.add(m);
@@ -2124,15 +2187,112 @@ function updateProjectiles(dt) {
 
 // ---- boss: King Gloomcrown ----
 // Pattern: slam (crouch -> leap onto your spot -> tired) -> spore volley (spin -> 3 rings -> tired) -> repeat.
-// He can only be hurt while idle or tired. At half health he summons two Gloops once.
+// He can only be hurt while idle or tired. At half health he summons two toads once.
 function makeBoss(scr) {
   const m = buildBoss();
   const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: -Math.PI / 2, state: 'intro', sub: 0, t: 1.8, next: 'slam', summoned: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0, sx: 0, sz: 0, volleys: 0 };
   b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
   m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
+  b.name = BOSSES.rey.name; b.talk = true;   // only the king can be talked to
+  b.update = (dt) => updateBoss(b, dt); b.idle = () => idleBoss(b); b.hit = (dmg) => hitBoss(b, dmg);
   return b;
 }
+
+// ---- second boss: Baron Cornamusgo, the ram ----
+// Pattern: faces Pip -> 0.8 s warning (shaking, ring ahead of him) -> straight charge. He can only be hurt while stunned against a wall (2 s)
+// or resting after a charge that ran out (0.8 s). At half health he charges faster and chains two charges. A charge that connects does 2 and
+// throws Pip along the charge: the shield keeps the damage off and halves the throw, but it does not stop him (unlike the common ram).
+function makeBaron(scr) {
+  const m = buildBoss({ stem: 0xe6dcc0, cap: 0x3f6b3a, spot: 0xa8d15a, cape: 0x5a3b22, gold: 0xe3b866, blush: 0xcfe0a8, horns: true });
+  const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: Math.PI / 2, state: 'intro', sub: 0, t: 1.4, chain: 0, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, cx: 0, cz: 1 };
+  b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xffa62b, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+  b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
+  m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
+  b.name = BOSSES.baron.name;
+  b.update = (dt) => updateBaron(b, dt); b.idle = () => idleBoss(b); b.hit = (dmg) => hitBaron(b, dmg);
+  return b;
+}
+function updateBaron(b, dt) {
+  const p = S.p, scr = S.screen, t = timeU.value;
+  b.flash = Math.max(0, b.flash - dt); b.vuln = false;
+  const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1;
+  const X0 = scr.ox + 1 + b.r + 0.05, X1 = scr.ox + SW - 1 - b.r - 0.05, Z0 = scr.oz + 1 + b.r + 0.05, Z1 = scr.oz + SH - 1 - b.r - 0.05;   // never into the opening tile, never out of the room
+  if (b.state === 'dying') {
+    b.t -= dt; b.g.rotation.y += dt * 12; b.g.scale.setScalar(Math.max(0.01, b.t / 1.2));
+    if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0xa8d15a : 0xe3b866, 2, 3);
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; }
+    return;
+  }
+  b.t -= dt;
+  const fast = b.hp <= b.maxHp / 2, sp = fast ? 13 : 10;
+  if (b.state === 'intro') { if (b.t <= 0) { b.state = 'idle'; b.t = 0.8; } }
+  else if (b.state === 'idle') {
+    b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 4);
+    if (b.t <= 0 && !p.dead) { b.state = 'warn'; b.t = 0.8; b.chain = fast ? 1 : 0; sfx.windup(); }
+  } else if (b.state === 'warn') {
+    if (b.t > 0.25) { b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 8); b.cx = Math.sin(b.dir); b.cz = Math.cos(b.dir); }   // tracks Pip, then commits to a line
+    b.g.position.x = Math.sin(t * 70) * 0.05;
+    if (b.t <= 0) { b.state = 'charge'; b.t = 1.5; b.g.position.x = 0; sfx.jump(); }
+  } else if (b.state === 'charge') {
+    const ox = b.x, oz = b.z;
+    moveEnt(b, b.cx * sp * dt, b.cz * sp * dt);
+    b.x = clamp(b.x, X0, X1); b.z = clamp(b.z, Z0, Z1);
+    if (d < b.r + p.r + 0.05) {   // p.kx/p.kz decay at 9/s: the impulse is the distance in tiles; moveEnt keeps Pip out of solids
+      const res = hurtPlayer(2, b.x, b.z);
+      if (res !== 'none') { const k = res === 'blocked' ? 12 : 27; p.kx = b.cx * k; p.kz = b.cz * k; }
+    }
+    const wall = hyp(b.x - ox, b.z - oz) < sp * dt * 0.5;
+    if (wall || b.t <= 0) {
+      if (wall) { S.shake = Math.max(S.shake, 0.4); sfx.slam(); burst(b.x + b.cx * 1.1, 0.4, b.z + b.cz * 1.1, 0xffffff, 8, 3); }
+      if (b.chain > 0) { b.chain--; b.state = 'warn'; b.t = 0.45; sfx.windup(); }   // second phase: straight into another charge
+      else { b.state = wall ? 'stun' : 'rest'; b.t = wall ? 2.0 : 0.8; }
+    }
+  } else {   // stun / rest: the only window where he can be hurt
+    b.vuln = true; b.g.rotation.z = Math.sin(t * 12) * 0.14;
+    if (b.t <= 0) { b.state = 'idle'; b.t = fast ? 0.5 : 0.8; b.g.rotation.z = 0; }
+  }
+  if (d < b.r + p.r + 0.01) {   // his body is solid: slide the player around it so they are never pinned in a corner
+    const R = b.r + p.r + 0.01, ux = dx / d, uz = dz / d;
+    for (const a of [0, 0.5, -0.5, 1.05, -1.05, 1.57, -1.57]) {
+      const c = Math.cos(a), s = Math.sin(a), tx = b.x + (ux * c - uz * s) * R, tz = b.z + (ux * s + uz * c) * R;
+      if (freeAt(tx, tz, p.r)) { const k = Math.min(1, 0.12 / Math.max(1e-4, hyp(tx - p.x, tz - p.z))); moveEnt(p, (tx - p.x) * k, (tz - p.z) * k); break; }
+    }
+  }
+  const sy = b.state === 'warn' ? 0.86 + 0.04 * Math.sin(t * 40) : b.state === 'charge' ? 0.9 : b.state === 'stun' || b.state === 'rest' ? 0.88 + 0.04 * Math.sin(t * 6) : 1;
+  b.g.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
+  const up = b.state === 'warn' ? 0.6 : b.state === 'charge' ? 1.2 : 0;   // arms: paws the ground, then lowers the horns
+  b.armL.rotation.x = b.armR.rotation.x = lerp(b.armL.rotation.x, -up, 1 - Math.exp(-10 * dt));
+  b.armL.rotation.z = -0.4 - up * 0.15; b.armR.rotation.z = 0.4 + up * 0.15;
+  b.crown.rotation.z = Math.sin(t * 5) * 0.06 + (b.state === 'charge' ? Math.sin(t * 20) * 0.12 : 0);
+  b.mouth.scale.y = b.state === 'warn' || b.state === 'charge' ? 1.6 + Math.sin(t * 22) * 0.6 : 1;
+  b.eyes.scale.y = lerp(b.eyes.scale.y, t % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+  b.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); b.root.rotation.y = turn(b.root.rotation.y, b.dir, dt * 6);
+  glow(b.mats, b.flash > 0 ? 0xffffff : 0x000000, b.flash > 0 ? 0.9 : 0);
+  if (b.flash <= 0) { b.capM.material.emissive.setHex(0xffd23c); b.capM.material.emissiveIntensity = b.vuln ? 0.22 + 0.18 * Math.sin(t * 9) : 0; }
+  b.mark.visible = b.state === 'warn' || b.state === 'charge';   // where he is about to go
+  if (b.mark.visible) { b.mark.position.set(b.x + b.cx * 2.2, 0.1, b.z + b.cz * 2.2); b.mark.scale.setScalar(1.5 + 0.12 * Math.sin(t * 18)); }
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+}
+function hitBaron(b, dmg) {
+  damageEnemy(b, dmg, 0, 0, true);
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  if (b.dead) {   // the prize is given on the final blow, so leaving the room mid-animation cannot lose it
+    const p = S.p;
+    b.state = 'dying'; b.t = 1.2; b.mark.visible = false; sfx.roar(); S.shake = 0.7;
+    S.flags.ramDead = true; p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!');
+    $('bossbar').classList.add('hidden');
+    setLook(b.scr); Sound.play(THEMES[b.scr.kind].song);   // the room is an ordinary dungeon again
+    saveGame();
+  }
+}
+
+// One entry per boss: the name on the bar, the flag that keeps him from coming back, and how to build him.
+const BOSSES = {
+  rey: { name: 'REY GLOOMCROWN', flag: 'bossDead', make: makeBoss },
+  baron: { name: 'BARÓN CORNAMUSGO', flag: 'ramDead', make: makeBaron },
+};
+const bossAlive = (s) => !!s.bossKind && !S.flags[BOSSES[s.bossKind].flag];   // a beaten boss leaves his room an ordinary dungeon
 function idleBoss(b) {   // waiting in a neighbouring screen: blinks and sways his crown, nothing else
   b.crown.rotation.z = Math.sin(timeU.value * 5) * 0.06;
   b.eyes.scale.y = timeU.value % 3.1 < 0.12 ? 0.15 : 1;
@@ -2145,7 +2305,7 @@ function updateBoss(b, dt) {
   if (b.state === 'dying') {
     b.t -= dt; b.g.rotation.y += dt * 12; b.g.scale.setScalar(Math.max(0.01, b.t / 2.4));
     if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0xff5fa2 : 0xffc93c, 2, 3);
-    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; S.flags.bossDead = true; S.mode = 'winwait'; S.endT = 1.2; Sound.play(null); }
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; S.flags.bossDead = true; S.mode = 'winwait'; S.endT = 1.2; Sound.play(null); $('bossbar').classList.add('hidden'); }
     return;
   }
   b.t -= dt;
@@ -2227,7 +2387,7 @@ function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
   for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
   const k = S.screen.boss;   // he is solid (Pip stops 1.43 from his centre), so the same reach is measured from his body
-  if (k && S.flags.encargoDone && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
+  if (k && k.talk && S.flags.encargoDone && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
   if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
@@ -2253,8 +2413,8 @@ function doInteract(it) {
   ], () => {   // peaceful ending: same clean-up as his death, no damage and no drops
     const s = S.screen, b = s.boss;
     S.flags.pacifico = true; S.flags.bossDead = true;
-    if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
-    for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); s.group.remove(e.root); for (const m of e.mats) m.dispose(); }   // the Gloops he summoned fade away with him: no drop, no hit sound, not recorded in S.dead
+    if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; $('bossbar').classList.add('hidden'); }
+    for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); s.group.remove(e.root); for (const m of e.mats) m.dispose(); }   // the toads he summoned fade away with him: no drop, no hit sound, not recorded in S.dead
     s.enemies.length = 0;
     S.mode = 'winwait'; S.endT = 1.2; Sound.play(null);
   });
@@ -2758,7 +2918,7 @@ window.__game = {
   tick,
   internals: { nearestFree, freeAt, addItem, openSeal },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
-  hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; hitBoss(b, 99); } },
+  hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
   look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),

@@ -1,14 +1,111 @@
 // ---- boss: King Gloomcrown ----
 // Pattern: slam (crouch -> leap onto your spot -> tired) -> spore volley (spin -> 3 rings -> tired) -> repeat.
-// He can only be hurt while idle or tired. At half health he summons two Gloops once.
+// He can only be hurt while idle or tired. At half health he summons two toads once.
 function makeBoss(scr) {
   const m = buildBoss();
   const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: -Math.PI / 2, state: 'intro', sub: 0, t: 1.8, next: 'slam', summoned: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0, sx: 0, sz: 0, volleys: 0 };
   b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
   m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
+  b.name = BOSSES.rey.name; b.talk = true;   // only the king can be talked to
+  b.update = (dt) => updateBoss(b, dt); b.idle = () => idleBoss(b); b.hit = (dmg) => hitBoss(b, dmg);
   return b;
 }
+
+// ---- second boss: Baron Cornamusgo, the ram ----
+// Pattern: faces Pip -> 0.8 s warning (shaking, ring ahead of him) -> straight charge. He can only be hurt while stunned against a wall (2 s)
+// or resting after a charge that ran out (0.8 s). At half health he charges faster and chains two charges. A charge that connects does 2 and
+// throws Pip along the charge: the shield keeps the damage off and halves the throw, but it does not stop him (unlike the common ram).
+function makeBaron(scr) {
+  const m = buildBoss({ stem: 0xe6dcc0, cap: 0x3f6b3a, spot: 0xa8d15a, cape: 0x5a3b22, gold: 0xe3b866, blush: 0xcfe0a8, horns: true });
+  const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: Math.PI / 2, state: 'intro', sub: 0, t: 1.4, chain: 0, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, cx: 0, cz: 1 };
+  b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xffa62b, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+  b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
+  m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
+  b.name = BOSSES.baron.name;
+  b.update = (dt) => updateBaron(b, dt); b.idle = () => idleBoss(b); b.hit = (dmg) => hitBaron(b, dmg);
+  return b;
+}
+function updateBaron(b, dt) {
+  const p = S.p, scr = S.screen, t = timeU.value;
+  b.flash = Math.max(0, b.flash - dt); b.vuln = false;
+  const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1;
+  const X0 = scr.ox + 1 + b.r + 0.05, X1 = scr.ox + SW - 1 - b.r - 0.05, Z0 = scr.oz + 1 + b.r + 0.05, Z1 = scr.oz + SH - 1 - b.r - 0.05;   // never into the opening tile, never out of the room
+  if (b.state === 'dying') {
+    b.t -= dt; b.g.rotation.y += dt * 12; b.g.scale.setScalar(Math.max(0.01, b.t / 1.2));
+    if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0xa8d15a : 0xe3b866, 2, 3);
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; }
+    return;
+  }
+  b.t -= dt;
+  const fast = b.hp <= b.maxHp / 2, sp = fast ? 13 : 10;
+  if (b.state === 'intro') { if (b.t <= 0) { b.state = 'idle'; b.t = 0.8; } }
+  else if (b.state === 'idle') {
+    b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 4);
+    if (b.t <= 0 && !p.dead) { b.state = 'warn'; b.t = 0.8; b.chain = fast ? 1 : 0; sfx.windup(); }
+  } else if (b.state === 'warn') {
+    if (b.t > 0.25) { b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 8); b.cx = Math.sin(b.dir); b.cz = Math.cos(b.dir); }   // tracks Pip, then commits to a line
+    b.g.position.x = Math.sin(t * 70) * 0.05;
+    if (b.t <= 0) { b.state = 'charge'; b.t = 1.5; b.g.position.x = 0; sfx.jump(); }
+  } else if (b.state === 'charge') {
+    const ox = b.x, oz = b.z;
+    moveEnt(b, b.cx * sp * dt, b.cz * sp * dt);
+    b.x = clamp(b.x, X0, X1); b.z = clamp(b.z, Z0, Z1);
+    if (d < b.r + p.r + 0.05) {   // p.kx/p.kz decay at 9/s: the impulse is the distance in tiles; moveEnt keeps Pip out of solids
+      const res = hurtPlayer(2, b.x, b.z);
+      if (res !== 'none') { const k = res === 'blocked' ? 12 : 27; p.kx = b.cx * k; p.kz = b.cz * k; }
+    }
+    const wall = hyp(b.x - ox, b.z - oz) < sp * dt * 0.5;
+    if (wall || b.t <= 0) {
+      if (wall) { S.shake = Math.max(S.shake, 0.4); sfx.slam(); burst(b.x + b.cx * 1.1, 0.4, b.z + b.cz * 1.1, 0xffffff, 8, 3); }
+      if (b.chain > 0) { b.chain--; b.state = 'warn'; b.t = 0.45; sfx.windup(); }   // second phase: straight into another charge
+      else { b.state = wall ? 'stun' : 'rest'; b.t = wall ? 2.0 : 0.8; }
+    }
+  } else {   // stun / rest: the only window where he can be hurt
+    b.vuln = true; b.g.rotation.z = Math.sin(t * 12) * 0.14;
+    if (b.t <= 0) { b.state = 'idle'; b.t = fast ? 0.5 : 0.8; b.g.rotation.z = 0; }
+  }
+  if (d < b.r + p.r + 0.01) {   // his body is solid: slide the player around it so they are never pinned in a corner
+    const R = b.r + p.r + 0.01, ux = dx / d, uz = dz / d;
+    for (const a of [0, 0.5, -0.5, 1.05, -1.05, 1.57, -1.57]) {
+      const c = Math.cos(a), s = Math.sin(a), tx = b.x + (ux * c - uz * s) * R, tz = b.z + (ux * s + uz * c) * R;
+      if (freeAt(tx, tz, p.r)) { const k = Math.min(1, 0.12 / Math.max(1e-4, hyp(tx - p.x, tz - p.z))); moveEnt(p, (tx - p.x) * k, (tz - p.z) * k); break; }
+    }
+  }
+  const sy = b.state === 'warn' ? 0.86 + 0.04 * Math.sin(t * 40) : b.state === 'charge' ? 0.9 : b.state === 'stun' || b.state === 'rest' ? 0.88 + 0.04 * Math.sin(t * 6) : 1;
+  b.g.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
+  const up = b.state === 'warn' ? 0.6 : b.state === 'charge' ? 1.2 : 0;   // arms: paws the ground, then lowers the horns
+  b.armL.rotation.x = b.armR.rotation.x = lerp(b.armL.rotation.x, -up, 1 - Math.exp(-10 * dt));
+  b.armL.rotation.z = -0.4 - up * 0.15; b.armR.rotation.z = 0.4 + up * 0.15;
+  b.crown.rotation.z = Math.sin(t * 5) * 0.06 + (b.state === 'charge' ? Math.sin(t * 20) * 0.12 : 0);
+  b.mouth.scale.y = b.state === 'warn' || b.state === 'charge' ? 1.6 + Math.sin(t * 22) * 0.6 : 1;
+  b.eyes.scale.y = lerp(b.eyes.scale.y, t % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+  b.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); b.root.rotation.y = turn(b.root.rotation.y, b.dir, dt * 6);
+  glow(b.mats, b.flash > 0 ? 0xffffff : 0x000000, b.flash > 0 ? 0.9 : 0);
+  if (b.flash <= 0) { b.capM.material.emissive.setHex(0xffd23c); b.capM.material.emissiveIntensity = b.vuln ? 0.22 + 0.18 * Math.sin(t * 9) : 0; }
+  b.mark.visible = b.state === 'warn' || b.state === 'charge';   // where he is about to go
+  if (b.mark.visible) { b.mark.position.set(b.x + b.cx * 2.2, 0.1, b.z + b.cz * 2.2); b.mark.scale.setScalar(1.5 + 0.12 * Math.sin(t * 18)); }
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+}
+function hitBaron(b, dmg) {
+  damageEnemy(b, dmg, 0, 0, true);
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  if (b.dead) {   // the prize is given on the final blow, so leaving the room mid-animation cannot lose it
+    const p = S.p;
+    b.state = 'dying'; b.t = 1.2; b.mark.visible = false; sfx.roar(); S.shake = 0.7;
+    S.flags.ramDead = true; p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!');
+    $('bossbar').classList.add('hidden');
+    setLook(b.scr); Sound.play(THEMES[b.scr.kind].song);   // the room is an ordinary dungeon again
+    saveGame();
+  }
+}
+
+// One entry per boss: the name on the bar, the flag that keeps him from coming back, and how to build him.
+const BOSSES = {
+  rey: { name: 'REY GLOOMCROWN', flag: 'bossDead', make: makeBoss },
+  baron: { name: 'BARÓN CORNAMUSGO', flag: 'ramDead', make: makeBaron },
+};
+const bossAlive = (s) => !!s.bossKind && !S.flags[BOSSES[s.bossKind].flag];   // a beaten boss leaves his room an ordinary dungeon
 function idleBoss(b) {   // waiting in a neighbouring screen: blinks and sways his crown, nothing else
   b.crown.rotation.z = Math.sin(timeU.value * 5) * 0.06;
   b.eyes.scale.y = timeU.value % 3.1 < 0.12 ? 0.15 : 1;
@@ -21,7 +118,7 @@ function updateBoss(b, dt) {
   if (b.state === 'dying') {
     b.t -= dt; b.g.rotation.y += dt * 12; b.g.scale.setScalar(Math.max(0.01, b.t / 2.4));
     if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0xff5fa2 : 0xffc93c, 2, 3);
-    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; S.flags.bossDead = true; S.mode = 'winwait'; S.endT = 1.2; Sound.play(null); }
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; S.flags.bossDead = true; S.mode = 'winwait'; S.endT = 1.2; Sound.play(null); $('bossbar').classList.add('hidden'); }
     return;
   }
   b.t -= dt;

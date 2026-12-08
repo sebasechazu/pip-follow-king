@@ -22,15 +22,15 @@ Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export
 | `03-geometry-materials.js` | Geometrías y materiales compartidos, más el helper para fusionar mallas. |
 | `04-models.js` | Modelos armados con primitivas: Pip, aldeanos, los seis enemigos, el jefe, ítems, cofre, cartel, reja, puerta, sello y bloque. |
 | `05-audio.js` | Música y efectos sintetizados con Web Audio; `Sound.toggle()` silencia. |
-| `06-world.js` | Las 11 pantallas (mapas ASCII, enemigos, objetos, NPC) y su construcción. |
+| `06-world.js` | Las 12 pantallas (mapas ASCII, enemigos, objetos, NPC) y su construcción. |
 | `07-game-state.js` | Estado `S`, efectos (partículas y anillos) y `newGame()`. |
 | `08-collision.js` | Colisión de cajas contra la grilla de tiles y otros sólidos (`moveEnt`). |
 | `09-screens.js` | Cambio de pantalla (`enterScreen`), paneo de cámara y limpieza de lo transitorio al salir. |
 | `10-items.js` | Monedas, corazones y bellotas: aparición y recolección. |
 | `11-player.js` | Movimiento de Pip, espada, escudo, daño e invulnerabilidad. |
 | `12-push-block-puzzle.js` | Bloques empujables, placas interruptoras, rejas y placa que reinicia el puzzle. |
-| `13-enemies.js` | Tabla `ENEMY_TYPES` (Gloop, Thornback, Puffcap, murciélago, escudero y slime), su comportamiento y los proyectiles. |
-| `14-boss.js` | Rey Gloomcrown: salto, lluvia de esporas e invocación al 50 % de vida. |
+| `13-enemies.js` | Tabla `ENEMY_TYPES` (sapo, carnero, arquero, murciélago, escudero y araña), su comportamiento y los proyectiles. |
+| `14-boss.js` | Jefes: tabla `BOSSES` (nombre de la barra, bandera que lo da por vencido, constructor), el Rey Gloomcrown (salto, lluvia de esporas e invocación al 50 % de vida) y el Barón Cornamusgo (embestidor). |
 | `15-interaction-dialogue.js` | Interacción (NPC, carteles, cofres, puertas, sello) y cuadros de diálogo. |
 | `16-ui-hud.js` | HUD, objetivo, toast, pantallas de título y fin, `startPlay`, `restart`, `toggleMute`. |
 | `17-input.js` | Teclado y controles táctiles. |
@@ -40,6 +40,13 @@ Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export
 ## Misiones (objetivo del HUD)
 
 El objetivo que muestra el HUD sale de la lista `MISSIONS` de `src/js/16-ui-hud.js`: cada paso tiene `texto` y `hecha(f, p)` (`f` = `S.flags`, `p` = `S.p`), y `objective()` devuelve el texto del primer paso no cumplido (vacío si `bossDead` o si están todos hechos). Para una misión nueva, se agrega un paso en orden.
+
+## Jefes
+
+Cada pantalla con jefe lleva `bossKind` (`'rey'` en D5, `'baron'` en D6) y la tabla `BOSSES` de `src/js/14-boss.js` dice el nombre que va en la barra, la bandera que lo da por vencido (`bossDead`, `ramDead`) y cómo se construye. `bossAlive(scr)` decide si la sala usa el tema `boss` (luz, fondo y canción) o el de mazmorra común: una sala con el jefe vencido se ve y suena como mazmorra normal. El nombre de `#bossname` sale de `scr.boss.name` al entrar (`enterScreen`); la barra se oculta al salir y al morir el jefe. El objeto del jefe trae `update`, `idle`, `hit` y `talk` (solo el Rey), así que `updateEnemies`, `swordHit`, `updateInteraction` y `__game.hitBoss()` no distinguen qué jefe es.
+
+- **Barón Cornamusgo** (D6, celda (2,0), se entra desde D3 por una casilla en el muro norte): mira a Pip, avisa 0,8 s (tiembla, anillo en el piso) y embiste en línea recta. Solo se lo puede golpear aturdido contra la pared (2 s) o en el descanso de 0,8 s tras una embestida que se quedó sin camino. Al 50 % de vida embiste más rápido y encadena dos embestidas. El golpe hace 2 de daño y empuja a Pip a lo largo de la embestida (27 casillas de impulso, 12 con el escudo): el escudo saca el daño pero no lo frena, a diferencia del carnero común. Nunca entra en la casilla de la abertura ni sale de la sala. Al vencerlo: `ramDead`, contenedor de corazón (+2 maxHp, vida llena) y `saveGame()`; no termina el juego.
+- Si salís en mitad de la pelea, vuelve entero (misma regla que el Rey).
 
 ## Jefe: final alternativo (vía pacífica)
 
@@ -60,14 +67,14 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 - **Continuar / Nueva partida:** con partida guardada el título muestra dos botones `<button>` (Enter = Continuar, y una tecla cualquiera no pisa la partida); sin partida, el título queda como antes y arranca con cualquier tecla o toque. "Nueva partida" pide confirmación dentro de la página antes de borrar.
 - **Al morir**, "otra vez" vuelve a la aldea con la vida llena y conserva monedas, bellotas, llave, mejoras, corazones, cofres abiertos y progreso (`respawn()`). **Al ganar**, la partida guardada se borra.
 - **Ids estables:** cofres, ítems y enemigos se identifican por id de pantalla + casilla (`tileId`), no por índice del array, así que agregar pantallas no invalida los guardados.
-- **Enemigos muertos:** un enemigo que mataste no vuelve nunca en esa partida (ni al alejarte, ni al morir Pip, ni al cerrar y Continuar); solo con partida nueva. Al morir se registra su id en `S.dead` y se guarda en el momento (`saveGame()`), así que cerrar sin cambiar de pantalla no lo revive. El slime que se divide cuenta como muerto solo cuando murieron el grande y sus dos mitades; si te vas con una mitad viva, vuelve el grande entero. Los que invoca el jefe no se registran (`sp: null`).
+- **Enemigos muertos:** un enemigo que mataste no vuelve nunca en esa partida (ni al alejarte, ni al morir Pip, ni al cerrar y Continuar); solo con partida nueva. Al morir se registra su id en `S.dead` y se guarda en el momento (`saveGame()`), así que cerrar sin cambiar de pantalla no lo revive. La araña que se divide cuenta como muerta solo cuando murieron la grande y sus dos crías; si te vas con una cría viva, vuelve la grande entera. Los que invoca el jefe no se registran (`sp: null`).
 - **Guardado viejo:** una partida sin el campo `dead`, o con basura en él, carga con todos los enemigos vivos; los ids que no corresponden a un spawn del mapa se descartan al cargar.
 - **Datos inválidos** (JSON roto, otra versión, tipos equivocados, ids que ya no existen) se ignoran sin romper: `readSave()` devuelve `null` y el título arranca como si no hubiera partida; los ids desconocidos se descartan al cargar.
 
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v47`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v52`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -100,7 +107,7 @@ Se agrega una entrada al final del array `SCREENS` (`src/js/06-world.js`): el í
 | `entered` | `true` en la pantalla que marca "entró al Hollow" |
 | `torchX` | Columnas de antorchas de una mazmorra (por defecto `[4, 15]`) |
 
-Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `u` fuente (bloque de 3×3, una sola pieza redonda escalada para llenarlo), `P` inicio (una sola en todo el mundo), `1` Gloop, `2` Thornback, `3` Puffcap, `4` murciélago, `5` escudero, `6` slime que se divide, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
+Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `u` fuente (bloque de 3×3, una sola pieza redonda escalada para llenarlo), `P` inicio (una sola en todo el mundo), `1` sapo (salta), `2` carnero (embiste y empuja), `3` arquero (se aleja o se acerca, y tira una flecha), `4` murciélago, `5` escudero, `6` araña que se divide en dos crías, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
 
 NPCs de la aldea (pantalla `V`, columnas y filas en base 0): `M` Anciana Marla (4,10), `N` Bruna (16,10), `O` Odo (18,3), `T` Tomás (4,3) y `L` Lía (6,3); cada uno al lado de la puerta de su casa, sin pisarla. `T` y `L` están en `SOLID_CH`, `NPC_CH` y el `switch` de `buildScreen` igual que `M`/`N`/`O`.
 
@@ -116,7 +123,7 @@ Banderas nuevas: `tomas` (primera charla con Tomás, con `quest` activo), `lia` 
 
 Modelo en `src/js/04-models.js`, función de comportamiento y una entrada en `ENEMY_TYPES` (`src/js/13-enemies.js`): `build`, `update`, `r`, `hp` y, si hace falta, `spin`, `guard`, `split`. El número de la entrada es su carácter en el mapa; la validación lo toma solo.
 
-Los modelos usan los helpers de `src/js/03-geometry-materials.js`: `partGeo(clave, fn)` fusiona con el `Builder` las partes rígidas en una geometría con colores por vértice y la cachea por clave (se construye una sola vez y la comparten todas las instancias), `piece(geo, material, x, y, z)` crea la malla y `enemyMat()` da el material del enemigo (uno por instancia, en la lista `mats` que usa `glow`). Solo van sueltas las partes que anima `update`: `eyes`, `mouth`, `sprout`, `capM`, `mand`, `legs`, `wingL`/`wingR`, `footL`/`footR`.
+Los modelos usan los helpers de `src/js/03-geometry-materials.js`: `partGeo(clave, fn)` fusiona con el `Builder` las partes rígidas en una geometría con colores por vértice y la cachea por clave (se construye una sola vez y la comparten todas las instancias), `piece(geo, material, x, y, z)` crea la malla y `enemyMat()` da el material del enemigo (uno por instancia, en la lista `mats` que usa `glow`). Solo van sueltas las partes que anima `update`: `eyes`, `legs`, `wingL`/`wingR`, `footL`/`footR` y, en el arquero, `bow` y `arrow` (además de los brazos y las piernas de `buildPerson`).
 
 Ojo con las mallas cuyo `scale` anima `update` (`mouth`, `capM`): `scale.y` es un valor absoluto, así que su geometría tiene que estar en tamaño unidad.
 
@@ -130,7 +137,7 @@ No hay tests automáticos. Pasos:
 2. Servir `dist/` por HTTP (el manifest y el service worker no funcionan con `file://`): por ejemplo `npx serve dist` o `python -m http.server -d dist 8000`.
 3. La primera carga necesita internet para bajar Three.js del CDN; después funciona sin conexión desde la caché.
 4. Recorrido: hablar con la Anciana Marla → entrar al Viejo Hollow → encontrar la llave → abrir la puerta → vencer al Rey Gloomcrown. El HUD muestra el objetivo actual.
-5. Atajos desde la consola: `__game.internals` expone `nearestFree`, `freeAt`, `addItem` y `openSeal` para las pruebas automáticas; `__game.tp('D5', 10, 7)` salta a la sala del jefe (pantallas `V`, `F1`–`F5`, `D1`–`D5`), `__game.S` expone el estado y `__game.tick(dt)` avanza un paso.
+5. Atajos desde la consola: `__game.internals` expone `nearestFree`, `freeAt`, `addItem` y `openSeal` para las pruebas automáticas; `__game.tp('D5', 10, 7)` salta a la sala del jefe (pantallas `V`, `F1`–`F5`, `D1`–`D6`), `__game.S` expone el estado y `__game.tick(dt)` avanza un paso.
 6. Para el táctil: emular un dispositivo en las DevTools y recargar.
 
 ## Vista 16:9 y controles táctiles
@@ -142,7 +149,7 @@ No hay tests automáticos. Pasos:
 - **Mundo continuo:** los enemigos (y el jefe) de cada pantalla se crean cuando la pantalla pasa a ser vecina (`populate()`) y se quitan cuando deja de serlo (`depopulate()`). En las vecinas están quietos en su sitio (`idleEnemy` / `idleBoss`: respiran y parpadean, no persiguen, no dañan y no reciben golpes); al pasar a ser la actual son los mismos objetos y hay 0,6 s de gracia (`S.grace`) antes de que algo pueda dañar. Al salir de la actual los vivos siguen donde estaban y los muertos se borran de la lista; `populate()` no vuelve a crear los spawns que están en `S.dead`.
 - **Bordes abiertos (filas 2 y 3):** los bordes interiores entre `F3`, `F1`, `F2`, `F4`, `V` y `F5` ya no tienen muro: son pasto o camino, con árboles, arbustos y rocas sueltos una o dos casillas adentro. El perímetro del mundo y las filas 0 y 1 (mazmorra) siguen cerrados, y el paso `F3` → `D1` sigue siendo el único: sello `X`, puerta `D` con llave, reja `G` del puzzle de `D2` y sala del jefe siguen sin poder saltearse. `validateScreens()` sigue exigiendo que una casilla pasable de borde dé a una pasable de la vecina, así que no se pueden poner sólidos sobre la costura.
 - **Costura del piso:** `makeFloor()` (`src/js/06-world.js`) pinta el pasto en coordenadas de mundo: el color base sale de `villageMix()` (1 dentro de la aldea, se apaga en 7 casillas hacia el bosque) y las manchas salen de una grilla de 56 px con semilla por celda, así que dos pantallas vecinas abiertas se funden sin línea. Los caminos siguen por pantalla; la arena no: sale de `drawShore()`.
-- **Enemigos y bordes:** `updateEnemies()` (`src/js/13-enemies.js`) recorta a cada enemigo a su propia pantalla después de moverlo, así que ni el retroceso por golpe ni los mini-slimes cruzan, y ninguno entra a la aldea. Los murciélagos ya estaban limitados por `batMove()`.
+- **Enemigos y bordes:** `updateEnemies()` (`src/js/13-enemies.js`) recorta a cada enemigo a su propia pantalla después de moverlo, así que ni el retroceso por golpe ni las crías de araña cruzan, y ninguno entra a la aldea. Los murciélagos ya estaban limitados por `batMove()`.
 - **Uso a ambos lados de un borde:** `swordHit()` (`11-player.js`), `updateItems()` (`10-items.js`), `updateInteraction()` (`15-interaction-dialogue.js`) y `S.solids` (`09-screens.js`) recorren todas las pantallas visibles (la actual y sus vecinas), no solo la actual: arbustos, ítems, carteles, cofres, NPC y bloques funcionan igual de un lado o del otro. Límite: el alcance de interacción es 1,35 casillas y ningún cartel está a esa distancia de un borde, así que un cartel solo se lee desde su propia pantalla.
 - **Borde con histéresis:** `S.screen` cambia recién cuando Pip está a más de `EDGE` (0,8 casillas) dentro de la celda nueva (`update()` en `18-loop.js`), así oscilar sobre el borde no la cambia cada frame. Pip no recibe empujes y la cámara sigue igual.
 - **Luz y fondo:** `setLook()` / `applyLook()` (`src/js/09-screens.js`) interpolan luces, fondo y color del piso entre el aspecto actual y el tema de la pantalla nueva durante `LOOK_T` = 0,6 s (con `enterScreen` instantáneo — `tp`, continuar, reaparecer — se aplica de una). La aldea y el bosque comparten música (`song: 'village'`), así que cruzar entre ellas no toca el audio. Al entrar o salir de la mazmorra la música baja, cambia y vuelve a subir (`Sound.play` en `05-audio.js`). `__game.look()` expone el avance y los valores actuales.
