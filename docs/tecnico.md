@@ -74,7 +74,7 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v52`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v54`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest y los íconos; también guarda la copia de Three.js del CDN. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -98,11 +98,11 @@ Se agrega una entrada al final del array `SCREENS` (`src/js/06-world.js`): el í
 
 | Campo | Para qué |
 |---|---|
-| `id`, `sx`, `sz`, `kind` | Nombre, celda en la grilla de 3×4 y tema (`village`, `forest`, `dungeon`) |
+| `id`, `sx`, `sz`, `kind` | Nombre, celda en la grilla de 3×4 y tema (`village`, `forest`, `dungeon`). Las 12 celdas están ocupadas: para agregar una pantalla hay que ampliar `GW`/`GH` (`01-constants.js`) |
 | `map` | 15 filas × 20 caracteres |
 | `sign` | Texto del cartel `s` (obligatorio si hay un `s`) |
 | `chest` | `'heart'` o `'coins'` (por defecto, monedas) |
-| `posts` | Columnas de los postes de piedra de la entrada, en la fila 1 |
+| `posts` | Columnas de los postes de piedra de la entrada, en la fila 0 |
 | `hasSeal` | `true` en la pantalla cuyo sello abre `openSeal()` |
 | `entered` | `true` en la pantalla que marca "entró al Hollow" |
 | `torchX` | Columnas de antorchas de una mazmorra (por defecto `[4, 15]`) |
