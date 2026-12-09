@@ -81,8 +81,9 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v72`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest, los íconos y `three.module.min.js`; también guarda cualquier copia del CDN que se haya pedido como respaldo. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v73`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest, los íconos y `three.module.min.js`; también guarda cualquier copia del CDN que se haya pedido como respaldo. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
+- **Cartel de versión nueva** (`#upd` en `src/shell.html`): cuando el service worker nuevo llega a `installed` con la página todavía controlada por el anterior, aparece un cartel chico abajo al centro con **Actualizar** (hace `location.reload()`; la recarga la decide el jugador, no se corta la partida sola) y una ✕ para descartarlo. Se busca actualización al volver a la app (`visibilitychange`) y cada 30 minutos; con el cuadro de diálogo abierto el cartel se oculta.
 
 ## Controles (`src/js/17-input.js`)
 
@@ -193,3 +194,12 @@ El mundo se divide en dos zonas: **afuera** (aldea y bosque, `kind` distinto de 
 - **Desde adentro** (`S.scenery.in`) las celdas vacias son roca maciza, al sur hay tierra oscura baja (no tapa a Pip) y la salida de D1 es un arco de piedra bajo con luz calida que se derrama en degrade sobre el piso (plano aditivo, sin luces nuevas).
 - **Cruce:** al pasar el borde entre zonas, `update` no cambia de pantalla: arranca `S.fade` y `stepFade` (`src/js/18-loop.js`) congela a Pip, oscurece a negro 0,35 s, cambia zona, luz, fondo, musica y camara con la pantalla en negro, deja a Pip 0,9 casillas adentro del otro lado y suelta las teclas; despues 0,35 s de vuelta. Con el sello cerrado no se llega a la boca.
 - Cargar partida, reaparecer y `__game.tp` usan `enterScreen(scr, true)`: zona correcta, sin fundido.
+
+## Despliegue
+
+El juego se publica en Cloudflare Pages: <https://pip-follow-king.pages.dev>.
+
+- **Proyecto:** `pip-follow-king` (cuenta Sebas), rama de producción `master`, conectado por Git al repo `sebasechazu/pip-follow-king`.
+- **Build:** comando `node build.mjs`, directorio de salida `dist`, raíz `/`, variable `NODE_VERSION=20` (producción y preview).
+- **Cómo se dispara:** cada push a `master` corre el build y publica `dist/` (los PR, como preview). También se puede publicar a mano subiendo `dist/` con un deploy directo.
+- **Caché:** `pwa/_headers` (el build lo copia a `dist/_headers`) marca `Cache-Control: no-cache` para `/sw.js` e `/index.html`, así el service worker y la página se actualizan en cada deploy.
