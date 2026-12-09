@@ -28,6 +28,15 @@ No hay dependencias, `package.json` ni tests automáticos.
 - Los archivos de `src/js/` **no son módulos**: se concatenan en orden de nombre y comparten un solo scope. No usar `import`/`export` ni repetir nombres de nivel superior.
 - Si cambia el juego, subir la versión de `CACHE` en `pwa/sw.js`.
 
+## Despliegue (Cloudflare Pages)
+
+El dueño prueba el juego en el teléfono desde <https://pip-follow-king.pages.dev>, no desde el servidor local. **Para que un cambio llegue ahí hay que commitear y pushear a `master`** (build automático, 1–2 min); un commit sin push no publica nada.
+
+- Cada cambio del juego: subir `CACHE` en `pwa/sw.js`, correr `node build.mjs`, y recién ahí commit + push. Sin subir `CACHE` el teléfono no ve el cartel "Hay una versión nueva".
+- Si el dueño pide "que lo pueda probar" o "subilo", se entiende como commit + push a `master`. Después confirmar con `curl` que `/sw.js` en la URL pública trae el `CACHE` nuevo.
+- Todo push a `master` es producción: un cambio roto llega al teléfono y puede leer mal la partida guardada. Para probar algo riesgoso, pushear a otra rama (Cloudflare le da una URL de preview propia).
+- Detalle de la configuración: `docs/tecnico.md`, sección "Despliegue".
+
 ## Detalle
 
 - `docs/tecnico.md`: estructura del código y cómo probar.
