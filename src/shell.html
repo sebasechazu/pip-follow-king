@@ -101,6 +101,36 @@ body:has(#touch:not(.hidden)) #dlgname{font-size:calc(var(--px)*4);top:calc(var(
 body:has(#touch:not(.hidden)) #dlgnext{font-size:calc(var(--px)*4.4)}
 body:has(#touch:not(.hidden)) #prompt{font-size:calc(var(--px)*4.4);bottom:calc(var(--px)*4);padding:calc(var(--px)*1.2) calc(var(--px)*3)}
 body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(var(--px)*1.6) calc(var(--px)*3.6)}
+#shop{justify-content:flex-start;align-items:stretch;gap:calc(var(--u)*1.2);padding:calc(var(--u)*1.6) 2%;background:none;z-index:6}
+.shophead{display:flex;align-items:center;gap:calc(var(--u)*2);background:#161a2e;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*.8) calc(var(--u)*1.6)}
+#shop h3{margin:0;flex:1;font-size:calc(var(--u)*3.6);line-height:1.1;font-weight:900;color:#ffd23c;text-shadow:0 calc(var(--u)*.3) 0 #c2410c}
+.shopbody{flex:1;min-height:0;display:flex;gap:calc(var(--u)*1.2)}
+#shopview{flex:0 0 38%;min-width:0;border-radius:calc(var(--u)*1.4);border:calc(var(--u)*.3) solid #30364c}
+.shoplist{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*1);background:#161a2e;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*1.2)}
+#shoptabs{display:flex;gap:calc(var(--u)*.8)}
+#shoptabs button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit;font-weight:900;font-size:calc(var(--u)*2.2);color:#fff;background:#2a3150;border:0;border-radius:99px;padding:calc(var(--u)*.8) calc(var(--u)*1);cursor:pointer}
+#shoptabs button.on{background:#ffd23c;color:#2b2f45}
+#shopitems{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:calc(var(--u)*.6)}
+.shopitem{display:flex;align-items:center;gap:calc(var(--u)*1);width:100%;font:inherit;text-align:left;background:#fffdf5;color:#2b2f45;border:calc(var(--u)*.3) solid transparent;border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*.6) calc(var(--u)*1);font-weight:800;font-size:calc(var(--u)*2.3);cursor:pointer}
+.shopitem.sel{border-color:#ffd23c;box-shadow:0 0 0 calc(var(--u)*.25) #ffd23c}
+.shopitem span{flex:1}
+.shopitem em{font-style:normal;font-size:calc(var(--u)*2);opacity:.75}
+.shopitem.worn em{color:#c2410c;opacity:1}
+.swatch{flex:none;width:calc(var(--u)*3);height:calc(var(--u)*3);border-radius:50%;border:calc(var(--u)*.3) solid #2b2f45}
+.shopfoot{display:flex;align-items:center;gap:calc(var(--u)*1.4)}
+#shop .btn{margin:0;font-size:calc(var(--u)*2.6);padding:calc(var(--u)*.9) calc(var(--u)*2.6);white-space:nowrap}
+#shop .btn:disabled{background:#d8dbe6;box-shadow:0 calc(var(--u)*.6) 0 #8a90a8;cursor:default}
+#shopmsg{flex:1;min-width:0;font-size:calc(var(--u)*2.2);font-weight:800;color:#ffd23c}
+body:has(#shop:not(.hidden)) #hud,body:has(#shop:not(.hidden)) #mute,body:has(#shop:not(.hidden)) #full,body:has(#shop:not(.hidden)) #pbtn{visibility:hidden}
+body:has(#touch:not(.hidden)) #shop{padding:calc(var(--px)*1.2) 2%;gap:calc(var(--px)*1)}
+body:has(#touch:not(.hidden)) .shophead{padding:calc(var(--px)*1) calc(var(--px)*1.6);gap:calc(var(--px)*2)}
+body:has(#touch:not(.hidden)) #shop h3{font-size:calc(var(--px)*5)}
+body:has(#touch:not(.hidden)) #shoptabs button{font-size:calc(var(--px)*3.4);padding:calc(var(--px)*1.1) calc(var(--px)*1.2)}
+body:has(#touch:not(.hidden)) .shopitem{font-size:calc(var(--px)*4);gap:calc(var(--px)*1.5);padding:calc(var(--px)*1) calc(var(--px)*1.6)}
+body:has(#touch:not(.hidden)) .shopitem em{font-size:calc(var(--px)*3.4)}
+body:has(#touch:not(.hidden)) .swatch{width:calc(var(--px)*4.4);height:calc(var(--px)*4.4)}
+body:has(#touch:not(.hidden)) #shop .btn{font-size:calc(var(--px)*4);padding:calc(var(--px)*1.2) calc(var(--px)*3)}
+body:has(#touch:not(.hidden)) #shopmsg{font-size:calc(var(--px)*3.4)}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;font-size:18px;line-height:1.5}
 </style>
 </head>
@@ -124,6 +154,21 @@ body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(
   <button id="pbtn" class="hidden" title="Pausa (P o Esc)" aria-label="Pausa"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
   <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
+  <div id="shop" class="overlay hidden">
+    <div class="shophead">
+      <h3>Tienda de Mila</h3>
+      <span class="pill"><i class="ic coin"></i><b id="shopcoins">0</b></span>
+      <button class="btn alt" id="shopclose">Cerrar</button>
+    </div>
+    <div class="shopbody">
+      <div id="shopview"></div>
+      <div class="shoplist">
+        <div id="shoptabs"></div>
+        <div id="shopitems"></div>
+        <div class="shopfoot"><button class="btn" id="shopgo" disabled>Eleg&iacute; un art&iacute;culo</button><div id="shopmsg"></div></div>
+      </div>
+    </div>
+  </div>
   <div id="title" class="overlay">
     <h1>Pip<small>y el Rey del Hollow</small></h1>
     <p class="go" id="go">Presiona cualquier tecla o toca para empezar</p>

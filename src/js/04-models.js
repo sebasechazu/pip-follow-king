@@ -43,44 +43,80 @@ function buildPerson(o) {
   return { root, body, head, armL, armR, legs, eyes, mats };
 }
 
-function buildHero() {
+// Cape: a thin two-sided sheet of cloth hanging from an arc over the shoulders, flaring out to the ankles, with folds and a wavy hem. Origin at the nape, where it swings from.
+function capeGeo(out, inn) {
+  const A = 1.2, rows = 6, cols = 14, pos = [], col = [], idx = [], c1 = new THREE.Color(out), c2 = new THREE.Color(inn);
+  const pt = (i, j) => { const t = j / rows, a = -A + 2 * A * i / cols, r = 0.27 + 0.17 * t ** 1.3 + 0.02 * t * Math.sin(a * 7); return [Math.sin(a) * r, -(0.56 + 0.035 * Math.sin(a * 5)) * t, 0.24 - Math.cos(a) * r]; };
+  for (const side of [1, -1]) {   // outside in the cape's colour, inside darker
+    const base = pos.length / 3;
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const p = pt(i, j), c = side > 0 ? c1 : c2; pos.push(p[0], p[1], p[2]); col.push(c.r, c.g, c.b); }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = base + j * (cols + 1) + i, b = a + 1, d = a + cols + 1, e = d + 1; side > 0 ? idx.push(a, b, d, b, e, d) : idx.push(a, d, b, b, d, e); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// Hood: a shell with a wedge left open at the front, so the face shows through the opening; the lining is the same shell flipped, a little smaller.
+const HOOD_GAP = 1.7;
+function hoodShell(flip) {
+  const g = new THREE.SphereGeometry(1, 18, 12, Math.PI / 2 + HOOD_GAP / 2, TAU - HOOD_GAP);
+  if (flip) { const i = g.index.array, n = g.attributes.normal.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 2]; i[k + 2] = t; } for (let k = 0; k < n.length; k++) n[k] = -n[k]; }
+  return g;
+}
+function heroGeo(name, build, c) { return partGeo('hero-' + name + '-' + [c.tunic, c.trim, c.scarf, c.hat, c.cape].join('-'), () => build(c)); }   // one cached geometry per look
+function buildHero(wear = defaultWear()) {
   const M = enemyMat(), metal = enemyMat({ metal: 0.6, rough: 0.25 }), blade = mat(0xe8eef5, { rough: 0.18, metal: 0.7 }), mats = [M, metal, blade];   // blade stays its own material: the upgrade recolours it
-  const skin = 0xffd3ab, tunic = 0x16b5a4, trim = 0x0e8f86, dark = 0x27303f, hat = 0xf2a23a, band = 0xb5651d, scarf = 0xffd23c,
+  const skin = 0xffd3ab, dark = 0x27303f, hat = 0xf2a23a, band = 0xb5651d,
     boot = 0x6b4a2e, hair = 0x7a4a21, white = 0xffffff, blush = 0xff9a8a, red = 0xe5484d, gold = 0xf5c542, shieldM = 0x2f6fd6, shieldD = 0x1f4fa8, wood = 0x8a5a2b;
+  const C = heroColors(wear), outfit = [];   // the pieces that take the colour of the clothes: { mesh, name, build }, swapped by applyOutfit()
+  const part = (name, build, parent) => { const m = piece(heroGeo(name, build, C), M); parent.add(m); outfit.push({ mesh: m, name, build }); return m; };
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
 
   // legs hang from a hip pivot, so the whole leg swings when running
-  const legG = partGeo('hero-leg', () => new Builder().add(GEO.cap, boot, 0, -0.11, 0, 0.085, 0.065, 0.085).add(GEO.tor, trim, 0, -0.02, 0, 0.085, 0.085, 0.14, 0, Math.PI / 2).add(GEO.sph, boot, 0, -0.2, 0.045, 0.09, 0.06, 0.125));
   const mkLeg = (s) => {
     const g = new THREE.Group(); g.position.set(s * 0.1, 0.27, 0); body.add(g);
-    g.add(piece(legG, M));
+    part('leg', (c) => new Builder().add(GEO.cap, boot, 0, -0.11, 0, 0.085, 0.065, 0.085).add(GEO.tor, c.trim, 0, -0.02, 0, 0.085, 0.085, 0.14, 0, Math.PI / 2).add(GEO.sph, boot, 0, -0.2, 0.045, 0.09, 0.06, 0.125), g);
     return g;
   };
   const legL = mkLeg(-1), legR = mkLeg(1);
 
   // torso: chest, tunic skirt, belt, scarf with two tails that trail behind
-  body.add(piece(partGeo('hero-body', () => new Builder().add(GEO.cap, tunic, 0, 0.45, 0, 0.2, 0.09, 0.17).add(GEO.cone, tunic, 0, 0.34, 0, 0.27, 0.22, 0.23)
-    .add(GEO.tor, band, 0, 0.41, 0, 0.215, 0.185, 0.2, 0, Math.PI / 2).add(GEO.tor, scarf, 0, 0.64, 0, 0.17, 0.17, 0.2, 0, Math.PI / 2).add(GEO.sph, scarf, 0, 0.63, -0.19, 0.06)), M));
+  part('body', (c) => new Builder().add(GEO.cap, c.tunic, 0, 0.45, 0, 0.2, 0.09, 0.17).add(GEO.cone, c.tunic, 0, 0.34, 0, 0.27, 0.22, 0.23)
+    .add(GEO.tor, band, 0, 0.41, 0, 0.215, 0.185, 0.2, 0, Math.PI / 2).add(GEO.tor, c.scarf, 0, 0.64, 0, 0.17, 0.17, 0.2, 0, Math.PI / 2).add(GEO.sph, c.scarf, 0, 0.63, -0.19, 0.06), body);
   body.add(piece(partGeo('hero-buckle', () => new Builder().add(GEO.box, gold, 0, 0.41, 0.19, 0.07, 0.06, 0.03)), metal));
-  const tailG = partGeo('hero-tail', () => new Builder().add(GEO.cap, scarf, 0, -0.11, 0, 0.045, 0.075, 0.022));
   const tails = [-1, 1].map((s) => {
     const g = new THREE.Group(); g.position.set(s * 0.05, 0.62, -0.2); body.add(g);
-    g.add(piece(tailG, M));
+    part('tail', (c) => new Builder().add(GEO.cap, c.scarf, 0, -0.11, 0, 0.045, 0.075, 0.022), g);
     return g;
   });
+  // cape: hangs from the shoulders behind the scarf tails, and swings like them; the clasps hold it on the shoulders
+  const cape = new THREE.Group(); cape.position.set(0, 0.68, -0.24); cape.rotation.x = 0.2; body.add(cape);
+  part('cape', () => new Builder().raw(capeGeo(0xd64545, 0x9c2f2f)), cape);
+  part('clasp', () => new Builder().add(GEO.sph, gold, -0.24, 0.675, -0.07, 0.055, 0.04, 0.055).add(GEO.sph, gold, 0.24, 0.675, -0.07, 0.055, 0.04, 0.055), body);
 
   const head = new THREE.Group(); head.position.set(0, 0.87, 0); body.add(head);
   head.add(piece(partGeo('hero-head', () => { const b = new Builder().add(GEO.sph, skin, 0, 0, 0, 0.29, 0.27, 0.28).add(GEO.sph, hair, 0, 0.03, -0.05, 0.3, 0.27, 0.28).add(GEO.sph, dark, 0, -0.105, 0.26, 0.035, 0.013, 0.012);
     for (const s of [-1, 1]) b.add(GEO.sph, blush, s * 0.17, -0.075, 0.21, 0.05, 0.03, 0.02).add(GEO.sph, skin, s * 0.285, -0.03, 0.02, 0.045, 0.06, 0.035);
-    return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6); }), M));
+    return b; }), M));
+  // hats sit on the head, above the eyes: each one has its own silhouette seen from above
+  part('hat', (c) => {
+    const b = new Builder();
+    if (c.hat === 'gorra') return b.add(GEO.hemi, 0x3b82f6, 0, 0.12, -0.04, 0.32, 0.26, 0.32).add(GEO.box, white, 0, 0.13, 0.22, 0.34, 0.03, 0.18).add(GEO.sph, white, 0, 0.38, -0.04, 0.045);
+    if (c.hat === 'capucha') return b.add(hoodShell(false), 0x2f8f4e, 0, 0.03, -0.04, 0.335, 0.315, 0.315).add(hoodShell(true), 0x1f6b3a, 0, 0.03, -0.04, 0.325, 0.305, 0.305)
+      .add(GEO.cone, 0x2f8f4e, 0, 0.12, -0.38, 0.12, 0.36, 0.12, 0, -2.6);   // open at the front for the face, the tip drooping at the back
+    if (c.hat === 'corona') { b.add(GEO.cyl, gold, 0, 0.27, -0.04, 0.235, 0.1, 0.235);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(GEO.cone, gold, Math.sin(a) * 0.19, 0.36, -0.04 + Math.cos(a) * 0.19, 0.05, 0.12, 0.05); }
+      return b.add(GEO.sph, red, 0, 0.27, 0.2, 0.04); }
+    return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6);
+  }, head);
   const eyes = new THREE.Group(); head.add(eyes);   // one group so the blink squashes both eyes
   eyes.add(piece(partGeo('person-eyes', () => { const b = new Builder();
     for (const s of [-1, 1]) b.add(GEO.sph, dark, s * 0.1, 0, 0.255, 0.036, 0.052, 0.03).add(GEO.sph, white, s * 0.088, 0.022, 0.282, 0.013, 0.013, 0.01);
     return b; }), M));
-  const armG = partGeo('hero-arm', () => new Builder().add(GEO.hemi, trim, 0, 0.03, 0, 0.1, 0.08, 0.1).add(GEO.cap, tunic, 0, -0.1, 0, 0.07, 0.055, 0.07).add(GEO.tor, trim, 0, -0.16, 0, 0.062, 0.062, 0.1, 0, Math.PI / 2).add(GEO.sph, skin, 0, -0.21, 0, 0.07));
   const mkArm = (s) => {
     const g = new THREE.Group(); g.position.set(s * 0.26, 0.55, 0); body.add(g);
-    g.add(piece(armG, M));
+    part('arm', (c) => new Builder().add(GEO.hemi, c.trim, 0, 0.03, 0, 0.1, 0.08, 0.1).add(GEO.cap, c.tunic, 0, -0.1, 0, 0.07, 0.055, 0.07).add(GEO.tor, c.trim, 0, -0.16, 0, 0.062, 0.062, 0.1, 0, Math.PI / 2).add(GEO.sph, skin, 0, -0.21, 0, 0.07), g);
     return g;
   };
   const armL = mkArm(-1), armR = mkArm(1);
@@ -102,7 +138,9 @@ function buildHero() {
   // white arc that flashes during a swing
   const slash = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.4, 14, 1, -Math.PI / 2 - 1.15, 2.3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   slash.rotation.x = -Math.PI / 2; slash.position.y = 0.5; slash.visible = false; root.add(slash);
-  return { root, body, head, armL, armR, legL, legR, sword, shield, slash, eyes, tails, mats, blade };
+  const h = { root, body, head, armL, armR, legL, legR, sword, shield, slash, eyes, tails, cape, mats, blade, outfit };
+  dressOutfit(h, wear);   // the cape pieces are built visible: hide them if the look has none
+  return h;
 }
 
 function buildToad() {   // a fat toad: wide flat body, warty back, bulging eyes on top, big hind legs that push off when it hops

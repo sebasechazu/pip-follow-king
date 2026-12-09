@@ -3,14 +3,14 @@ const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: fals
 const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact' };
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE']);
 addEventListener('keydown', (e) => {
-  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over';
+  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over' || S.mode === 'shop';   // in the shop a focused button handles Enter and Space itself
   const btn = menu && document.activeElement instanceof HTMLButtonElement;   // a focused button handles Enter and Space itself
   if (GAME_KEYS.has(e.code) && !(btn && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault();
   if (e.repeat) return;
   keys.add(e.code);
   const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn && S.mode !== 'title') pressed.add(a);   // the key that starts the game is not an attack
   if (e.code === 'KeyM') toggleMute();
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'shop') closeShop(); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
   else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });

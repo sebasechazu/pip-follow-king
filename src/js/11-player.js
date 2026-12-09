@@ -19,6 +19,13 @@ function updatePlayer(dt) {
   p.root.position.set(p.x, 0, p.z);
   p.root.rotation.y = turn(p.root.rotation.y, p.dir, dt * 22);
 }
+function idlePose(h, t) {   // the guard pose Pip holds when still: the shop preview shows the same one
+  const br = Math.sin(t * 2.2);
+  h.shield.position.set(-0.28, 0.45 + br * 0.01, 0.1); h.shield.rotation.set(0, -1.0, 0); h.shield.scale.setScalar(1);
+  h.armL.rotation.set(0, 0, -0.14); h.armR.rotation.set(0, 0, 0.14); h.sword.rotation.x = -1.25 + br * 0.05;
+  for (let i = 0; i < 2; i++) h.tails[i].rotation.x = 0.18 + Math.sin(t * 5 + i * 1.3) * 0.06;
+  h.cape.rotation.x = 0.2 + Math.sin(t * 4.5) * 0.05;
+}
 function animatePlayer(dt) {
   const p = S.p, t = timeU.value, sm = 1 - Math.exp(-16 * dt);
   p.walk += dt * (p.moving ? 12 : 0);
@@ -38,6 +45,7 @@ function animatePlayer(dt) {
   p.head.rotation.z = -sw * 0.04;
   p.eyes.scale.y = lerp(p.eyes.scale.y, t % 3.4 < 0.12 ? 0.15 : 1, 1 - Math.exp(-40 * dt));
   for (let i = 0; i < 2; i++) p.tails[i].rotation.x = 0.18 + p.run * 0.85 + Math.sin(t * 5 + i * 1.3) * (0.06 + p.run * 0.14);   // scarf trails behind
+  p.cape.rotation.x = 0.2 + p.run * 0.9 + Math.sin(t * 4.5) * (0.05 + p.run * 0.14);   // the cape lifts a little more than the tails, so they stay between it and the back
   p.armL.rotation.x = -sw * 0.7 - p.blk * 0.9; p.armL.rotation.z = -0.14 - p.blk * 0.25;
 
   if (atk) {   // short wind-up, then a fast eased sweep from right to left; the torso follows the blade

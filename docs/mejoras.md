@@ -10,16 +10,11 @@ Ninguno está empezado. El orden es la recomendación, no una decisión del due�
 
 | # | Mejora | Tamaño | Preguntar antes | A tener en cuenta |
 |---|---|---|---|---|
-| 1 | Negocio al que se pueda entrar a comprar | Grande | Qué se vende y a qué precio; si Bruna pasa a atender ahí; interior aparte o puesto abierto | Un interior no tiene celda libre en el mapa (ver 2). Un ítem nuevo necesita código: hoy solo existen `coin`, `heart`, `acorn`, `key` |
 | 2 | Mazmorra más grande | Grande | Cuántas salas, qué hay en ellas, dónde se entra | La grilla 3×4 está llena: ampliar `GW`/`GH`. Todo se construye al arrancar, así que puede hacer falta construir pantallas por demanda |
 
-## A revisar jugando en el teléfono
+## Prueba en el teléfono: completa
 
-- Rendimiento, sobre todo en la sala D6 (nunca se midió en un teléfono real).
-- Carnero: aguanta 3 golpes y saca 1 de vida (el escarabajo que reemplazó: 2 y 2). ¿Se siente justo?
-- Arquero: es el enemigo más chico. ¿Se distingue?
-- Barón Cornamusgo: ahora es un toro con cuernos y hocico. ¿Se entiende hacia dónde mira? ¿Alcanza el aviso antes de embestir?
-- Antorchas: el soporte de hierro se distingue poco contra la pared.
+El 2026-12-08 el dueño dio por completa la prueba en su celular: funciona muy bien, incluido el rendimiento.
 
 ## Detalle técnico sin resolver
 
@@ -52,5 +47,6 @@ Ninguno está empezado. El orden es la recomendación, no una decisión del due�
 6. **Jefes más reales:** el Rey Gloomcrown es un sapo gigante con corona y capa; el Barón Cornamusgo, un toro con cuernos y hocico.
 7. **Decoraciones del pueblo:** bancos y faroles alrededor de la plaza, macetas junto a las puertas, canteros contra las fachadas, un puesto de mercado con toldo (solo decorativo) y animales que se mueven (tres gallinas y un gato). Nada de esto cambia casillas del mapa: las piezas van como sólidos en `scr.props`.
 8. **Sin internet:** Three.js 0.160.0 en el repo (`pwa/three.module.min.js`), precargado por el service worker; el HTML suelto sigue usando el CDN.
+9. **Tienda de Mila:** ropa estética para Pip (túnica, bufanda, sombrero y capa), con vista previa, compra y guardado; usa el puesto con toldo que ya está.
 
 Cómo está armado el código: [tecnico.md](tecnico.md).

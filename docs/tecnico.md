@@ -34,6 +34,7 @@ Los archivos de `src/js/` no son módulos: comparten scope, sin `import`/`export
 | `13-enemies.js` | Tabla `ENEMY_TYPES` (sapo, carnero, arquero, murciélago, escudero y araña), su comportamiento y los proyectiles. |
 | `14-boss.js` | Jefes: tabla `BOSSES` (nombre de la barra, bandera que lo da por vencido, constructor), el Rey Gloomcrown (salto, lluvia de esporas e invocación al 50 % de vida) y el Barón Cornamusgo (embestidor). |
 | `15-interaction-dialogue.js` | Interacción (NPC, carteles, cofres, puertas, sello) y cuadros de diálogo. |
+| `15b-shop.js` | Tienda de Mila: catálogo `SHOP` por categoría, panel HTML con pestañas, vista previa 3D para probar sin gastar, confirmación de compra/uso y `applyOutfit()` (cambia la ropa de Pip). |
 | `16-ui-hud.js` | HUD, objetivo, toast, pantallas de título y fin, `startPlay`, `restart`, `toggleMute`. |
 | `17-input.js` | Teclado y controles táctiles. |
 | `17b-save.js` | Guardado en `localStorage` (una clave con versión), carga de la partida, Continuar / Nueva partida del título y reaparición tras morir. |
@@ -65,19 +66,22 @@ La partida se guarda en `localStorage`, en una sola clave con número de versió
 | enemigos muertos (`dead`: id de pantalla + casilla de origen), que no vuelven en esa partida | |
 | pantalla actual y casilla de entrada | |
 | cofres abiertos, ítems permanentes ya recogidos (bellotas y llave), puerta abierta, sello roto, rejas resueltas | |
+| ropa comprada (`owned`) y puesta (`wear`) | |
 
 - **Guardado automático** (`saveGame()`) al cambiar de pantalla y en cada hito: ítem, cofre, puerta, sello, reja resuelta, charla con recompensa y compra. Si `localStorage` no está disponible o está lleno, el juego sigue igual, sin guardar.
 - **Continuar / Nueva partida:** con partida guardada el título muestra dos botones `<button>` (Enter = Continuar, y una tecla cualquiera no pisa la partida); sin partida, el título queda como antes y arranca con cualquier tecla o toque. "Nueva partida" pide confirmación dentro de la página antes de borrar.
 - **Al morir**, "otra vez" vuelve a la aldea con la vida llena y conserva monedas, bellotas, llave, mejoras, corazones, cofres abiertos y progreso (`respawn()`). **Al ganar**, la partida guardada se borra.
 - **Ids estables:** cofres, ítems y enemigos se identifican por id de pantalla + casilla (`tileId`), no por índice del array, así que agregar pantallas no invalida los guardados.
 - **Enemigos muertos:** un enemigo que mataste no vuelve nunca en esa partida (ni al alejarte, ni al morir Pip, ni al cerrar y Continuar); solo con partida nueva. Al morir se registra su id en `S.dead` y se guarda en el momento (`saveGame()`), así que cerrar sin cambiar de pantalla no lo revive. La araña que se divide cuenta como muerta solo cuando murieron la grande y sus dos crías; si te vas con una cría viva, vuelve la grande entera. Los que invoca el jefe no se registran (`sp: null`).
+- **Tienda:** `SHOP` (`15b-shop.js`) es el catálogo agrupado por categoría, una pestaña por categoría; el primer artículo de cada una es el original y es gratis. Tocar un artículo solo lo prueba en la vista previa (`shopPick()`): no gasta, no cambia `wear` ni guarda. El botón de abajo confirma (`shopConfirm()`): "Comprar N" descuenta `priceOf(it)` (5 los colores, 10 los sombreros, 15 la capa), "Usar" aplica lo ya comprado y sin monedas suficientes queda deshabilitado diciendo cuánto falta; ahí sí corre `saveGame()`. Cerrar (botón o Esc) descarta lo probado. `owned` y `wear` se guardan; una partida sin esos campos, o con basura, carga con la ropa original y nada comprado. `applyOutfit()` cambia el color al instante: solo intercambia la geometría cacheada por color (`heroGeo`), sin crear materiales ni mallas nuevas. `newGame()` vuelve a la ropa original.
+- **Vista previa de la tienda:** `shopScene` con `shopHero` (un `buildHero()` creado una sola vez, con las mismas geometrías cacheadas de Pip) la dibuja el mismo renderer dentro del cuadro `#shopview` (`renderShopView()`, con viewport y scissor); mientras la tienda está abierta no se dibuja el mundo. Pip gira en `frame()`.
 - **Guardado viejo:** una partida sin el campo `dead`, o con basura en él, carga con todos los enemigos vivos; los ids que no corresponden a un spawn del mapa se descartan al cargar.
 - **Datos inválidos** (JSON roto, otra versión, tipos equivocados, ids que ya no existen) se ignoran sin romper: `readSave()` devuelve `null` y el título arranca como si no hubiera partida; los ids desconocidos se descartan al cargar.
 
 ## PWA
 
 - `pwa/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, `start_url` y `scope` `./`, íconos 192 y 512.
-- `pwa/sw.js`: caché `pip-v56`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest, los íconos y `three.module.min.js`; también guarda cualquier copia del CDN que se haya pedido como respaldo. Al activarse borra las cachés con otro nombre y toma el control de la página.
+- `pwa/sw.js`: caché `pip-v60`; estrategia red primero con respaldo en caché. Precarga `./`, `index.html`, el manifest, los íconos y `three.module.min.js`; también guarda cualquier copia del CDN que se haya pedido como respaldo. Al activarse borra las cachés con otro nombre y toma el control de la página.
 - Si cambia el juego, hay que subir el nombre de `CACHE` en `pwa/sw.js` para que se descarten las copias viejas.
 
 ## Controles (`src/js/17-input.js`)
@@ -112,7 +116,7 @@ Se agrega una entrada al final del array `SCREENS` (`src/js/06-world.js`): el í
 
 Caracteres del mapa: `#` muro/árbol, `.` pasto, `,` camino, `~` agua, `u` fuente (bloque de 3×3, una sola pieza redonda escalada para llenarlo), `P` inicio (una sola en todo el mundo), `1` sapo (salta), `2` carnero (embiste y empuja), `3` arquero (se aleja o se acerca, y tira una flecha), `4` murciélago, `5` escudero, `6` araña que se divide en dos crías, `a` bellota, `k` llave, `c` cofre, `s` cartel, `t` árbol, `r` roca, `b` arbusto, `o` tocón, `h` casa, `f` cerca, `l` farol, `w` pozo, `m` cajas, `B` bloque, `S` placa, `R` placa de reinicio, `G` reja, `D` puerta, `X` sello, `M`/`N`/`O` NPC (cada uno necesita entrada en `NPCS` y `TALK`).
 
-NPCs de la aldea (pantalla `V`, columnas y filas en base 0): `M` Anciana Marla (4,10), `N` Bruna (16,10), `O` Odo (18,3), `T` Tomás (4,3) y `L` Lía (6,3); cada uno al lado de la puerta de su casa, sin pisarla. `T` y `L` están en `SOLID_CH`, `NPC_CH` y el `switch` de `buildScreen` igual que `M`/`N`/`O`.
+NPCs de la aldea (pantalla `V`, columnas y filas en base 0): `M` Anciana Marla (4,10), `N` Bruna (16,10), `O` Odo (18,3), `T` Tomás (4,3) y `L` Lía (6,3); cada uno al lado de la puerta de su casa, sin pisarla. `T` y `L` están en `SOLID_CH`, `NPC_CH` y el `switch` de `buildScreen` igual que `M`/`N`/`O`. Mila no es una casilla del mapa: `buildScreen` la agrega como NPC (`NPCS.mila`, `TALK.mila`, `still: true`) en (13,7 / 4,75), al oeste del puesto con toldo y a la vista de la cámara; al terminar su saludo se abre el panel de la tienda.
 
 La aldea tiene 5 casas `h` de 3×2: tres arriba (x=2-4, 6-8 y 16-18, filas 1-2) con la puerta al sur y dos abajo (x=2-4 y 16-18, filas 11-12) con la puerta al norte, hacia la plaza. `addHouse()` centra la puerta en la pared que mira a la plaza (`def.face`, solo el eje z: con un punto único las casas de los costados caían en la pared este/oeste) y devuelve la caja de la casa y la casilla de enfrente (`scr.houses`); el cuerpo va a `HOUSE_MAT` y la puerta a un bloque aparte, para que la ventana transparente nunca la tape.
 

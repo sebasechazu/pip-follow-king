@@ -71,7 +71,7 @@ function updateNpc(n, dt, t, scr = S.screen) {
       walking = hyp(n.x - ox, n.z - oz) > 0.3 * dt;
       if (!walking) { n.st = 'idle'; n.t = 1; }   // blocked: give up and wait
     }
-  } else if (n.t <= 0) {   // pick a spot on plain grass near home: off the path, away from the screen edges
+  } else if (n.t <= 0 && !n.still) {   // pick a spot on plain grass near home: off the path, away from the screen edges (a vendor with `still` never leaves her post)
     let tx = n.home.x, tz = n.home.z;
     for (let i = 0; i < 6; i++) {
       const a = Math.random() * TAU, r = 0.4 + Math.random() * n.roam, x = n.home.x + Math.sin(a) * r, z = n.home.z + Math.cos(a) * r;
@@ -192,7 +192,7 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   readInput();
   if (S.mode !== 'play') hidePrompt();   // end screens, pause and dialogue: no prompt left over from the last frame in play
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
-  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause');   // the box is at the bottom: keep the pads out of the way while it is open
+  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
   if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
@@ -215,8 +215,9 @@ function frame(now) {
   const raw = (now - last) / 1000; last = now;
   if (!S.manual) tick(Math.min(raw, 1 / 30));
   renderer.info.reset();
-  renderer.setRenderTarget(rt); renderer.render(scene, camera);
-  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
+  else { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
+  if (S.mode !== 'shop') { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   if ((fpsAcc += Math.min(raw, 0.1)) > 0 && ++fpsN >= 120) {   // drop resolution if the device cannot hold the frame rate, raise it again when there is headroom
     const avg = fpsAcc / fpsN; fpsAcc = fpsN = 0;
     if (avg > 1 / 48 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
@@ -280,6 +281,8 @@ $('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); 
 $('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });
 $('yes').addEventListener('click', () => { clearSave(); showTitle(); startPlay(); });   // fresh world: nothing was applied at the title
 $('dlg').addEventListener('pointerdown', () => pressed.add('interact'));
+$('shopclose').addEventListener('click', closeShop);
+$('shopgo').addEventListener('click', shopConfirm);
 $('again').addEventListener('click', restart);
 $('full').classList.toggle('hidden', !document.fullscreenEnabled);
 $('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else lockLandscape(); });
@@ -295,7 +298,7 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  internals: { nearestFree, freeAt, addItem, openSeal },   // what the automated checks need beyond S and tick
+  internals: { nearestFree, freeAt, addItem, openSeal, openShop, closeShop, applyOutfit, shopHero },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },

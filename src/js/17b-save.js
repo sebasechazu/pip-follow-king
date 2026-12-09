@@ -20,7 +20,7 @@ function snapshot() {
   const p = S.p, scr = S.screen;
   return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
-    taken: [...S.taken], dead: [...S.dead],                                                          // permanent items already picked up
+    taken: [...S.taken], dead: [...S.dead], owned: [...p.owned], wear: { ...p.wear },                                                          // permanent items already picked up
     chests: S.screens.flatMap(s => s.chests.filter(c => c.open).map(c => tileId(s, c.x, c.z))),
     doors: S.screens.filter(s => s.doors.some(d => d.open)).map(s => s.id),
     seal: S.screens.some(s => s.seal && s.seal.open),
@@ -58,6 +58,9 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   p.coins = clamp(Math.round(d.coins), 0, 99999); p.acorns = clamp(Math.round(d.acorns), 0, 99);
   p.lvl = d.lvl >= 2 ? 2 : 1; if (p.lvl > 1) p.blade.color.set(0x9fe8ff);
   p.hasKey = d.hasKey; S.time = Math.max(0, d.time);
+  p.owned = [...ids(d.owned)].filter(id => { const it = shopItem(id); return it && !it.free; });   // old saves and junk: nothing bought
+  for (const c of SHOP) { const w = d.wear && d.wear[c.key]; p.wear[c.key] = c.items.some(i => i.id === w && (i.free || p.owned.includes(w))) ? w : c.items[0].id; }   // worn = the original
+  applyOutfit();
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
   const spawnIds = new Set(S.screens.flatMap(s => s.spawns.map(sp => sp.id)));
   S.dead = [...ids(d.dead)].filter(id => spawnIds.has(id));   // old saves without the field, or junk in it: everybody alive

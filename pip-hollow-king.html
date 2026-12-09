@@ -101,6 +101,36 @@ body:has(#touch:not(.hidden)) #dlgname{font-size:calc(var(--px)*4);top:calc(var(
 body:has(#touch:not(.hidden)) #dlgnext{font-size:calc(var(--px)*4.4)}
 body:has(#touch:not(.hidden)) #prompt{font-size:calc(var(--px)*4.4);bottom:calc(var(--px)*4);padding:calc(var(--px)*1.2) calc(var(--px)*3)}
 body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(var(--px)*1.6) calc(var(--px)*3.6)}
+#shop{justify-content:flex-start;align-items:stretch;gap:calc(var(--u)*1.2);padding:calc(var(--u)*1.6) 2%;background:none;z-index:6}
+.shophead{display:flex;align-items:center;gap:calc(var(--u)*2);background:#161a2e;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*.8) calc(var(--u)*1.6)}
+#shop h3{margin:0;flex:1;font-size:calc(var(--u)*3.6);line-height:1.1;font-weight:900;color:#ffd23c;text-shadow:0 calc(var(--u)*.3) 0 #c2410c}
+.shopbody{flex:1;min-height:0;display:flex;gap:calc(var(--u)*1.2)}
+#shopview{flex:0 0 38%;min-width:0;border-radius:calc(var(--u)*1.4);border:calc(var(--u)*.3) solid #30364c}
+.shoplist{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*1);background:#161a2e;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*1.2)}
+#shoptabs{display:flex;gap:calc(var(--u)*.8)}
+#shoptabs button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit;font-weight:900;font-size:calc(var(--u)*2.2);color:#fff;background:#2a3150;border:0;border-radius:99px;padding:calc(var(--u)*.8) calc(var(--u)*1);cursor:pointer}
+#shoptabs button.on{background:#ffd23c;color:#2b2f45}
+#shopitems{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:calc(var(--u)*.6)}
+.shopitem{display:flex;align-items:center;gap:calc(var(--u)*1);width:100%;font:inherit;text-align:left;background:#fffdf5;color:#2b2f45;border:calc(var(--u)*.3) solid transparent;border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*.6) calc(var(--u)*1);font-weight:800;font-size:calc(var(--u)*2.3);cursor:pointer}
+.shopitem.sel{border-color:#ffd23c;box-shadow:0 0 0 calc(var(--u)*.25) #ffd23c}
+.shopitem span{flex:1}
+.shopitem em{font-style:normal;font-size:calc(var(--u)*2);opacity:.75}
+.shopitem.worn em{color:#c2410c;opacity:1}
+.swatch{flex:none;width:calc(var(--u)*3);height:calc(var(--u)*3);border-radius:50%;border:calc(var(--u)*.3) solid #2b2f45}
+.shopfoot{display:flex;align-items:center;gap:calc(var(--u)*1.4)}
+#shop .btn{margin:0;font-size:calc(var(--u)*2.6);padding:calc(var(--u)*.9) calc(var(--u)*2.6);white-space:nowrap}
+#shop .btn:disabled{background:#d8dbe6;box-shadow:0 calc(var(--u)*.6) 0 #8a90a8;cursor:default}
+#shopmsg{flex:1;min-width:0;font-size:calc(var(--u)*2.2);font-weight:800;color:#ffd23c}
+body:has(#shop:not(.hidden)) #hud,body:has(#shop:not(.hidden)) #mute,body:has(#shop:not(.hidden)) #full,body:has(#shop:not(.hidden)) #pbtn{visibility:hidden}
+body:has(#touch:not(.hidden)) #shop{padding:calc(var(--px)*1.2) 2%;gap:calc(var(--px)*1)}
+body:has(#touch:not(.hidden)) .shophead{padding:calc(var(--px)*1) calc(var(--px)*1.6);gap:calc(var(--px)*2)}
+body:has(#touch:not(.hidden)) #shop h3{font-size:calc(var(--px)*5)}
+body:has(#touch:not(.hidden)) #shoptabs button{font-size:calc(var(--px)*3.4);padding:calc(var(--px)*1.1) calc(var(--px)*1.2)}
+body:has(#touch:not(.hidden)) .shopitem{font-size:calc(var(--px)*4);gap:calc(var(--px)*1.5);padding:calc(var(--px)*1) calc(var(--px)*1.6)}
+body:has(#touch:not(.hidden)) .shopitem em{font-size:calc(var(--px)*3.4)}
+body:has(#touch:not(.hidden)) .swatch{width:calc(var(--px)*4.4);height:calc(var(--px)*4.4)}
+body:has(#touch:not(.hidden)) #shop .btn{font-size:calc(var(--px)*4);padding:calc(var(--px)*1.2) calc(var(--px)*3)}
+body:has(#touch:not(.hidden)) #shopmsg{font-size:calc(var(--px)*3.4)}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;font-size:18px;line-height:1.5}
 </style>
 </head>
@@ -124,6 +154,21 @@ body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(
   <button id="pbtn" class="hidden" title="Pausa (P o Esc)" aria-label="Pausa"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
   <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
   <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
+  <div id="shop" class="overlay hidden">
+    <div class="shophead">
+      <h3>Tienda de Mila</h3>
+      <span class="pill"><i class="ic coin"></i><b id="shopcoins">0</b></span>
+      <button class="btn alt" id="shopclose">Cerrar</button>
+    </div>
+    <div class="shopbody">
+      <div id="shopview"></div>
+      <div class="shoplist">
+        <div id="shoptabs"></div>
+        <div id="shopitems"></div>
+        <div class="shopfoot"><button class="btn" id="shopgo" disabled>Eleg&iacute; un art&iacute;culo</button><div id="shopmsg"></div></div>
+      </div>
+    </div>
+  </div>
   <div id="title" class="overlay">
     <h1>Pip<small>y el Rey del Hollow</small></h1>
     <p class="go" id="go">Presiona cualquier tecla o toca para empezar</p>
@@ -416,44 +461,80 @@ function buildPerson(o) {
   return { root, body, head, armL, armR, legs, eyes, mats };
 }
 
-function buildHero() {
+// Cape: a thin two-sided sheet of cloth hanging from an arc over the shoulders, flaring out to the ankles, with folds and a wavy hem. Origin at the nape, where it swings from.
+function capeGeo(out, inn) {
+  const A = 1.2, rows = 6, cols = 14, pos = [], col = [], idx = [], c1 = new THREE.Color(out), c2 = new THREE.Color(inn);
+  const pt = (i, j) => { const t = j / rows, a = -A + 2 * A * i / cols, r = 0.27 + 0.17 * t ** 1.3 + 0.02 * t * Math.sin(a * 7); return [Math.sin(a) * r, -(0.56 + 0.035 * Math.sin(a * 5)) * t, 0.24 - Math.cos(a) * r]; };
+  for (const side of [1, -1]) {   // outside in the cape's colour, inside darker
+    const base = pos.length / 3;
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const p = pt(i, j), c = side > 0 ? c1 : c2; pos.push(p[0], p[1], p[2]); col.push(c.r, c.g, c.b); }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = base + j * (cols + 1) + i, b = a + 1, d = a + cols + 1, e = d + 1; side > 0 ? idx.push(a, b, d, b, e, d) : idx.push(a, d, b, b, d, e); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// Hood: a shell with a wedge left open at the front, so the face shows through the opening; the lining is the same shell flipped, a little smaller.
+const HOOD_GAP = 1.7;
+function hoodShell(flip) {
+  const g = new THREE.SphereGeometry(1, 18, 12, Math.PI / 2 + HOOD_GAP / 2, TAU - HOOD_GAP);
+  if (flip) { const i = g.index.array, n = g.attributes.normal.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 2]; i[k + 2] = t; } for (let k = 0; k < n.length; k++) n[k] = -n[k]; }
+  return g;
+}
+function heroGeo(name, build, c) { return partGeo('hero-' + name + '-' + [c.tunic, c.trim, c.scarf, c.hat, c.cape].join('-'), () => build(c)); }   // one cached geometry per look
+function buildHero(wear = defaultWear()) {
   const M = enemyMat(), metal = enemyMat({ metal: 0.6, rough: 0.25 }), blade = mat(0xe8eef5, { rough: 0.18, metal: 0.7 }), mats = [M, metal, blade];   // blade stays its own material: the upgrade recolours it
-  const skin = 0xffd3ab, tunic = 0x16b5a4, trim = 0x0e8f86, dark = 0x27303f, hat = 0xf2a23a, band = 0xb5651d, scarf = 0xffd23c,
+  const skin = 0xffd3ab, dark = 0x27303f, hat = 0xf2a23a, band = 0xb5651d,
     boot = 0x6b4a2e, hair = 0x7a4a21, white = 0xffffff, blush = 0xff9a8a, red = 0xe5484d, gold = 0xf5c542, shieldM = 0x2f6fd6, shieldD = 0x1f4fa8, wood = 0x8a5a2b;
+  const C = heroColors(wear), outfit = [];   // the pieces that take the colour of the clothes: { mesh, name, build }, swapped by applyOutfit()
+  const part = (name, build, parent) => { const m = piece(heroGeo(name, build, C), M); parent.add(m); outfit.push({ mesh: m, name, build }); return m; };
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
 
   // legs hang from a hip pivot, so the whole leg swings when running
-  const legG = partGeo('hero-leg', () => new Builder().add(GEO.cap, boot, 0, -0.11, 0, 0.085, 0.065, 0.085).add(GEO.tor, trim, 0, -0.02, 0, 0.085, 0.085, 0.14, 0, Math.PI / 2).add(GEO.sph, boot, 0, -0.2, 0.045, 0.09, 0.06, 0.125));
   const mkLeg = (s) => {
     const g = new THREE.Group(); g.position.set(s * 0.1, 0.27, 0); body.add(g);
-    g.add(piece(legG, M));
+    part('leg', (c) => new Builder().add(GEO.cap, boot, 0, -0.11, 0, 0.085, 0.065, 0.085).add(GEO.tor, c.trim, 0, -0.02, 0, 0.085, 0.085, 0.14, 0, Math.PI / 2).add(GEO.sph, boot, 0, -0.2, 0.045, 0.09, 0.06, 0.125), g);
     return g;
   };
   const legL = mkLeg(-1), legR = mkLeg(1);
 
   // torso: chest, tunic skirt, belt, scarf with two tails that trail behind
-  body.add(piece(partGeo('hero-body', () => new Builder().add(GEO.cap, tunic, 0, 0.45, 0, 0.2, 0.09, 0.17).add(GEO.cone, tunic, 0, 0.34, 0, 0.27, 0.22, 0.23)
-    .add(GEO.tor, band, 0, 0.41, 0, 0.215, 0.185, 0.2, 0, Math.PI / 2).add(GEO.tor, scarf, 0, 0.64, 0, 0.17, 0.17, 0.2, 0, Math.PI / 2).add(GEO.sph, scarf, 0, 0.63, -0.19, 0.06)), M));
+  part('body', (c) => new Builder().add(GEO.cap, c.tunic, 0, 0.45, 0, 0.2, 0.09, 0.17).add(GEO.cone, c.tunic, 0, 0.34, 0, 0.27, 0.22, 0.23)
+    .add(GEO.tor, band, 0, 0.41, 0, 0.215, 0.185, 0.2, 0, Math.PI / 2).add(GEO.tor, c.scarf, 0, 0.64, 0, 0.17, 0.17, 0.2, 0, Math.PI / 2).add(GEO.sph, c.scarf, 0, 0.63, -0.19, 0.06), body);
   body.add(piece(partGeo('hero-buckle', () => new Builder().add(GEO.box, gold, 0, 0.41, 0.19, 0.07, 0.06, 0.03)), metal));
-  const tailG = partGeo('hero-tail', () => new Builder().add(GEO.cap, scarf, 0, -0.11, 0, 0.045, 0.075, 0.022));
   const tails = [-1, 1].map((s) => {
     const g = new THREE.Group(); g.position.set(s * 0.05, 0.62, -0.2); body.add(g);
-    g.add(piece(tailG, M));
+    part('tail', (c) => new Builder().add(GEO.cap, c.scarf, 0, -0.11, 0, 0.045, 0.075, 0.022), g);
     return g;
   });
+  // cape: hangs from the shoulders behind the scarf tails, and swings like them; the clasps hold it on the shoulders
+  const cape = new THREE.Group(); cape.position.set(0, 0.68, -0.24); cape.rotation.x = 0.2; body.add(cape);
+  part('cape', () => new Builder().raw(capeGeo(0xd64545, 0x9c2f2f)), cape);
+  part('clasp', () => new Builder().add(GEO.sph, gold, -0.24, 0.675, -0.07, 0.055, 0.04, 0.055).add(GEO.sph, gold, 0.24, 0.675, -0.07, 0.055, 0.04, 0.055), body);
 
   const head = new THREE.Group(); head.position.set(0, 0.87, 0); body.add(head);
   head.add(piece(partGeo('hero-head', () => { const b = new Builder().add(GEO.sph, skin, 0, 0, 0, 0.29, 0.27, 0.28).add(GEO.sph, hair, 0, 0.03, -0.05, 0.3, 0.27, 0.28).add(GEO.sph, dark, 0, -0.105, 0.26, 0.035, 0.013, 0.012);
     for (const s of [-1, 1]) b.add(GEO.sph, blush, s * 0.17, -0.075, 0.21, 0.05, 0.03, 0.02).add(GEO.sph, skin, s * 0.285, -0.03, 0.02, 0.045, 0.06, 0.035);
-    return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6); }), M));
+    return b; }), M));
+  // hats sit on the head, above the eyes: each one has its own silhouette seen from above
+  part('hat', (c) => {
+    const b = new Builder();
+    if (c.hat === 'gorra') return b.add(GEO.hemi, 0x3b82f6, 0, 0.12, -0.04, 0.32, 0.26, 0.32).add(GEO.box, white, 0, 0.13, 0.22, 0.34, 0.03, 0.18).add(GEO.sph, white, 0, 0.38, -0.04, 0.045);
+    if (c.hat === 'capucha') return b.add(hoodShell(false), 0x2f8f4e, 0, 0.03, -0.04, 0.335, 0.315, 0.315).add(hoodShell(true), 0x1f6b3a, 0, 0.03, -0.04, 0.325, 0.305, 0.305)
+      .add(GEO.cone, 0x2f8f4e, 0, 0.12, -0.38, 0.12, 0.36, 0.12, 0, -2.6);   // open at the front for the face, the tip drooping at the back
+    if (c.hat === 'corona') { b.add(GEO.cyl, gold, 0, 0.27, -0.04, 0.235, 0.1, 0.235);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(GEO.cone, gold, Math.sin(a) * 0.19, 0.36, -0.04 + Math.cos(a) * 0.19, 0.05, 0.12, 0.05); }
+      return b.add(GEO.sph, red, 0, 0.27, 0.2, 0.04); }
+    return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6);
+  }, head);
   const eyes = new THREE.Group(); head.add(eyes);   // one group so the blink squashes both eyes
   eyes.add(piece(partGeo('person-eyes', () => { const b = new Builder();
     for (const s of [-1, 1]) b.add(GEO.sph, dark, s * 0.1, 0, 0.255, 0.036, 0.052, 0.03).add(GEO.sph, white, s * 0.088, 0.022, 0.282, 0.013, 0.013, 0.01);
     return b; }), M));
-  const armG = partGeo('hero-arm', () => new Builder().add(GEO.hemi, trim, 0, 0.03, 0, 0.1, 0.08, 0.1).add(GEO.cap, tunic, 0, -0.1, 0, 0.07, 0.055, 0.07).add(GEO.tor, trim, 0, -0.16, 0, 0.062, 0.062, 0.1, 0, Math.PI / 2).add(GEO.sph, skin, 0, -0.21, 0, 0.07));
   const mkArm = (s) => {
     const g = new THREE.Group(); g.position.set(s * 0.26, 0.55, 0); body.add(g);
-    g.add(piece(armG, M));
+    part('arm', (c) => new Builder().add(GEO.hemi, c.trim, 0, 0.03, 0, 0.1, 0.08, 0.1).add(GEO.cap, c.tunic, 0, -0.1, 0, 0.07, 0.055, 0.07).add(GEO.tor, c.trim, 0, -0.16, 0, 0.062, 0.062, 0.1, 0, Math.PI / 2).add(GEO.sph, skin, 0, -0.21, 0, 0.07), g);
     return g;
   };
   const armL = mkArm(-1), armR = mkArm(1);
@@ -475,7 +556,9 @@ function buildHero() {
   // white arc that flashes during a swing
   const slash = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.4, 14, 1, -Math.PI / 2 - 1.15, 2.3), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   slash.rotation.x = -Math.PI / 2; slash.position.y = 0.5; slash.visible = false; root.add(slash);
-  return { root, body, head, armL, armR, legL, legR, sword, shield, slash, eyes, tails, mats, blade };
+  const h = { root, body, head, armL, armR, legL, legR, sword, shield, slash, eyes, tails, cape, mats, blade, outfit };
+  dressOutfit(h, wear);   // the cape pieces are built visible: hide them if the look has none
+  return h;
 }
 
 function buildToad() {   // a fat toad: wide flat body, warty back, bulging eyes on top, big hind legs that push off when it hops
@@ -1079,6 +1162,7 @@ const NPCS = {
     after() { const f = S.flags; if (f.quest && !f.tomas) f.tomas = true; } },
   L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
     after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
+  mila: { name: 'Mila', still: true, top: 0x7c5cbf, bottom: 0x4a3b2a, hair: 0x2b1d14, acc: 0xffd23c, hat: 'bandana', apron: true, skin: 0xe8b98c, after: openShop },   // the vendor: not a map tile, she stands at the stall
 };
 const TALK = {
   M() { return S.flags.quest
@@ -1101,6 +1185,7 @@ const TALK = {
   L() { const f = S.flags; return f.tomas
     ? ['Bruna anda buscando monedas para algo que no quiere contar. Si tenés unas de sobra, capaz te conviene ayudarla.', 'Es la única de la aldea que te da algo a cambio.']
     : ['¡Qué día hermoso! El bosque siempre está más verde después de la lluvia.']; },
+  mila() { return ['¡Hola, Pip! En mi puesto tengo ropa de colores, sombreros y una capa. Los colores valen 5 monedas, los sombreros 10 y la capa 15.', 'Lo que ya compraste lo podés volver a usar cuando quieras.']; },
   O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Seis bellotas doradas, y el bosque vuelve a estar a salvo! ¡Eres una maravilla, Pip!']
     : !f.odo1 && p.acorns >= 6 ? ['¡¿Las seis de una vez?! Nunca había visto tal botín. ¡Toma mis dos contenedores de corazón!']
     : f.odo1 && p.acorns >= 6 ? ['¡¿Las seis?! Nunca había visto tal botín. ¡Toma mi último contenedor de corazón!']
@@ -1626,6 +1711,12 @@ function buildScreen(def, idx) {
   }
   if (def.kind === 'village') {
     addDecor(B, scr);
+    {   // Mila in front of the west end of the stall, in the open: the awning and the counter would hide her, and from there the sign is never the nearest thing to talk to
+      const d2 = NPCS.mila, m = buildPerson(d2), wx = scr.ox + 13.7, wz = scr.oz + 4.75;
+      const n = { ...m, kind: 'npc', id: 'mila', name: d2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: d2.after,
+        home: { x: wx, z: wz }, roam: 0, still: true, st: 'idle', t: 1, ph: 0, wave: 0, tx: wx, tz: wz };
+      n.root.position.set(13.7, 0, 4.75); scr.group.add(n.root); scr.npcs.push(n); scr.interact.push(n);
+    }
     for (const [kind, x, z, roam] of VILLAGE_ANIMALS) {
       const m = kind === 'cat' ? buildCat() : buildChicken(), wx = scr.ox + x, wz = scr.oz + z;
       m.root.position.set(x, 0, z); scr.group.add(m.root);
@@ -1781,7 +1872,7 @@ function newGame() {
   S.screens = SCREENS.map(buildScreen);
   buildOutskirts();
   const h = buildHero();
-  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1,
+  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
           atk: 0, atkHit: false, atkCd: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
@@ -1933,6 +2024,13 @@ function updatePlayer(dt) {
   p.root.position.set(p.x, 0, p.z);
   p.root.rotation.y = turn(p.root.rotation.y, p.dir, dt * 22);
 }
+function idlePose(h, t) {   // the guard pose Pip holds when still: the shop preview shows the same one
+  const br = Math.sin(t * 2.2);
+  h.shield.position.set(-0.28, 0.45 + br * 0.01, 0.1); h.shield.rotation.set(0, -1.0, 0); h.shield.scale.setScalar(1);
+  h.armL.rotation.set(0, 0, -0.14); h.armR.rotation.set(0, 0, 0.14); h.sword.rotation.x = -1.25 + br * 0.05;
+  for (let i = 0; i < 2; i++) h.tails[i].rotation.x = 0.18 + Math.sin(t * 5 + i * 1.3) * 0.06;
+  h.cape.rotation.x = 0.2 + Math.sin(t * 4.5) * 0.05;
+}
 function animatePlayer(dt) {
   const p = S.p, t = timeU.value, sm = 1 - Math.exp(-16 * dt);
   p.walk += dt * (p.moving ? 12 : 0);
@@ -1952,6 +2050,7 @@ function animatePlayer(dt) {
   p.head.rotation.z = -sw * 0.04;
   p.eyes.scale.y = lerp(p.eyes.scale.y, t % 3.4 < 0.12 ? 0.15 : 1, 1 - Math.exp(-40 * dt));
   for (let i = 0; i < 2; i++) p.tails[i].rotation.x = 0.18 + p.run * 0.85 + Math.sin(t * 5 + i * 1.3) * (0.06 + p.run * 0.14);   // scarf trails behind
+  p.cape.rotation.x = 0.2 + p.run * 0.9 + Math.sin(t * 4.5) * (0.05 + p.run * 0.14);   // the cape lifts a little more than the tails, so they stay between it and the back
   p.armL.rotation.x = -sw * 0.7 - p.blk * 0.9; p.armL.rotation.z = -0.14 - p.blk * 0.25;
 
   if (atk) {   // short wind-up, then a fast eased sweep from right to left; the torso follows the blade
@@ -2540,6 +2639,118 @@ function updateDialog(dt) {
 }
 
 // ============================================================
+//  TIENDA DE MILA: catálogo por categoría, panel, vista previa 3D y ropa de Pip (solo estética)
+// ============================================================
+const SHOP = [   // una categoría por pestaña del panel; el primer artículo de cada una es el original, siempre gratis
+  { key: 'tunic', name: 'Túnica', items: [
+    { id: 'tunica-turquesa', name: 'Turquesa', color: 0x16b5a4, trim: 0x0e8f86, free: true },
+    { id: 'tunica-roja', name: 'Roja', color: 0xd64545, trim: 0x9c2f2f },
+    { id: 'tunica-violeta', name: 'Violeta', color: 0x8b5cf6, trim: 0x5f3fb5 },
+    { id: 'tunica-blanca', name: 'Blanca', color: 0xf1ede4, trim: 0xb5ae9f } ] },
+  { key: 'scarf', name: 'Bufanda', items: [
+    { id: 'bufanda-amarilla', name: 'Amarilla', color: 0xffd23c, free: true },
+    { id: 'bufanda-azul', name: 'Azul', color: 0x3b82f6 },
+    { id: 'bufanda-rosa', name: 'Rosa', color: 0xff6b9d },
+    { id: 'bufanda-verde', name: 'Verde', color: 0x4cd964 } ] },
+  { key: 'hat', name: 'Sombrero', items: [
+    { id: 'sombrero-original', name: 'Original', color: 0xf2a23a, free: true },
+    { id: 'gorra', name: 'Gorra', color: 0x3b82f6, price: 10 },
+    { id: 'capucha', name: 'Capucha', color: 0x2f8f4e, price: 10 },
+    { id: 'corona', name: 'Corona', color: 0xf5c542, price: 10 } ] },
+  { key: 'cape', name: 'Capa', items: [
+    { id: 'sin-capa', name: 'Sin capa', color: 0x30364c, free: true },
+    { id: 'capa-roja', name: 'Roja', color: 0xd64545, price: 15 } ] },
+];
+const priceOf = (it) => it.price ?? 5;   // colours cost 5; hats and the cape have their own price
+const shopItem = (id) => SHOP.flatMap(c => c.items).find(i => i.id === id);
+const defaultWear = () => Object.fromEntries(SHOP.map(c => [c.key, c.items[0].id]));
+function heroColors(wear) { const t = shopItem(wear.tunic), s = shopItem(wear.scarf); return { tunic: t.color, trim: t.trim, scarf: s.color, hat: wear.hat, cape: wear.cape }; }
+function dressOutfit(h, wear) {   // instant: it only swaps in the geometry already cached for that colour set
+  const c = heroColors(wear);
+  for (const o of h.outfit) { o.mesh.geometry = heroGeo(o.name, o.build, c); if (o.name === 'cape' || o.name === 'clasp') o.mesh.visible = c.cape !== 'sin-capa'; }
+}
+function applyOutfit() { dressOutfit(S.p, S.p.wear); }
+
+// ---- vista previa: Pip solo en un estudio chico, dibujado por el mismo renderer dentro del cuadro #shopview ----
+const shopScene = new THREE.Scene();
+shopScene.environment = scene.environment;
+shopScene.add(new THREE.HemisphereLight(0xffffff, 0x9bbf6b, 1.1));
+const shopSun = new THREE.DirectionalLight(0xfff0d8, 2.4); shopSun.position.set(-2, 4, 3); shopScene.add(shopSun);
+const shopCam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+const shopHero = buildHero();   // built once: its geometries are the cached ones the real Pip already uses
+shopScene.add(shopHero.root);
+function renderShopView() {
+  const r = $('shopview').getBoundingClientRect(), c = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height), t = Math.tan(THREE.MathUtils.degToRad(shopCam.fov / 2));
+  const x = r.left - c.left, y = c.bottom - r.bottom;
+  shopCam.aspect = w / h; shopCam.updateProjectionMatrix();
+  idlePose(shopHero, timeU.value);   // the same guard pose as in the game, sword and shield in his hands
+  shopCam.position.set(0, 0.8, Math.max(0.72 / t, 0.66 / (t * shopCam.aspect))); shopCam.lookAt(0, 0.63, 0);   // just far enough for the whole body with sword and shield, whatever the box shape
+  renderer.setRenderTarget(null);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, c.width, c.height);
+  renderer.setClearColor(0x10142b, 1); renderer.clear();
+  renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); renderer.setScissorTest(true);
+  renderer.render(shopScene, shopCam);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, c.width, c.height);
+}
+
+let shopTab = 0, shopRows = [], shopTry = null;   // shopTry = { key, it }: only the preview wears it until shopConfirm()
+function openShop() {   // the game stays in 'shop' mode: nothing moves, nothing can hurt
+  S.mode = 'shop'; keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false;
+  shopTab = 0; shopTry = null;
+  dressOutfit(shopHero, S.p.wear);
+  $('shopmsg').textContent = '';
+  $('shoptabs').replaceChildren(...SHOP.map((c, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = c.name;
+    b.addEventListener('click', () => { shopTab = i; shopTry = null; buildShopRows(); refreshShop(); });
+    return b;
+  }));
+  buildShopRows(); refreshShop();
+  $('shop').classList.remove('hidden');
+}
+function buildShopRows() {   // one button per article of the current tab; rebuilt only when the tab changes, so the focused row survives a pick
+  const cat = SHOP[shopTab];
+  shopRows = cat.items.map((it) => {
+    const row = document.createElement('button'); row.type = 'button'; row.className = 'shopitem';
+    const sw = document.createElement('i'); sw.className = 'swatch'; sw.style.background = '#' + it.color.toString(16).padStart(6, '0');
+    const name = document.createElement('span'); name.textContent = it.name;
+    const st = document.createElement('em');
+    row.append(sw, name, st);
+    row.addEventListener('click', () => shopPick(cat.key, it));
+    return { it, row, st };
+  });
+  $('shopitems').replaceChildren(...shopRows.map(r => r.row));
+}
+function refreshShop() {
+  const p = S.p, cat = SHOP[shopTab], go = $('shopgo');
+  $('shopcoins').textContent = p.coins;
+  $('shoptabs').childNodes.forEach((b, i) => b.classList.toggle('on', i === shopTab));
+  for (const r of shopRows) {
+    const worn = p.wear[cat.key] === r.it.id, own = r.it.free || p.owned.includes(r.it.id);
+    r.st.textContent = worn ? 'En uso' : own ? 'Tuyo' : String(priceOf(r.it));
+    r.row.classList.toggle('worn', worn);
+    r.row.classList.toggle('sel', !!shopTry && shopTry.it === r.it);
+  }
+  const t = shopTry && shopTry.it, own = t && (t.free || p.owned.includes(t.id)), worn = t && p.wear[shopTry.key] === t.id, falta = t ? priceOf(t) - p.coins : 0;
+  go.textContent = !t ? 'Elegí un artículo' : worn ? 'En uso' : own ? 'Usar' : falta > 0 ? 'Te faltan ' + falta : 'Comprar ' + priceOf(t);
+  go.disabled = !t || worn || (!own && falta > 0);
+}
+function shopPick(key, it) {   // try it on: only the preview changes, nothing is spent and nothing is saved
+  shopTry = { key, it };
+  dressOutfit(shopHero, { ...S.p.wear, [key]: it.id });
+  sfx.blip(); $('shopmsg').textContent = '';
+  refreshShop();
+}
+function shopConfirm() {   // the only place that spends, dresses Pip and saves
+  const p = S.p, t = shopTry && shopTry.it;
+  if (!t) return;
+  const own = t.free || p.owned.includes(t.id);
+  if (!own) { if (p.coins < priceOf(t)) return; p.coins -= priceOf(t); p.owned.push(t.id); sfx.coin(); $('shopmsg').textContent = '¡Compraste ' + t.name.toLowerCase() + '!'; }
+  else { sfx.blip(); $('shopmsg').textContent = ''; }
+  p.wear[shopTry.key] = t.id; applyOutfit(); saveGame();
+  refreshShop();
+}
+function closeShop() { if (S.mode !== 'shop') return; shopTry = null; $('shop').classList.add('hidden'); S.mode = 'play'; pressed.clear(); }
+// ============================================================
 //  UI, INPUT, MAIN LOOP
 // ============================================================
 const promptEl = $('prompt'), toastEl = $('toast');
@@ -2614,14 +2825,14 @@ const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: fals
 const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact' };
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE']);
 addEventListener('keydown', (e) => {
-  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over';
+  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over' || S.mode === 'shop';   // in the shop a focused button handles Enter and Space itself
   const btn = menu && document.activeElement instanceof HTMLButtonElement;   // a focused button handles Enter and Space itself
   if (GAME_KEYS.has(e.code) && !(btn && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault();
   if (e.repeat) return;
   keys.add(e.code);
   const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn && S.mode !== 'title') pressed.add(a);   // the key that starts the game is not an attack
   if (e.code === 'KeyM') toggleMute();
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'shop') closeShop(); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
   else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });
@@ -2688,7 +2899,7 @@ function snapshot() {
   const p = S.p, scr = S.screen;
   return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
-    taken: [...S.taken], dead: [...S.dead],                                                          // permanent items already picked up
+    taken: [...S.taken], dead: [...S.dead], owned: [...p.owned], wear: { ...p.wear },                                                          // permanent items already picked up
     chests: S.screens.flatMap(s => s.chests.filter(c => c.open).map(c => tileId(s, c.x, c.z))),
     doors: S.screens.filter(s => s.doors.some(d => d.open)).map(s => s.id),
     seal: S.screens.some(s => s.seal && s.seal.open),
@@ -2726,6 +2937,9 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   p.coins = clamp(Math.round(d.coins), 0, 99999); p.acorns = clamp(Math.round(d.acorns), 0, 99);
   p.lvl = d.lvl >= 2 ? 2 : 1; if (p.lvl > 1) p.blade.color.set(0x9fe8ff);
   p.hasKey = d.hasKey; S.time = Math.max(0, d.time);
+  p.owned = [...ids(d.owned)].filter(id => { const it = shopItem(id); return it && !it.free; });   // old saves and junk: nothing bought
+  for (const c of SHOP) { const w = d.wear && d.wear[c.key]; p.wear[c.key] = c.items.some(i => i.id === w && (i.free || p.owned.includes(w))) ? w : c.items[0].id; }   // worn = the original
+  applyOutfit();
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
   const spawnIds = new Set(S.screens.flatMap(s => s.spawns.map(sp => sp.id)));
   S.dead = [...ids(d.dead)].filter(id => spawnIds.has(id));   // old saves without the field, or junk in it: everybody alive
@@ -2830,7 +3044,7 @@ function updateNpc(n, dt, t, scr = S.screen) {
       walking = hyp(n.x - ox, n.z - oz) > 0.3 * dt;
       if (!walking) { n.st = 'idle'; n.t = 1; }   // blocked: give up and wait
     }
-  } else if (n.t <= 0) {   // pick a spot on plain grass near home: off the path, away from the screen edges
+  } else if (n.t <= 0 && !n.still) {   // pick a spot on plain grass near home: off the path, away from the screen edges (a vendor with `still` never leaves her post)
     let tx = n.home.x, tz = n.home.z;
     for (let i = 0; i < 6; i++) {
       const a = Math.random() * TAU, r = 0.4 + Math.random() * n.roam, x = n.home.x + Math.sin(a) * r, z = n.home.z + Math.cos(a) * r;
@@ -2951,7 +3165,7 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   readInput();
   if (S.mode !== 'play') hidePrompt();   // end screens, pause and dialogue: no prompt left over from the last frame in play
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
-  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause');   // the box is at the bottom: keep the pads out of the way while it is open
+  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
   if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
@@ -2974,8 +3188,9 @@ function frame(now) {
   const raw = (now - last) / 1000; last = now;
   if (!S.manual) tick(Math.min(raw, 1 / 30));
   renderer.info.reset();
-  renderer.setRenderTarget(rt); renderer.render(scene, camera);
-  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
+  else { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
+  if (S.mode !== 'shop') { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   if ((fpsAcc += Math.min(raw, 0.1)) > 0 && ++fpsN >= 120) {   // drop resolution if the device cannot hold the frame rate, raise it again when there is headroom
     const avg = fpsAcc / fpsN; fpsAcc = fpsN = 0;
     if (avg > 1 / 48 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
@@ -3039,6 +3254,8 @@ $('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); 
 $('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });
 $('yes').addEventListener('click', () => { clearSave(); showTitle(); startPlay(); });   // fresh world: nothing was applied at the title
 $('dlg').addEventListener('pointerdown', () => pressed.add('interact'));
+$('shopclose').addEventListener('click', closeShop);
+$('shopgo').addEventListener('click', shopConfirm);
 $('again').addEventListener('click', restart);
 $('full').classList.toggle('hidden', !document.fullscreenEnabled);
 $('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else lockLandscape(); });
@@ -3054,7 +3271,7 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  internals: { nearestFree, freeAt, addItem, openSeal },   // what the automated checks need beyond S and tick
+  internals: { nearestFree, freeAt, addItem, openSeal, openShop, closeShop, applyOutfit, shopHero },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },

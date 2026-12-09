@@ -82,6 +82,7 @@ const NPCS = {
     after() { const f = S.flags; if (f.quest && !f.tomas) f.tomas = true; } },
   L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
     after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
+  mila: { name: 'Mila', still: true, top: 0x7c5cbf, bottom: 0x4a3b2a, hair: 0x2b1d14, acc: 0xffd23c, hat: 'bandana', apron: true, skin: 0xe8b98c, after: openShop },   // the vendor: not a map tile, she stands at the stall
 };
 const TALK = {
   M() { return S.flags.quest
@@ -104,6 +105,7 @@ const TALK = {
   L() { const f = S.flags; return f.tomas
     ? ['Bruna anda buscando monedas para algo que no quiere contar. Si tenés unas de sobra, capaz te conviene ayudarla.', 'Es la única de la aldea que te da algo a cambio.']
     : ['¡Qué día hermoso! El bosque siempre está más verde después de la lluvia.']; },
+  mila() { return ['¡Hola, Pip! En mi puesto tengo ropa de colores, sombreros y una capa. Los colores valen 5 monedas, los sombreros 10 y la capa 15.', 'Lo que ya compraste lo podés volver a usar cuando quieras.']; },
   O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Seis bellotas doradas, y el bosque vuelve a estar a salvo! ¡Eres una maravilla, Pip!']
     : !f.odo1 && p.acorns >= 6 ? ['¡¿Las seis de una vez?! Nunca había visto tal botín. ¡Toma mis dos contenedores de corazón!']
     : f.odo1 && p.acorns >= 6 ? ['¡¿Las seis?! Nunca había visto tal botín. ¡Toma mi último contenedor de corazón!']
@@ -629,6 +631,12 @@ function buildScreen(def, idx) {
   }
   if (def.kind === 'village') {
     addDecor(B, scr);
+    {   // Mila in front of the west end of the stall, in the open: the awning and the counter would hide her, and from there the sign is never the nearest thing to talk to
+      const d2 = NPCS.mila, m = buildPerson(d2), wx = scr.ox + 13.7, wz = scr.oz + 4.75;
+      const n = { ...m, kind: 'npc', id: 'mila', name: d2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: d2.after,
+        home: { x: wx, z: wz }, roam: 0, still: true, st: 'idle', t: 1, ph: 0, wave: 0, tx: wx, tz: wz };
+      n.root.position.set(13.7, 0, 4.75); scr.group.add(n.root); scr.npcs.push(n); scr.interact.push(n);
+    }
     for (const [kind, x, z, roam] of VILLAGE_ANIMALS) {
       const m = kind === 'cat' ? buildCat() : buildChicken(), wx = scr.ox + x, wz = scr.oz + z;
       m.root.position.set(x, 0, z); scr.group.add(m.root);
