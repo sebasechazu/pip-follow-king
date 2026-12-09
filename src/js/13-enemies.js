@@ -31,6 +31,7 @@ function damageEnemy(e, dmg, nx, nz, boss) {
       e.sp.left = e.mini ? e.sp.left - 1 : (t.split ? 2 : 0);
       if (e.sp.left <= 0 && !S.dead.includes(e.sp.id)) { S.dead.push(e.sp.id); saveGame(); }
     }
+    if (e.scr.clear) checkSwitches(e.scr);   // the room may have just been cleared
   }
 }
 function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes and blinks; harmless until its screen is the current one

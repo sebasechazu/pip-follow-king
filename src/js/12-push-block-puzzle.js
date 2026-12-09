@@ -14,6 +14,8 @@ function updatePush(dt) {
 }
 function pushBlock(b, fx, fz) {
   const scr = S.screen, gx = Math.floor(b.x) + fx, gz = Math.floor(b.z) + fz, gi = gz * GW + gx, tx = gx + 0.5, tz = gz + 0.5;
+  if (gx <= scr.ox || gz <= scr.oz || gx >= scr.ox + SW - 1 || gz >= scr.oz + SH - 1) return;   // a block stays off the outer ring of its room: it could wall the way in from outside or sit on the gate
+  if (scr.resets.some(r => r.gx === gx && r.gz === gz)) return;   // never on the reset plate: that plate is the way out of a botched puzzle
   if (S.solid[gi] || scr.blocks.some(o => o !== b && Math.floor(o.x) === gx && Math.floor(o.z) === gz)) return;
   if (scr.enemies.some(e => Math.abs(e.x - tx) < 0.45 + e.r && Math.abs(e.z - tz) < 0.45 + e.r) || (scr.boss && hyp(scr.boss.x - tx, scr.boss.z - tz) < 1.7)) return;
   if (S.screens.some(s => s.group.visible && s.items.some(it => Math.abs(it.x - tx) < 0.6 && Math.abs(it.z - tz) < 0.6)) || scr.npcs.some(n => Math.abs(n.x - tx) < 0.8 && Math.abs(n.z - tz) < 0.8)) return;   // any item, loose or permanent, on either side of a border
@@ -22,7 +24,7 @@ function pushBlock(b, fx, fz) {
   sfx.push(); checkSwitches(scr);
 }
 function checkSwitches(scr) {
-  let all = true;
+  let all = !scr.clear || scr.spawns.every(sp => S.dead.includes(sp.id));   // `clear: true` rooms also want every enemy of the room dead (dead ones never come back)
   for (const s of scr.switches) {
     const on = scr.blocks.some(b => Math.floor(b.x) === s.gx && Math.floor(b.z) === s.gz);
     if (on !== s.pressed) { s.pressed = on; s.mesh.material.color.set(on ? 0x4cd964 : 0xe5484d); s.mesh.position.y = on ? 0.02 : 0.04; sfx.click(); }
@@ -31,7 +33,7 @@ function checkSwitches(scr) {
   if (all && !scr.solved && scr.gates.length) {
     scr.solved = true;
     for (const g of scr.gates) { g.open = true; S.solid[g.gi] = 0; }
-    sfx.gate(); toast('¡La reja se abre con un chirrido!'); S.shake = 0.3; saveGame();
+    if (S.screen === scr) { sfx.gate(); toast('¡La reja se abre con un chirrido!'); S.shake = 0.3; saveGame(); }   // solved from the next room over: it opens quietly, the save comes when Pip walks in
   }
 }
 function updatePlates() {   // stepping on the purple plate sends the blocks home

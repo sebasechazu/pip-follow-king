@@ -486,18 +486,12 @@ function makeSign() {   // framed notice board with three lines and brass nails:
     .add(GEO.box, 0x6b4a2e, 0, 1.02, 0.075, 0.62, 0.055, 0.02).add(GEO.box, 0x6b4a2e, 0, 0.9, 0.075, 0.62, 0.055, 0.02).add(GEO.box, 0x6b4a2e, -0.1, 0.78, 0.075, 0.42, 0.055, 0.02)
     .add(GEO.sph, 0xf5c542, -0.43, 1.15, 0.05, 0.04).add(GEO.sph, 0xf5c542, 0.43, 1.15, 0.05, 0.04)), MAT.static);
 }
-function makeGate() {
-  const g = new THREE.Group(), m = mat(0xd9a441, { metal: 0.5, rough: 0.3 });
-  for (let i = -2; i <= 2; i++) g.add(mk(GEO.cyl, m, i * 0.19, 0.55, 0, 0.045, 1.1, 0.045));
-  g.add(mk(GEO.box, m, 0, 1.05, 0, 0.95, 0.08, 0.1), mk(GEO.box, m, 0, 0.25, 0, 0.95, 0.06, 0.08));
-  return g;
-}
-function makeDoor() {   // iron-banded door with a big lock plate and keyhole
-  return piece(partGeo('door', () => new Builder()
-    .add(GEO.box, 0x8a5a2b, 0, 0.7, 0, 0.96, 1.4, 0.2)
-    .add(GEO.box, 0x4a4f63, 0, 1.1, 0.01, 0.98, 0.1, 0.22).add(GEO.box, 0x4a4f63, 0, 0.35, 0.01, 0.98, 0.1, 0.22)
-    .add(GEO.sph, 0xb4bfd6, -0.38, 1.1, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, 0.38, 1.1, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, -0.38, 0.35, 0.12, 0.045).add(GEO.sph, 0xb4bfd6, 0.38, 0.35, 0.12, 0.045)
-    .add(GEO.box, 0xf5c542, 0, 0.72, 0.12, 0.24, 0.28, 0.06).add(GEO.sph, 0x1d2430, 0, 0.75, 0.15, 0.04, 0.055, 0.02)), MAT.static);
+function makeGate() {   // reja de hierro oscuro con remates dorados: se lee sobre la piedra clara del templo
+  return piece(partGeo('gate', () => {
+    const b = new Builder();
+    for (let i = -2; i <= 2; i++) b.add(GEO.cyl, 0x2a2118, i * 0.19, 0.65, 0, 0.07, 1.3, 0.07).add(GEO.sph, 0xf2c14e, i * 0.19, 1.36, 0, 0.1);   // barras gruesas y altas: la reja se ve de canto desde la cámara
+    return b.add(GEO.box, 0x2a2118, 0, 1.24, 0, 0.95, 0.12, 0.14).add(GEO.box, 0x2a2118, 0, 0.3, 0, 0.95, 0.1, 0.12).add(GEO.box, 0xf2c14e, 0, 0.78, 0, 0.95, 0.06, 0.1);
+  }), MAT.static);
 }
 function makeSeal() {
   const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xc9a6ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
@@ -535,10 +529,10 @@ function buildCat() {   // orange cat: long body, round head with pointed ears, 
   root.scale.setScalar(1.4);   // a little bigger than life, so it reads from the camera's height
   return { root, g, tail };
 }
-function makeBlock() {   // carved block with a golden diamond and corner studs: it is the one you can push
+function makeBlock() {   // bloque tallado de piedra oscura con rombo y studs dorados: se lee sobre la arenisca y es el que se puede empujar
   return piece(partGeo('block', () => new Builder()
-    .add(GEO.box, 0x7f8bb3, 0, 0.45, 0, 0.9, 0.9, 0.9).add(GEO.box, 0xa9b4d6, 0, 0.91, 0, 0.7, 0.04, 0.7)
-    .add(GEO.box, 0x56618a, 0, 0.45, 0.455, 0.56, 0.56, 0.02).add(GEO.box, 0x56618a, 0.455, 0.45, 0, 0.02, 0.56, 0.56).add(GEO.box, 0x56618a, -0.455, 0.45, 0, 0.02, 0.56, 0.56)
+    .add(GEO.box, 0x4a4038, 0, 0.45, 0, 0.9, 0.9, 0.9).add(GEO.box, 0x6b5a48, 0, 0.91, 0, 0.7, 0.04, 0.7)
+    .add(GEO.box, 0x2a2118, 0, 0.45, 0.455, 0.56, 0.56, 0.02).add(GEO.box, 0x2a2118, 0.455, 0.45, 0, 0.02, 0.56, 0.56).add(GEO.box, 0x2a2118, -0.455, 0.45, 0, 0.02, 0.56, 0.56)
     .add(GEO.box, 0xffd23c, 0, 0.935, 0, 0.3, 0.03, 0.3, Math.PI / 4)
     .add(GEO.sph, 0xffd23c, 0.4, 0.9, 0.4, 0.06).add(GEO.sph, 0xffd23c, -0.4, 0.9, 0.4, 0.06).add(GEO.sph, 0xffd23c, 0.4, 0.9, -0.4, 0.06).add(GEO.sph, 0xffd23c, -0.4, 0.9, -0.4, 0.06)), MAT.static);
 }

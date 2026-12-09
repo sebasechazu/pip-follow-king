@@ -1,7 +1,7 @@
 // ============================================================
 //  CONSTANTS & HELPERS
 // ============================================================
-const SW = 20, SH = 15, GW = 60, GH = 60;      // one screen = 20x15 tiles; world = 3x4 screens
+const SW = 20, SH = 15, GW = 3 * SW, GH = 6 * SH;      // one screen = 20x15 tiles; world = 3x6 screens
 const TILT = 56 * Math.PI / 180, FOV = 28;     // fixed tilted camera
 const ZOOM_PLAY = 0.55, ZOOM_TALK = 0.68;     // how much closer the camera sits than the whole-screen fit (0 = none): in play, in a conversation
 const EDGE = 0.8;                              // how far into a screen Pip walks before it becomes the current one (hysteresis)

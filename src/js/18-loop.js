@@ -15,7 +15,10 @@ function animateWorld(dt) {
   updateFx(dt);
   for (const n of scr.npcs) updateNpc(n, dt, t);
   for (const a of scr.animals) updateAnimal(a, dt, t, scr);
-  for (const q of scr.torches) { q.f.scale.y = 0.36 + Math.sin(t * 13 + q.f.position.x) * 0.06; q.glow.scale.setScalar(2 + Math.sin(t * 9 + q.f.position.x) * 0.25); }
+  for (const q of scr.torches) {   // braseros: dos llamas que laten y un resplandor que respira
+    q.f.scale.y = q.sy * (1 + Math.sin(t * 13 + q.f.position.x) * 0.16); q.f2.scale.y = q.sy2 * (1 + Math.sin(t * 19 + q.f.position.x * 2) * 0.22); q.f2.rotation.y += dt * 2.5;
+    q.glow.scale.setScalar(q.gs * (1 + Math.sin(t * 9 + q.f.position.x) * 0.1));
+  }
   for (const g of scr.gates) if (g.open && g.sink < 1) { g.sink = Math.min(1, g.sink + dt * 1.1); g.mesh.position.y = -1.25 * g.sink; if (g.sink >= 1) g.mesh.visible = false; }
   for (const d of scr.doors) if (d.open && d.sink < 1) { d.sink = Math.min(1, d.sink + dt * 1.1); d.mesh.position.y = -1.6 * d.sink; if (d.sink >= 1) d.mesh.visible = false; }
   for (const c of scr.chests) { const { lid, glint } = c.mesh.userData; lid.rotation.x = lerp(lid.rotation.x, c.open ? -1.9 : 0, 1 - Math.exp(-8 * dt)); glint.visible = !c.open; }
@@ -264,7 +267,8 @@ async function lockLandscape() {
 }
 
 // ---- boot ----
-try { newGame(); } catch (e) {   // a broken screen must be visible on the page, not only in the console
+let newGameMs = 0;   // how long the last newGame() took, for the perf notes
+try { const t0 = performance.now(); newGame(); newGameMs = performance.now() - t0; } catch (e) {   // a broken screen must be visible on the page, not only in the console
   const d = document.createElement('div'); d.id = 'err'; d.textContent = e.message; document.body.appendChild(d); throw e;
 }
 resize();
@@ -303,6 +307,7 @@ window.__game = {
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
   look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
+  newGameMs: () => +newGameMs.toFixed(1),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
   tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };

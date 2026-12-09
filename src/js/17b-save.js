@@ -1,7 +1,7 @@
 // ============================================================
 //  SAVE GAME: one localStorage key with a version number; anything unreadable is ignored
 // ============================================================
-const SAVE_KEY = 'pip-hollow-king.save', SAVE_V = 1;
+const SAVE_KEY = 'pip-hollow-king.save', SAVE_V = 2;
 const tileId = (scr, x, z) => scr.id + ':' + Math.floor(x - scr.ox) + ',' + Math.floor(z - scr.oz);   // stable id: screen + tile
 const homeScreen = () => S.screens.find(s => s.map.some(r => r.includes('P')));
 
@@ -72,6 +72,7 @@ function applySave(d, home) {   // put a save into the freshly built world; home
     for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
     if (d.seal === true && s.seal) { s.seal.open = true; S.solid[s.seal.gi] = 0; }
     if (gates.has(s.id)) solvePuzzle(s);
+    else if (s.clear) checkSwitches(s);   // a save with the room already cleared still opens the gate
   }
   const scr = home ? homeScreen() : S.screens.find(s => s.id === d.screen.id) || homeScreen();
   enterScreen(scr, true);

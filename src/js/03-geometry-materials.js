@@ -10,6 +10,7 @@ const GEO = {
   hemi: new THREE.SphereGeometry(1, 18, 9, 0, TAU, 0, Math.PI / 2),
   tor: new THREE.TorusGeometry(1, 0.25, 8, 16),
   pyr: new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4),
+  plane: new THREE.PlaneGeometry(1, 1),
 };
 GEO.lump = (() => { const g = new THREE.SphereGeometry(1, 7, 5), p = g.attributes.position;   // low-poly rock, 56 triangles, pushed in and out by position so the seam stays closed
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.86 + 0.2 * Math.sin(x * 3.1 + y * 2.3) * Math.cos(z * 2.7 - x * 1.3); p.setXYZ(i, x * k, y * k, z * k); }
