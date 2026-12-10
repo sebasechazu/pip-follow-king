@@ -17,9 +17,26 @@ const MUESTRA = [
   { nombre: 'Mojón · costa', texto: 'Mojón de camino del color de su región.', build: () => buildMojon(REGION_COLORS.costa) },
   { nombre: 'Plano del mundo', texto: 'Las 5 regiones: el centro de 3×3 y, en cada lado, la región y su mazmorra.', build: () => drawPlanoMundo },
   { nombre: 'Plano del centro', texto: 'Las 9 pantallas, los 4 portales y la aldea V casilla por casilla.', build: () => drawPlanoCentro },
+  { nombre: 'Sapo actual · referencia', texto: 'Enemigo del juego actual, para comparar el tamaño con los nuevos.', build: () => buildToad().root },
+  { nombre: 'Minimapa · en juego', texto: 'Recuadro chico arriba a la derecha: visitadas en claro, el resto oscuro.', build: () => drawMinimapa },
+  { nombre: 'Minimapa · mapa grande', texto: 'Con M (o tocándolo) se abre el mapa grande: las 5 regiones, los portales y las gemas.', build: () => drawMapaGrande },
 ];
+// Los 8 enemigos nuevos: una pieza por enemigo, con su región y cómo se pelea. Alternan reposo y ataque cada 2 s o con el botón Atacar.
+const ENEMIGOS_MUESTRA = [
+  ['Mono', 'Selva', 'Tira cocos en arco.', buildMono],
+  ['Serpiente', 'Selva', 'Escondida en el pasto, muerde al pasar.', buildSerpiente],
+  ['Escarabajo', 'Desierto', 'Rueda en línea: se le pega de costado.', buildEscarabajo],
+  ['Momia', 'Desierto', 'Lenta; se rearma si no la rematás.', buildMomia],
+  ['Pingüino', 'Nieve', 'Se desliza sobre el hielo.', buildPinguino],
+  ['Lobo de las nieves', 'Nieve', 'Atacan de a dos.', buildLobo],
+  ['Gaviota', 'Costa', 'Cae en picada.', buildGaviota],
+  ['Pulpo', 'Costa', 'Tira tinta y frena a Pip.', buildPulpo],
+].map(([nombre, region, texto, build]) => ({ nombre: nombre + ' · ' + region, texto, build: () => { const e = build(); e.root.userData.update = (t) => e.pose(t, { on: muestraAtk, t: muestraAtkT }); return e.root; } }));
+MUESTRA.splice(13, 0, ...ENEMIGOS_MUESTRA);   // después de los planos, antes del sapo de referencia
 
 let muestraScene = null, muestraCam = null, muestraPieza = null, muestraPlano = null, muestraIdx = 0, muestraZoom = 1, muestraT = 0, muestraFit = 6, muestraTy = 1.2;
+let muestraAtk = false, muestraAtkT = 0, muestraReloj = 0;   // ataque: lo alterna el reloj cada 2 s o el botón Atacar
+function muestraAtkSet(v) { muestraAtk = v ?? !muestraAtk; muestraAtkT = 0; muestraReloj = 0; $('muestraatk').textContent = muestraAtk ? 'Reposo' : 'Atacar'; }
 
 function startMuestra() {
   document.body.classList.add('muestra');
@@ -40,7 +57,7 @@ function startMuestra() {
     '</style>' +
     '<canvas id="muestra2d" class="hidden"></canvas>' +
     '<div id="muestrainfo"><div id="muestrafila"><b id="muestranom"></b><i id="muestranum"></i></div><span id="muestratxt"></span></div>' +
-    '<div id="muestrabot"><button id="muestraant">Anterior</button><button id="muestramenos" aria-label="Alejar">&#8722;</button><button id="muestramas" aria-label="Acercar">+</button><button id="muestrasig">Siguiente</button></div>';
+    '<div id="muestrabot"><button id="muestraant">Anterior</button><button id="muestramenos" aria-label="Alejar">&#8722;</button><button id="muestramas" aria-label="Acercar">+</button><button id="muestraatk">Atacar</button><button id="muestrasig">Siguiente</button></div>';
   document.body.appendChild(ui);
 
   muestraScene = new THREE.Scene(); muestraScene.background = new THREE.Color(0x1c2032);   // sin el entorno del juego: luz más baja, ninguna pieza se lava
@@ -54,6 +71,7 @@ function startMuestra() {
 
   $('muestraant').addEventListener('click', () => muestraShow(muestraIdx - 1));
   $('muestrasig').addEventListener('click', () => muestraShow(muestraIdx + 1));
+  $('muestraatk').addEventListener('click', () => muestraAtkSet());
   $('muestramas').addEventListener('click', () => muestraZoomSet(muestraZoom * 1.25));
   $('muestramenos').addEventListener('click', () => muestraZoomSet(muestraZoom / 1.25));
   addEventListener('keydown', (e) => { if (e.code === 'ArrowLeft') muestraShow(muestraIdx - 1); else if (e.code === 'ArrowRight') muestraShow(muestraIdx + 1); });
@@ -65,6 +83,7 @@ function startMuestra() {
 function muestraShow(i) {
   muestraIdx = (i + MUESTRA.length) % MUESTRA.length;
   const def = MUESTRA[muestraIdx], p = def.build();
+  if (typeof p !== 'function') muestraAtkSet(false);
   $('muestranom').textContent = def.nombre; $('muestratxt').textContent = def.texto; $('muestranum').textContent = (muestraIdx + 1) + ' / ' + MUESTRA.length;
   if (muestraPieza) muestraScene.remove(muestraPieza);
   muestraPieza = muestraPlano = null;
@@ -77,7 +96,9 @@ function muestraShow(i) {
 function muestraZoomSet(z) { muestraZoom = clamp(z, 0.6, 3); if (muestraPlano) drawPlano(); }
 function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); }
 function stepMuestra(dt) {   // un paso de la galería: gira la pieza, la anima y dibuja su escena
-  muestraT += dt;
+  muestraT += dt; muestraReloj += dt;
+  if (muestraReloj >= 2) muestraAtkSet();
+  if (muestraAtk) muestraAtkT += dt;
   if (muestraPieza) { muestraPieza.rotation.y += dt * 0.6; if (muestraPieza.userData.update) muestraPieza.userData.update(muestraT); }
   const d = muestraFit / muestraZoom;
   muestraCam.position.set(0, muestraTy + d * 0.3, d); muestraCam.lookAt(0, muestraTy, 0);
@@ -165,4 +186,43 @@ function drawPlanoCentro(g, W, H) {
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'bold 12px system-ui, sans-serif';
   it.forEach(([cc, txt], i) => { const y = ly + i * 20; g.fillStyle = cc; g.fillRect(lx, y - 6, 12, 12); g.fillStyle = '#fff'; g.fillText(txt, lx + 18, y); });
 }
+// ---- minimapa de ejemplo ----
+// Fondo que simula una pantalla del juego: pasto, caminos, árboles, Pip y los corazones del HUD.
+function drawJuegoFondo(g, W, H) {
+  const c = Math.min(W / 20, H / 15), ox = (W - c * 20) / 2, oy = (H - c * 15) / 2;
+  for (let r = 0; r < 15; r++) for (let q = 0; q < 20; q++) { g.fillStyle = (r + q) % 2 ? '#5fae4a' : '#57a343'; g.fillRect(ox + q * c, oy + r * c, c + 1, c + 1); }
+  g.fillStyle = '#d9b779'; g.fillRect(ox + 9 * c, oy, 2 * c, 15 * c); g.fillRect(ox, oy + 7 * c, 20 * c, 1.6 * c);   // caminos
+  for (const [q, r] of [[3, 2], [4, 2], [15, 3], [16, 3], [3, 12], [16, 11], [13, 2], [6, 13], [17, 13], [2, 6]]) {
+    g.fillStyle = '#2f7a34'; g.beginPath(); g.arc(ox + (q + 0.5) * c, oy + (r + 0.5) * c, c * 0.55, 0, TAU); g.fill();
+    g.fillStyle = '#3d9a39'; g.beginPath(); g.arc(ox + (q + 0.35) * c, oy + (r + 0.35) * c, c * 0.32, 0, TAU); g.fill();
+  }
+  g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(ox + 10 * c, oy + 7.8 * c, c * 0.3, 0, TAU); g.fill();   // Pip
+  for (let i = 0; i < 3; i++) { g.fillStyle = '#ff3b5c'; g.beginPath(); g.arc(20 + i * 22, 22, 8, 0, TAU); g.fill(); }
+}
+// Minimapa chico, semitransparente, arriba a la derecha: la región (3×3) y su mazmorra (4×3), visitadas en claro y el resto oscuro.
+function drawMinimapa(g, W, H) {
+  drawJuegoFondo(g, W, H);
+  const col = cssHex(REGION_COLORS.selva), c = 15, gap = 6, w = 7 * c + gap + 12, h = 3 * c + 12, x = W - w - 10, y = 8, dx = x + 6 + 3 * c + gap;
+  g.fillStyle = 'rgba(13,16,28,.72)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  const celda = (cx, cy, visitada) => { g.fillStyle = visitada ? col : '#1b2030'; g.fillRect(cx + 1, cy + 1, c - 2, c - 2); if (!visitada) { g.strokeStyle = '#454d66'; g.strokeRect(cx + 1.5, cy + 1.5, c - 3, c - 3); } };
+  const sinVer = ['2,0', '0,2', '2,2'], sinVerM = ['0,2', '1,2', '2,2', '3,2', '3,1', '1,1', '2,1'];   // de ejemplo: algunas visitadas y otras no
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) celda(x + 6 + i * c, y + 6 + j * c, !sinVer.includes(i + ',' + j));
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) celda(dx + i * c, y + 6 + j * c, !sinVerM.includes(i + ',' + j));
+  const punto = (cx, cy, r, color, borde) => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = color; g.fill(); if (borde) { g.lineWidth = 1.5; g.strokeStyle = borde; g.stroke(); } };
+  punto(x + 6 + 3 * c + gap / 2, y + 6 + 1.5 * c, 4, col, '#fff');   // portal
+  g.fillStyle = '#e5484d'; g.beginPath();   // sala del jefe
+  for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * TAU / 10, r = i % 2 ? 2 : 5; g.lineTo(dx + 3.5 * c + Math.cos(an) * r, y + 6 + 0.5 * c + Math.sin(an) * r); }
+  g.fill();
+  punto(x + 6 + 1.5 * c, y + 6 + 1.5 * c, 3.2, '#ffd23c', '#1d2430');   // Pip
+  const lx = 12, ly = H / 2 - 50;   // leyenda
+  g.fillStyle = 'rgba(13,16,28,.72)'; g.fillRect(lx, ly, 132, 104); g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  [[col, 'Visitada', 0], ['#1b2030', 'Sin visitar', 0], ['#ffd23c', 'Pip', 1], [col, 'Portal', 1], ['#e5484d', 'Sala del jefe', 2]].forEach(([cc, txt, tipo], i) => {
+    const cy = ly + 14 + i * 19; g.fillStyle = cc;
+    if (tipo === 1) punto(lx + 16, cy, 4, cc, '#fff'); else if (tipo === 2) { g.beginPath(); g.arc(lx + 16, cy, 4.5, 0, TAU); g.fill(); } else { g.fillRect(lx + 10, cy - 6, 12, 12); g.strokeStyle = '#454d66'; g.strokeRect(lx + 10.5, cy - 5.5, 11, 11); }
+    g.fillStyle = '#fff'; g.fillText(txt, lx + 32, cy);
+  });
+}
+// Mapa grande: el mismo plano del mundo de la muestra, sobre el juego darkened.
+function drawMapaGrande(g, W, H) { drawJuegoFondo(g, W, H); g.fillStyle = 'rgba(13,16,28,.82)'; g.fillRect(0, 0, W, H); drawPlanoMundo(g, W, H); }
+window.__muestra = { show: (i) => muestraShow(i), atk: (v) => muestraAtkSet(v), idx: () => muestraIdx, conSapo: () => { const t = buildToad().root; t.position.set(1.3, 0.2, 0); muestraScene.add(t); } };   // para las capturas
 if (MUESTRA_ON) startMuestra();
