@@ -83,13 +83,17 @@ Cada jefe usa el dash de una forma distinta.
 
 Título: **Pip y los 4 Guardianes**. Va en la pantalla de título, en el `<title>` y en el manifest. El repo, la URL y la clave del guardado no cambian.
 
-**Introducción.** Solo aparece en "Nueva partida". Son 5 cuadros con la cámara recorriendo la aldea, y se pueden saltear.
+**Cambio del 2026-12-10 (pedido del dueño).** El papá de Pip es adoptivo: lo encontró de bebé junto a la fuente y lo crió. El origen de Pip sigue siendo un misterio.
 
-1. Hace mucho, cuatro guardianes cuidaban las tierras que rodean el Bosque de Elderwood.
-2. La Fuente del Cruce, en el corazón de la aldea, las unía a todas a través de cuatro portales.
-3. Una mañana de niebla, la Anciana Marla encontró junto a la fuente a un bebé dormido: Pip.
-4. Años después, una penumbra empezó a despertar a los guardianes, uno por uno, de muy mal humor. Los portales se apagaron.
-5. Hoy, la fuente tiembla. Marla te está esperando.
+**Introducción.** Solo aparece en "Nueva partida". Es una escena guiada, que se puede saltear:
+
+- Pip se despierta en su casa y el papá no está.
+- Sobre la mesa le dejó la espada, el escudo y una nota: "Cuidá del pueblo. No me busques hasta que la fuente esté entera."
+- Pip sale al pueblo y empieza el juego. La Anciana Marla le cuenta que los cuatro portales se apagaron y que los guardianes despertaron de mal humor, y lo manda primero al norte.
+
+**Pistas del papá.** El personaje de cada región lo vio pasar y le entrega algo suyo (un pañuelo, una brújula, una página de la nota).
+
+Hace falta el interior de la casa de Pip (una habitación) y una cámara guiada. Los textos nuevos todavía no están aprobados.
 
 **Personajes de cada portal.** Esperan del otro lado del portal y, después del jefe, se mudan a la aldea.
 
@@ -100,9 +104,21 @@ Título: **Pip y los 4 Guardianes**. Va en la pantalla de título, en el `<title
 | Nieve | Ivo, pastor | El oso bajó de la montaña. Con cada rugido se caen las estalactitas del castillo. |
 | Costa | Marina, pescadora | La marea no baja nunca. El cangrejo de la fortaleza tiene el mar agarrado de las pinzas. |
 
-**Final.** Con las 4 gemas, la fuente se abre y Pip ve de dónde vino: era un portal. Es el origen de la penumbra, que se queda para una continuación. El texto exacto se escribe en la última etapa.
+**Final.** Con las 4 gemas se abre un portal en el medio del pueblo. Pip pasa y descubre que vino de ahí y que su papá cruzó para averiguar por qué. "Continuará". El texto exacto se escribe en la última etapa.
 
 Marla y los demás NPC actuales se reescriben para hablar de portales y guardianes, en lugar de la cueva del cerro.
+
+## Ruta pacífica (aprobada por el dueño el 2026-12-10)
+
+Vale en las 4 regiones y reemplaza a la actual del Rey (encargo de 30 monedas y hablarle).
+
+- **Garrote:** lo regala un aldeano al principio. Se cambia entre espada y garrote con un botón chico.
+- **Dormir:** el garrote duerme al enemigo en vez de matarlo. Si no le dan pienso, a los pocos segundos se despierta enojado.
+- **Pienso:** de un solo tipo, barato (unas 2 monedas en el pueblo) y también sale de los árboles.
+- **Pacificado:** al comer queda con aureola verde y no ataca más. Cuenta como superado (no traba puertas ni misiones) y suelta las mismas monedas.
+- **Jefe:** no se lo puede dormir. Si Pip no mató a nadie en la región y pacificó al menos la mitad de sus enemigos, el jefe ofrece hablar: pedirle la gema o invitarlo a pelear con la espada. Ese duelo no rompe la ruta pacífica, y el Rey da el dash igual.
+- **Ofrenda:** si mató por error, puede dejar una ofrenda paga en la fuente, una vez por región, que perdona lo que mató ahí.
+- El guardado suma, por región: pacificados, muertos y ofrenda usada.
 
 ## Técnica y fallas resueltas
 
@@ -130,6 +146,7 @@ Con `?muestra` en la URL, el juego abre una galería en lugar del título. Sin e
 | M2 | Los 8 enemigos nuevos, con su animación de reposo y la de ataque. El minimapa de ejemplo, con algunas pantallas visitadas y otras oscuras. |
 | M3 | Los 3 jefes nuevos, los 4 personajes y Pip con la ropa nueva. |
 | M4 | Un diorama de 6×6 casillas por región (selva, desierto, nieve y costa): piso, decorado y luz de su tema. |
+| M5 | La casa de Pip con la nota, el papá y sus pistas, el garrote y el cambio de arma, el pienso y los tres estados de la ruta pacífica, y el portal del centro. |
 
 ## Etapas del juego, después de la muestra
 

@@ -120,7 +120,7 @@ function buildMono() {   // mono: cuerpo marrón, cara clara, cola enroscada y u
     enMano.visible = p < 0.4; volando.visible = p >= 0.4;
     volando.position.set(0.3, lerp(0.95, 0.13, s) + 1.1 * s * (1 - s), lerp(0.05, 1.7, s)); volando.rotation.x = s * 7;
   };
-  return { root, g, eyes, mats, pose, color: fur };
+  return { root, g, head, armL, armR, eyes, mats, pose, color: fur };
 }
 
 function buildSerpiente() {   // serpiente verde con manchas, enroscada y con lengua: ondula en reposo y se levanta para morder hacia adelante
@@ -693,5 +693,196 @@ function buildAguaCosta(N, R = 16) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(N, N), m);
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(N / 2, 0.06, N / 2);
   return mesh;
+}
+
+
+// ============================================================
+//  MODELOS DE LA HISTORIA (M5): la casa de Pip, el papá, sus pistas, el garrote y el pienso.
+//  Quedan listos para usar en el juego; la galería los muestra en 19-muestra.js.
+// ============================================================
+const PORTAL_CENTRO = 0xb26bff;   // el portal del centro: violeta, distinto de los cuatro de las regiones
+
+// Tres texturas pintadas en un canvas: el piso de madera, la plaza de piedra y la nota del papá.
+function texMadera() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  for (let i = 0; i < 8; i++) {
+    const y = i * 32, v = i % 3;
+    g.fillStyle = `rgb(${148 + v * 7},${102 + v * 5},${60 + v * 3})`; g.fillRect(0, y, 256, 32);
+    g.fillStyle = 'rgba(50,28,10,.6)'; g.fillRect(0, y, 256, 2);
+    g.strokeStyle = 'rgba(98,64,30,.35)'; g.lineWidth = 1.2;
+    for (let k = 0; k < 3; k++) { const yy = y + 8 + k * 9; g.beginPath(); g.moveTo(0, yy); g.bezierCurveTo(90, yy + 3, 170, yy - 4, 256, yy + 1); g.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.2, 1.3); return t;
+}
+function texPiedra() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d'); g.fillStyle = '#6f7480'; g.fillRect(0, 0, 256, 256);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+    const x = i * 64 + (j % 2 ? 32 : 0), y = j * 64, v = 132 + ((i * 5 + j * 11) % 6) * 7;
+    g.fillStyle = `rgb(${v},${v + 3},${v + 11})`; g.fillRect(x + 2, y + 2, 60, 60);
+    g.strokeStyle = 'rgba(40,44,54,.45)'; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, 60, 60);
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2.4); return t;
+}
+function texNota() {
+  const cv = document.createElement('canvas'); cv.width = 192; cv.height = 256;
+  const g = cv.getContext('2d'); g.fillStyle = '#f4ecd8'; g.fillRect(0, 0, 192, 256);
+  g.strokeStyle = 'rgba(30,20,12,1)'; g.lineWidth = 9; g.lineCap = 'round';
+  for (let i = 0; i < 5; i++) { const y = 52 + i * 38, w = 70 + (i * 41 % 66); g.beginPath(); g.moveTo(26, y); g.bezierCurveTo(26 + w * .3, y - 10, 26 + w * .65, y + 11, 26 + w, y - 3); g.stroke(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// La casa de Pip: una habitación con piso de madera, paredes bajas al fondo y a un lado, las dos camas
+// (la de Pip ordenada y la del papá vacía y deshecha), la ventana con la luz de la mañana y la mesa
+// con la espada, el escudo y la nota.
+function buildCasaPip() {
+  const root = new THREE.Group(), W = 7, D = 4.2, B = new Builder();
+  const wood = 0x8a5a2b, woodD = 0x6b4420, woodL = 0xa87a44, wall = 0xe6d6b4, wallD = 0xcdbb95, cloth = 0x4a6fa8, cream = 0xf2e8d2;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: texMadera(), roughness: 0.85 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
+  B.add(GEO.box, 0x4a3020, 0, -0.14, 0, W, 0.28, D);   // el canto del piso
+  // paredes bajas: la del fondo, con la ventana en el medio, y la del lado izquierdo
+  B.add(GEO.box, wall, -2.03, 0.75, -D / 2, 2.94, 1.5, 0.14).add(GEO.box, wall, 2.03, 0.75, -D / 2, 2.94, 1.5, 0.14)
+    .add(GEO.box, wall, 0, 0.39, -D / 2, 1.12, 0.78, 0.14).add(GEO.box, wall, 0, 1.43, -D / 2, 1.12, 0.14, 0.14)
+    .add(GEO.box, wallD, -W / 2, 0.75, 0, 0.14, 1.5, D);
+  // marco de la ventana
+  B.add(GEO.box, woodD, 0, 0.75, -D / 2 + 0.02, 1.26, 0.12, 0.18).add(GEO.box, woodD, 0, 1.4, -D / 2 + 0.02, 1.26, 0.12, 0.18)
+    .add(GEO.box, woodD, -0.62, 1.07, -D / 2 + 0.02, 0.12, 0.74, 0.18).add(GEO.box, woodD, 0.62, 1.07, -D / 2 + 0.02, 0.12, 0.74, 0.18)
+    .add(GEO.box, woodD, 0, 1.07, -D / 2 + 0.03, 0.07, 0.66, 0.12);
+  // las dos camas: la de Pip ordenada y la del papá vacía y deshecha
+  const cama = (x, rev) => {
+    B.add(GEO.box, woodD, x, 0.2, -1.05, 1.05, 0.22, 2.0).add(GEO.box, wood, x, 0.52, -2.0, 1.05, 0.66, 0.1)
+      .add(GEO.box, cream, x, 0.4, -1.05, 0.95, 0.2, 1.9);
+    if (!rev) B.add(GEO.box, cloth, x, 0.53, -0.5, 1.0, 0.12, 1.2).add(GEO.box, 0xfaf6ea, x, 0.56, -1.68, 0.52, 0.16, 0.32);
+    else B.add(GEO.box, cloth, x + 0.14, 0.5, -0.42, 1.0, 0.12, 1.15, 0.24, 0, 0.34)
+      .add(GEO.box, cloth, x + 0.62, 0.22, -0.05, 0.8, 0.1, 1.0, 0.5, 0, 0.95)
+      .add(GEO.box, 0xfaf6ea, x - 0.82, 0.12, -1.55, 0.5, 0.16, 0.32, 0.7, 1.2, 0.35);
+  };
+  cama(-2.2, true); cama(2.2, false);
+  // la mesa
+  B.add(GEO.box, woodL, 0, 0.74, 0.45, 1.8, 0.12, 1.05)
+    .add(GEO.box, woodD, -0.78, 0.36, 0.03, 0.12, 0.72, 0.12).add(GEO.box, woodD, 0.78, 0.36, 0.03, 0.12, 0.72, 0.12)
+    .add(GEO.box, woodD, -0.78, 0.36, 0.87, 0.12, 0.72, 0.12).add(GEO.box, woodD, 0.78, 0.36, 0.87, 0.12, 0.72, 0.12);
+  root.add(B.build());
+  // la ventana: el papel deglass del amanecer y el haz de luz que cae sobre la mesa
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.62), new THREE.MeshBasicMaterial({ color: 0xfff0cd }));
+  pane.position.set(0, 1.07, -D / 2 + 0.015); root.add(pane);
+  const shaft = new THREE.Mesh(new THREE.ConeGeometry(0.62, 2.3, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  shaft.position.set(0, 0.58, -0.98); shaft.rotation.x = -1.1; root.add(shaft);
+  const luz = new THREE.PointLight(0xffd9a0, 3.4, 9, 1.6); luz.position.set(0, 1.15, -1.8); root.add(luz);
+  // la espada, el escudo y la nota sobre la mesa: la misma espada y el mismo escudo de Pip
+  const heroe = buildHero();
+  const espada = heroe.sword; espada.removeFromParent(); espada.position.set(-0.5, 0.83, 0.2); espada.rotation.set(0, Math.PI / 2 + 0.18, 0); root.add(espada);
+  const escudo = heroe.shield; escudo.removeFromParent(); escudo.position.set(0.55, 0.86, 0.35); escudo.rotation.set(-Math.PI / 2, 0, 0); escudo.scale.setScalar(1.3); root.add(escudo);
+  const nota = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.42), new THREE.MeshStandardMaterial({ map: texNota(), roughness: 0.9 }));
+  nota.rotation.set(-Math.PI / 2, 0, 0.3); nota.position.set(-0.4, 0.816, 0.68); root.add(nota);
+  const papel = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.014, 0.42), new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.9 }));
+  papel.rotation.y = 0.3; papel.position.set(-0.4, 0.805, 0.68); root.add(papel);
+  // Pip parado al lado de la mesa
+  const pip = buildHero(); pip.root.position.set(1.75, 0, 0.4); pip.root.rotation.y = -1.54; root.add(pip.root);
+  root.userData.update = (t) => idlePose(pip, t);
+  return root;
+}
+
+// El papá de Pip: un hombre grande, con barba canosa, chaleco de cuero, pañuelo azul y morral.
+function buildPapaPip() {
+  const p = buildPerson({ top: 0xd8c39a, bottom: 0x4a4038, acc: 0x2f6fd6, hair: 0x6b6b73, skin: 0xe8c49a });
+  const M = p.mats[0];
+  p.head.add(piece(partGeo('m5-papaBarba', () => new Builder()
+    .add(GEO.sph, 0xf2f2f8, 0, -0.14, 0.15, 0.21, 0.21, 0.17)
+    .add(GEO.box, 0xf2f2f8, 0, -0.035, 0.255, 0.28, 0.07, 0.09)), M));
+  p.body.add(piece(partGeo('m5-papaChaleco', () => new Builder()
+    .add(GEO.box, 0x6b4420, -0.13, 0.44, 0.02, 0.09, 0.3, 0.19)
+    .add(GEO.box, 0x6b4420, 0.13, 0.44, 0.02, 0.09, 0.3, 0.19)
+    .add(GEO.box, 0x6b4420, 0, 0.44, -0.11, 0.3, 0.3, 0.08)
+    .add(GEO.tor, 0x4a3220, 0, 0.33, 0, 0.21, 0.21, 0.16, 0, Math.PI / 2)
+    .add(GEO.box, 0x8a5a2b, 0.21, 0.3, -0.04, 0.28, 0.26, 0.14)), M));
+  p.body.add(piece(partGeo('m5-papaPanuelo', () => new Builder()
+    .add(GEO.tor, 0x2f6fd6, 0, 0.63, 0, 0.18, 0.18, 0.14, 0, Math.PI / 2)
+    .add(GEO.box, 0x2f6fd6, 0.06, 0.5, 0.14, 0.1, 0.26, 0.05)), M));
+  p.root.scale.setScalar(1.12);
+  return p;
+}
+
+// Las pistas del papá: un pañuelo, una brújula y una página de la nota, del mismo tamaño para que se reconozcan.
+function buildPistasPapa() {
+  const root = new THREE.Group(), M = enemyMat();
+  const panuelo = new THREE.Group(); panuelo.position.set(-0.95, 0, 0);
+  panuelo.add(piece(partGeo('m5-panuelo', () => new Builder()
+    .add(GEO.box, 0xb8453f, 0, 0.05, 0, 0.62, 0.1, 0.62)
+    .add(GEO.box, 0xd45f52, 0.06, 0.11, -0.04, 0.5, 0.08, 0.5, 0.3, 0, 0.12)
+    .add(GEO.sph, 0xb8453f, -0.03, 0.16, 0.02, 0.11)), M));
+  root.add(panuelo);
+  const brujula = new THREE.Group(); brujula.position.set(0, 0, 0);
+  brujula.add(piece(partGeo('m5-brujula', () => new Builder()
+    .add(GEO.cyl, 0xc9a03d, 0, 0.07, 0, 0.29, 0.14, 0.29)
+    .add(GEO.cyl, 0xf4ecd8, 0, 0.15, 0, 0.23, 0.03, 0.23)
+    .add(GEO.box, 0xd63b3b, 0, 0.175, 0, 0.34, 0.02, 0.04, 0, 0, 0.7)
+    .add(GEO.tor, 0xc9a03d, 0, 0.2, -0.24, 0.08, 0.08, 0.05, 0, Math.PI / 2)), M));
+  root.add(brujula);
+  const pagina = new THREE.Group(); pagina.position.set(0.95, 0, 0);
+  const hoja = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.66), new THREE.MeshStandardMaterial({ map: texNota(), roughness: 0.9 }));
+  hoja.rotation.set(-Math.PI / 2, 0, -0.22); hoja.position.y = 0.021; pagina.add(hoja);
+  pagina.add(piece(partGeo('m5-pagina', () => new Builder().add(GEO.box, 0xf4ecd8, 0, 0.01, 0, 0.5, 0.02, 0.66)), M));
+  root.add(pagina);
+  return root;
+}
+
+// El garrote: un palo de madera con un nudo pesado en la cabeza. Nada que ver con la espada.
+function buildGarrote() {
+  const root = new THREE.Group(), swing = new THREE.Group();
+  root.add(swing);
+  swing.add(piece(partGeo('m5-garrote', () => new Builder()
+    .add(GEO.cyl, 0x8a5a2b, 0, 0, 0.45, 0.06, 0.9, 0.06, 0, Math.PI / 2)
+    .add(GEO.sph, 0x9a6a35, 0, 0, 0.95, 0.19)
+    .add(GEO.sph, 0x7a4a20, 0, 0, 0.04, 0.11)
+    .add(GEO.tor, 0x5c3317, 0, 0, 0.8, 0.1, 0.1, 0.15, 0, Math.PI / 2)
+    .add(GEO.tor, 0x5c3317, 0, 0, 0.2, 0.09, 0.09, 0.13, 0, Math.PI / 2)), enemyMat()));
+  root.userData.swing = swing;
+  return root;
+}
+
+// El garrote en la mano de Pip, en el lugar de la espada: mismo enganche que la espada y algo ladeado,
+// para que no se tape la cara.
+function ponerGarrote(h) {
+  const club = buildGarrote();
+  club.position.set(0, -0.21, 0.03);
+  club.rotation.set(0, 0, -0.5);
+  h.armR.add(club);
+  h.club = club;
+  h.sword.visible = false;
+  return club;
+}
+
+// Pip con el garrote en la mano, en lugar de la espada.
+function buildPipGarrote() {
+  const h = buildHero();
+  ponerGarrote(h);
+  return h;
+}
+
+// El cuenco de pienso: madera y bellotas.
+function buildCuencoPienso() {
+  const root = new THREE.Group(), M = enemyMat();
+  root.add(piece(partGeo('m5-cuenco', () => new Builder()
+    .add(GEO.cyl, 0x8a5a2b, 0, 0.1, 0, 0.34, 0.2, 0.34)
+    .add(GEO.cyl, 0x5c3317, 0, 0.19, 0, 0.29, 0.04, 0.29)), M));
+  for (const [x, z, r] of [[0.09, 0.05, 0], [-0.11, -0.07, 0.6], [0.03, -0.13, 1.3], [-0.03, 0.12, 2.1]]) {
+    const b = piece(partGeo('m5-bellota', () => new Builder().add(GEO.sph, 0x8a5a2b, 0, 0, 0, 0.085).add(GEO.cyl, 0x5c3317, 0, 0.08, 0, 0.055, 0.035, 0.055)), M, x, 0.2, z);
+    b.rotation.y = r; root.add(b);
+  }
+  return root;
+}
+
+// Un árbol del pueblo: tronco y copa. De él sale el pienso.
+function buildArbolPienso() {
+  const root = new THREE.Group(), M = enemyMat();
+  root.add(piece(partGeo('m5-arbol', () => new Builder()
+    .add(GEO.cyl, 0x6b4420, 0, 0.75, 0, 0.19, 1.5, 0.19)
+    .add(GEO.sph, 0x3f8f4a, 0, 1.8, 0, 0.8, 0.66, 0.8)
+    .add(GEO.sph, 0x4fa35a, -0.5, 1.5, 0.22, 0.52, 0.44, 0.52)
+    .add(GEO.sph, 0x357a40, 0.45, 1.55, -0.28, 0.47, 0.4, 0.47)), M));
+  return root;
 }
 

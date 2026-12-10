@@ -66,6 +66,117 @@ const DIORAMAS_MUESTRA = Object.entries(DIORAMA_TEMA).map(([region, d]) => ({
 }));
 MUESTRA.push(...DIORAMAS_MUESTRA);
 
+// ---- M5: historia nueva y ruta pacífica ----
+// La casa de Pip con la nota, el papá y sus pistas, el garrote con su cambio de arma, el pienso,
+// los tres estados de la ruta pacífica y el portal del centro.
+const M5_PIEZAS = [
+  { nombre: 'La casa de Pip, el despertar', texto: 'Sobre la mesa, la espada, el escudo y la nota: "Cuidá del pueblo. No me busques hasta que la fuente esté entera."', diorama: true, build: () => buildCasaPip() },
+  { nombre: 'El papá de Pip', texto: 'El que lo encontró de bebé junto a la fuente y lo crió. De dónde vino Pip sigue siendo un misterio.', build: () => buildPapaPip().root },
+  { nombre: 'Las pistas del papá', texto: 'Un pañuelo, una brújula y una página de la nota: cada personaje de una región le deja algo suyo.', diorama: true, build: () => buildPistasPapa() },
+  { nombre: 'Pip con el garrote', texto: 'El garrote se lo regala un aldeano al principio: con él el enemigo se duerme en vez de morir.', build: () => { const h = buildPipGarrote(); h.root.userData.update = (t) => { idlePose(h, t); h.club.userData.swing.rotation.x = h.sword.rotation.x; }; return h.root; } },
+  { nombre: 'Cambio de arma, en juego', texto: 'El botón chico alterna espada y garrote sin tapar los otros controles. Arriba del grupo queda libre el lugar del dash.', juego: true, arma: true },
+  { nombre: 'Ruta pacífica', texto: 'El garrote lo duerme; con pienso se calma y queda con aureola verde; así el enemigo cuenta como superado.', diorama: true, build: () => buildRutaPacifica() },
+  { nombre: 'El pienso', texto: 'Un solo tipo de pienso, barato: unas dos monedas en el pueblo. También sale de los árboles.', diorama: true, build: () => buildPiensoPieza() },
+  { nombre: 'El portal del centro', texto: 'Con las 4 gemas se abre el portal del centro. Continuará.', diorama: true, build: () => buildPlazaCentro() },
+];
+MUESTRA.push(...M5_PIEZAS);
+
+// La "Z" flotante del enemigo dormido: un sprite, que siempre mira a la cámara.
+function spriteZ() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d'); g.font = 'bold 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeStyle = 'rgba(20,30,50,.65)'; g.lineWidth = 6; g.strokeText('Z', 32, 34);
+  g.fillStyle = '#eaf4ff'; g.fillText('Z', 32, 34);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  s.scale.setScalar(0.42);
+  return s;
+}
+
+// La aureola verde del enemigo pacificado: un anillo que late y un halo suave.
+function aureolaVerde() {
+  const g = new THREE.Group();
+  const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 8, 24), new THREE.MeshBasicMaterial({ color: 0x7dffb0 }));
+  anillo.rotation.x = Math.PI / 2; g.add(anillo);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), new THREE.MeshBasicMaterial({ color: 0x4dff88, transparent: true, opacity: 0.15, depthWrite: false }));
+  halo.position.y = 0.05; g.add(halo);
+  g.userData.anillo = anillo; g.userData.halo = halo;
+  return g;
+}
+
+// Los tres pasos de la ruta pacífica, lado a lado: dormido, comiendo el pienso y pacificado con aureola verde.
+function buildRutaPacifica() {
+  const root = new THREE.Group();
+  const mono = (x) => { const e = buildMono(); e.root.position.set(x, 0, 0); root.add(e.root); return e; };
+  const dormido = mono(-1.35), comiendo = mono(0), pacificado = mono(1.35);
+  dormido.root.rotation.set(0, 0.25, -1.35); dormido.root.position.y = 0.42;   // dormido: echado, con los ojos cerrados
+  const z = spriteZ(); z.position.set(-1.62, 1.0, 0); root.add(z);
+  const cuenco = buildCuencoPienso(); cuenco.position.set(0, 0, 0.62); root.add(cuenco);   // comiendo: el pienso delante
+  const aura = aureolaVerde(); aura.position.set(1.35, 1.3, 0); root.add(aura);             // pacificado: con aureola verde
+  root.userData.update = (t) => {
+    const a = { on: false, t: 0 };
+    dormido.pose(t, a); comiendo.pose(t, a); pacificado.pose(t, a);
+    dormido.eyes.visible = false; comiendo.eyes.visible = true; pacificado.eyes.visible = false;
+    dormido.armL.rotation.set(0, 0, 0); dormido.armR.rotation.set(0, 0, 0);   // dormido: los brazos quietos
+    comiendo.head.rotation.x = 0.75;                                            // comiendo: la cabeza en el cuenco
+    pacificado.head.rotation.y = Math.sin(t * 0.8) * 0.2;
+    z.position.y = 0.98 + Math.sin(t * 2) * 0.07;
+    aura.rotation.y = t * 0.6; aura.userData.halo.scale.setScalar(1 + Math.sin(t * 2.4) * 0.07);
+  };
+  return root;
+}
+
+// El pienso: el cuenco con bellotas al pie del árbol del que sale, con una bolsita al lado.
+function buildPiensoPieza() {
+  const root = new THREE.Group();
+  const arbol = buildArbolPienso(); arbol.position.set(-0.75, 0, -0.35); root.add(arbol);
+  const cuenco = buildCuencoPienso(); cuenco.position.set(0.8, 0, 0.55); cuenco.scale.setScalar(1.35); root.add(cuenco);
+  const bolsa = new THREE.Mesh(new Builder().add(GEO.sph, 0xc9a86a, 0, 0, 0, 0.3, 0.34, 0.28).add(GEO.cyl, 0xb08c52, 0, 0.3, 0, 0.1, 0.16, 0.1).add(GEO.tor, 0x8a5a2b, 0, 0.36, 0, 0.11, 0.11, 0.1, 0, Math.PI / 2).geometry(), MAT.static);
+  bolsa.position.set(-0.05, 0.3, 0.6); bolsa.rotation.z = 0.12; bolsa.castShadow = true; root.add(bolsa);
+  return root;
+}
+
+// La plaza del pueblo: la fuente con las 4 gemas encendidas y el portal del centro, con Pip mirándolo.
+function buildPlazaCentro() {
+  const root = new THREE.Group(), W = 7.8, D = 5.8;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: texPiedra(), roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
+  // dos casas al fondo: el portal se abre en el medio del pueblo
+  const casa = (x, z, ry) => {
+    const m = new THREE.Mesh(new Builder().add(GEO.box, 0xe0cfa8, 0, 0.6, 0, 1.7, 1.2, 1.5)
+      .add(GEO.box, 0x6b4420, 0, 0.32, 0.76, 0.45, 0.64, 0.06)
+      .add(GEO.box, 0x9fd3e8, -0.5, 0.78, 0.76, 0.36, 0.36, 0.06)
+      .add(GEO.pyr, 0x8a3b3b, 0, 1.52, 0, 1.05, 0.8, 0.95).geometry(), MAT.static);
+    m.position.set(x, 0, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; root.add(m);
+  };
+  casa(-2.9, -1.9, 0.18); casa(3.0, -2.0, -0.26);
+  const fuente = buildFuenteCruce(REGION_ORDER); fuente.position.set(-1.45, 0, 0.1); root.add(fuente);
+  const portal = buildPortal(PORTAL_CENTRO); portal.position.set(1.55, 0, 0.3); root.add(portal);
+  const pip = buildHero(); pip.root.position.set(2.5, 0, 1.9); pip.root.rotation.y = Math.atan2(1.55 - 2.5, 0.3 - 1.9); root.add(pip.root);
+  root.userData.update = (t) => { idlePose(pip, t); fuente.userData.update(t); portal.userData.update(t); };
+  return root;
+}
+
+// El cambio de arma, solo en su pieza: Pip lleva el garrote en vez de la espada y el botón cambia de ícono.
+const SVG_ESPADA = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M19.5 2.5 21.5 4.5 10 16l-2-2L19.5 2.5zM6.2 13.8l4 4-1.4 1.4-1.3-1.3-2.1 2.1-1.4-1.4 2.1-2.1-1.3-1.3z"/></svg>';
+const SVG_GARROTE = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M16.4 2.4c2.4 0 4.3 1.9 4.3 4.2 0 1.9-1.3 3.5-3 3.9l-8.2 8.5-3-2.9 8.6-8.5c.4-1.8 2-3.2 3.9-3.2z"/></svg>';
+let muestraArma = false, muestraBotonArma = null;
+// El botón vive en el grupo de botones táctiles, arriba de bC: no pisa a nadie y deja libre el lugar del dash.
+function muestraArmaBoton() {
+  if (muestraBotonArma) return muestraBotonArma;
+  const b = document.createElement('button'); b.id = 'bW'; b.setAttribute('aria-label', 'Cambiar arma');
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); muestraArmaSet(!muestraArma); });
+  $('pads').appendChild(b); muestraBotonArma = b; return b;
+}
+function muestraArmaSet(garrote) {
+  const p = S.p;
+  if (!p) return;
+  if (!p.club) ponerGarrote(p);
+  p.club.visible = garrote; p.sword.visible = !garrote;
+  muestraArma = garrote;
+  if (muestraBotonArma) muestraBotonArma.innerHTML = garrote ? SVG_GARROTE : SVG_ESPADA;
+}
+
 // Un diorama: el piso de la región (pintado como el del juego), su decorado, Pip con la ropa de la región y un enemigo suyo, para la escala.
 function buildDiorama(region, d) {
   const N = DIORAMA_N, px = 48, root = new THREE.Group();
@@ -112,6 +223,8 @@ function startMuestra() {
     '#muestrajuego{display:none;font-weight:800;font-size:14px;max-width:38%}' + '#muestra.juego #muestrajuego{display:block}' +
     'body.muestra{--mm:calc(var(--u)*13);--mmr:calc(var(--u)*2);--mmt:calc(var(--u)*1.6);--b:calc(var(--u)*4.4)}' +
     'body.muestra:has(#touch:not(.hidden)){--mm:calc(var(--px)*16);--mmr:calc(var(--px)*1);--mmt:calc(var(--px)*1);--b:calc(var(--px)*5.5)}' +
+    'body.muestra #pads{height:calc(var(--px)*37)}' +   // el grupo de botones crece para que quepa el de cambio de arma
+    '#bW{right:calc(var(--px)*3);bottom:calc(var(--px)*26.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}' +
     '#mm{position:absolute;right:var(--mmr);top:var(--mmt);width:var(--mm);height:var(--mm);background:rgba(13,16,28,.6);border:calc(var(--u)*.25) solid rgba(255,255,255,.6);border-radius:calc(var(--u)*1);pointer-events:auto;overflow:hidden}' +
     '#mm:not(.panel){opacity:.8}' +
     'body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);border-radius:calc(var(--px)*1)}' +
@@ -180,7 +293,7 @@ function muestraShow(i) {
   $('muestranom').textContent = def.nombre; $('muestratxt').textContent = def.texto; $('muestranum').textContent = (muestraIdx + 1) + ' / ' + MUESTRA.length;
   if (muestraPieza) muestraScene.remove(muestraPieza);
   muestraPieza = muestraPlano = null;
-  muestraJuegoSet(!!def.juego, !!def.mapa);
+  muestraJuegoSet(!!def.juego, !!def.mapa, !!def.arma);
   if (def.juego) return;
   if (typeof p === 'function') { muestraPlano = p; $('muestra2d').classList.remove('hidden'); drawPlano(); return; }   // plano 2D
   $('muestra2d').classList.add('hidden');
@@ -192,20 +305,20 @@ function muestraShow(i) {
 }
 // Luz y fondo de la pieza: las dioramas usan la luz de su región; las demás, la de la galería.
 function muestraPiezaSet(def) {
-  muestraPedestal.visible = !def.diorama; muestraPiso.visible = !def.diorama;
-  muestraScene.environment = def.diorama ? scene.environment : null;   // solo los dioramas usan el entorno del juego
-  if (def.diorama) {
+  const diar = !!def.diorama, reg = diar && def.region;   // reg: los dioramas de región usan su luz; los de la historia, la de la galería
+  muestraPedestal.visible = !diar; muestraPiso.visible = !diar;
+  muestraScene.environment = diar ? scene.environment : null;   // solo los dioramas usan el entorno del juego
+  if (reg) {
     const L = REGION_LUZ[def.region];
     muestraHemi.color.setHex(L.sky); muestraHemi.groundColor.setHex(L.gnd); muestraHemi.intensity = L.hi;
     muestraSun.color.setHex(L.sun); muestraSun.intensity = L.si; muestraScene.background.setHex(L.bg);
-    muestraCam.fov = FOV; muestraCam.updateProjectionMatrix();
   } else {
     muestraHemi.color.setHex(0xffffff); muestraHemi.groundColor.setHex(0x9a9a9a); muestraHemi.intensity = 0.8;
     muestraSun.color.setHex(0xffffff); muestraSun.intensity = 1.15; muestraScene.background.setHex(0x1c2032);
-    muestraCam.fov = 30; muestraCam.updateProjectionMatrix();
     muestraSun.position.set(-4, 9, 6); muestraSun.target.position.set(0, 0, 0); muestraSun.target.updateMatrixWorld();
     Object.assign(muestraSun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); muestraSun.shadow.camera.updateProjectionMatrix();
   }
+  muestraCam.fov = diar ? FOV : 30; muestraCam.updateProjectionMatrix();
 }
 // La distancia mínima que deja ver el diorama entero, con la cámara del juego (TILT y FOV).
 function muestraFitDiorama(bb) {
@@ -230,19 +343,22 @@ function muestraFitDiorama(bb) {
 function muestraZoomSet(z) { muestraZoom = clamp(z, 0.6, 3); if (muestraPlano) drawPlano(); }
 function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); if (muestraJuego) muestraOverlay(MUESTRA[muestraIdx].mapa); else if (muestraDiorama && muestraPieza) muestraFitDiorama(new THREE.Box3().setFromObject(muestraPieza)); }
 // Piezas sobre el juego real: el mundo de newGame() con Pip en la plaza, el HUD y los botones visibles, y encima el minimapa o el mapa grande dentro del escenario.
-function muestraJuegoSet(on, mapa) {
+function muestraJuegoSet(on, mapa, arma) {
   muestraJuego = on;
   $('muestra').classList.toggle('juego', on); document.body.classList.toggle('juego', on);
   $('hud').classList.toggle('hidden', !on); $('pbtn').classList.toggle('hidden', !on);
   $('mm')?.remove();
+  if (muestraBotonArma) muestraBotonArma.classList.toggle('hidden', !arma);   // el botón de arma solo aparece en su pieza
   if (!on) { stage.append($('mute'), $('pbtn'), $('full')); return; }   // fuera del juego los botones vuelven a su lugar
   $('mmdrop').append($('pbtn'), $('full'), $('mute'));
   newGame(); S.mode = 'muestra';
   const v = S.screens.find((s) => s.id === 'V');
   Object.assign(S.p, { x: v.ox + 10.5, z: v.oz + 9.5, coins: 12, acorns: 2 });   // Pip al pie de la fuente, en la plaza
   S.p.root.position.set(S.p.x, 0, S.p.z); S.cam.snap = true;
+  if (arma) { S.p.dir = 0; S.p.root.rotation.y = 0; }   // de frente a la cámara, para que se vea el arma en la mano
   setObjective(); updateHUD();
   muestraOverlay(mapa);
+  if (arma) { muestraArmaBoton(); muestraArmaSet(false); }   // Pip arranca con la espada
 }
 function muestraOverlay(mapa) {   // el minimapa o el panel, como HTML dentro de #stage, con las medidas del HUD (--u / --px)
   $('mm')?.remove();
@@ -256,7 +372,9 @@ function muestraOverlay(mapa) {   // el minimapa o el panel, como HTML dentro de
 }
 function stepMuestra(dt) {   // un paso de la galería: gira la pieza, la anima y dibuja su escena
   if (muestraJuego) {   // el juego real: el mundo se anima y se dibuja como en la partida
-    tick(dt); renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam); return;
+    tick(dt);
+    if (S.p?.club) S.p.club.userData.swing.rotation.x = S.p.sword.rotation.x;   // el garrote sigue el golpe de la espada
+    renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam); return;
   }
   muestraT += dt;
   if (muestraAtk) muestraAtkT += dt;
