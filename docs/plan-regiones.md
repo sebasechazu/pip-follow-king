@@ -44,7 +44,7 @@ Cada jefe usa el dash de una forma distinta.
 - **Aspecto del portal:** un arco de piedra con la gema del color de su región. Cerrado se ve gris y apagado; abierto, con un remolino de luz.
 - **Colores de cada región:** verde para la selva, ámbar para el desierto, celeste para la nieve y azul para la costa.
 - **La aldea (`V`):**
-  - Se abre el muro del sur por las columnas 9 a 11, así queda una salida de 3 casillas de ancho por lado.
+  - Desaparece el muro del sur: la fila de abajo pasa a ser pasto con el camino en las columnas 9 a 11, igual que los otros tres lados, así la aldea queda rodeada de bosque.
   - Las casas, los NPC y la `P` no se mueven.
 - **Fuente del Cruce:** la fuente pasa a tener 4 gemas que se encienden con cada jefe.
 - **Tablón de encargos:** va junto a la fuente, con un pedido por región a cambio de monedas o un corazón. Avisa cuando hay ropa nueva en la tienda.
