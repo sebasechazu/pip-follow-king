@@ -503,6 +503,8 @@ function hoodShell(flip) {
   if (flip) { const i = g.index.array, n = g.attributes.normal.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 2]; i[k + 2] = t; } for (let k = 0; k < n.length; k++) n[k] = -n[k]; }
   return g;
 }
+// A rounded stick from (x1,y1) to (x2,y2) in the plane z: antlers and coral.
+const rama = (b, col, x1, y1, x2, y2, z, r) => b.add(GEO.cyl, col, (x1 + x2) / 2, (y1 + y2) / 2, z, r, Math.hypot(x2 - x1, y2 - y1), r, 0, 0, Math.atan2(x1 - x2, y2 - y1)).add(GEO.sph, col, x2, y2, z, r * 1.2);
 function heroGeo(name, build, c) { return partGeo('hero-' + name + '-' + [c.tunic, c.trim, c.scarf, c.hat, c.cape].join('-'), () => build(c)); }   // one cached geometry per look
 function buildHero(wear = defaultWear()) {
   const M = enemyMat(), metal = enemyMat({ metal: 0.6, rough: 0.25 }), blade = mat(0xe8eef5, { rough: 0.18, metal: 0.7 }), mats = [M, metal, blade];   // blade stays its own material: the upgrade recolours it
@@ -566,15 +568,18 @@ function buildHero(wear = defaultWear()) {
     if (c.hat === 'capucha-astas') {   // nieve: capucha con astas chicas
       const b = new Builder().add(hoodShell(false), 0x8a6a4a, 0, 0.03, -0.04, 0.335, 0.315, 0.315).add(hoodShell(true), 0x6b5238, 0, 0.03, -0.04, 0.325, 0.305, 0.305)
         .add(GEO.tor, 0xf1ede4, 0, 0.1, -0.04, 0.335, 0.335, 0.4, 0, Math.PI / 2);   // la capucha de piel, con su borde de pelo
-      for (const s of [-1, 1]) b.add(GEO.cyl, 0x6b4a2e, s * 0.15, 0.42, -0.06, 0.022, 0.3, 0.022, 0, 0, s * 0.4)   // las astas chicas
-        .add(GEO.cyl, 0x6b4a2e, s * 0.23, 0.54, -0.06, 0.016, 0.16, 0.016, 0, 0, s * 0.85)
-        .add(GEO.cyl, 0x6b4a2e, s * 0.1, 0.5, -0.06, 0.014, 0.13, 0.014, 0, 0, -s * 0.5);
+      for (const s of [-1, 1]) {   // astas gruesas color hueso, abiertas hacia afuera: tronco en dos tramos y dos puntas
+        const t = (x1, y1, x2, y2, r) => rama(b, 0xe6d3a8, s * x1, y1, s * x2, y2, -0.06, r);
+        t(0.15, 0.27, 0.31, 0.46, 0.048); t(0.31, 0.46, 0.34, 0.66, 0.038); t(0.25, 0.39, 0.17, 0.57, 0.03); t(0.32, 0.52, 0.46, 0.6, 0.028);
+      }
       return b;
     }
     if (c.hat === 'diadema-coral') {   // costa: diadema de coral y perlas
       const b = new Builder().add(GEO.tor, 0xe8dcc0, 0, 0.19, -0.04, 0.3, 0.3, 0.3, 0, Math.PI / 2);   // la diadema de nacar
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++)   // las ramas de coral
-        b.add(GEO.cyl, 0xff8a70, s * (0.1 + i * 0.08), 0.27 + i * 0.045, -0.04 + (i - 1) * 0.13, 0.016, 0.17, 0.016, 0, 0, s * (0.35 + i * 0.25));
+      for (const [x, z, h, a] of [[0, 0.2, 0.26, 0], [-0.19, 0.1, 0.2, -0.05], [0.19, 0.1, 0.2, 0.05], [-0.28, -0.08, 0.15, -0.07], [0.28, -0.08, 0.15, 0.07]]) {   // ramas de coral en horqueta, la del medio la mas alta
+        const y = 0.22 + h * 0.55, t = (x1, y1, x2, y2, r) => rama(b, 0xff6f61, x1, y1, x2, y2, z, r);
+        t(x, 0.2, x + a, y, 0.038); t(x + a, y, x + a - 0.06, y + h * 0.4, 0.028); t(x + a, y, x + a + 0.055, 0.22 + h, 0.028);
+      }
       return b.add(GEO.sph, 0xf6f1e4, 0, 0.23, 0.27, 0.055).add(GEO.sph, 0xf6f1e4, -0.21, 0.25, 0.14, 0.042).add(GEO.sph, 0xf6f1e4, 0.21, 0.25, 0.14, 0.042).add(GEO.sph, 0xf6f1e4, 0, 0.27, -0.27, 0.045);   // las perlas
     }
     return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6);
@@ -4640,12 +4645,12 @@ MUESTRA.push(...M5_PIEZAS);
 // ---- M6: ropa exclusiva de la ruta pacífica: una prenda por región, que no sale de la tienda ----
 const M6_ROPA = [
   ['corona-hojas', 'capa-hojas', 'selva', 'Corona de hojas y flores y capa verde de hojas'],
-  ['tocado-plumas', 'capa-bordada', 'desierto', 'Tocado de plumas con detalle dorado y capa bordada'],
+  ['tocado-plumas', 'capa-bordada', 'desierto', 'Tocado de plumas con detalle dorado y capa bordó'],
   ['capucha-astas', 'capa-celeste', 'nieve', 'Capucha con astas chicas y capa celeste con borde de piel'],
   ['diadema-coral', 'capa-agua', 'costa', 'Diadema de coral y perlas y capa verde agua'],
 ].map(([hat, cape, region, prenda]) => ({
   nombre: 'Pip · ruta pacífica · ' + region,
-  texto: prenda + '. Ropa exclusiva de la ruta pacífica: se gana cerrando la ' + region + ' sin matar a nadie.',
+  texto: prenda + '. Ropa exclusiva de la ruta pacífica: se gana cerrando ' + (region === 'desierto' ? 'el ' : 'la ') + region + ' sin matar a nadie.',
   build: () => { const h = buildHero({ ...defaultWear(), hat, cape }); h.root.userData.update = (t) => idlePose(h, t); return h.root; },
 }));
 MUESTRA.push(...M6_ROPA);

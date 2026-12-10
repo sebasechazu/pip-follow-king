@@ -84,12 +84,12 @@ MUESTRA.push(...M5_PIEZAS);
 // ---- M6: ropa exclusiva de la ruta pacífica: una prenda por región, que no sale de la tienda ----
 const M6_ROPA = [
   ['corona-hojas', 'capa-hojas', 'selva', 'Corona de hojas y flores y capa verde de hojas'],
-  ['tocado-plumas', 'capa-bordada', 'desierto', 'Tocado de plumas con detalle dorado y capa bordada'],
+  ['tocado-plumas', 'capa-bordada', 'desierto', 'Tocado de plumas con detalle dorado y capa bordó'],
   ['capucha-astas', 'capa-celeste', 'nieve', 'Capucha con astas chicas y capa celeste con borde de piel'],
   ['diadema-coral', 'capa-agua', 'costa', 'Diadema de coral y perlas y capa verde agua'],
 ].map(([hat, cape, region, prenda]) => ({
   nombre: 'Pip · ruta pacífica · ' + region,
-  texto: prenda + '. Ropa exclusiva de la ruta pacífica: se gana cerrando la ' + region + ' sin matar a nadie.',
+  texto: prenda + '. Ropa exclusiva de la ruta pacífica: se gana cerrando ' + (region === 'desierto' ? 'el ' : 'la ') + region + ' sin matar a nadie.',
   build: () => { const h = buildHero({ ...defaultWear(), hat, cape }); h.root.userData.update = (t) => idlePose(h, t); return h.root; },
 }));
 MUESTRA.push(...M6_ROPA);
