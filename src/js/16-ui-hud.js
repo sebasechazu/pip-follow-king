@@ -13,11 +13,11 @@ function updateHUD() {
 }
 function toast(msg, dur = 2.6) { toastEl.textContent = msg; toastEl.classList.add('on'); S.toastT = dur; }
 const MISSIONS = [
-  { texto: 'Habla con la Anciana Marla', hecha: (f) => f.quest },
-  { texto: 'Entra en la cueva del cerro (al noroeste del bosque)', hecha: (f) => f.entered },
-  { texto: 'Encuentra la llave pequeña', hecha: (f, p) => p.hasKey || f.door },
-  { texto: 'Abre la puerta del Hollow', hecha: (f) => f.door },
-  { texto: 'Derrota al Rey Gloomcrown', hecha: (f) => f.bossDead },
+  { texto: 'Hablá con Marla', hecha: (f) => f.quest },
+  { texto: 'Cruza el portal verde, al norte', hecha: (f) => f.entered },
+  { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.door },
+  { texto: 'Abrí la puerta del templo', hecha: (f) => f.door },
+  { texto: 'Vencé al Rey Gloomcrown', hecha: (f) => f.bossDead },
 ];
 function objective() {
   const f = S.flags, p = S.p;

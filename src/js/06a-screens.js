@@ -22,10 +22,10 @@ const SCREENS = [
     '##########.#########', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#',
     '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#.5#', '#..#............#..#', '#..####...6..####..#', '#..................#',
     '####################'] },
-  { id: 'F3', sx: 0, sz: 4, kind: 'forest', posts: [9, 11], hasSeal: true, sign: ['El Viejo Hollow.  La boca está sellada.', 'Solo la Anciana Marla puede levantar el sello.'], map: [
-    '##########.#########',
-    '#tt.btt..rX,.t..a.t.',
-    '#t...tt.r,,,s.t...t.',
+  { id: 'F3', sx: 0, sz: 4, kind: 'forest', sign: ['Las bellotas doradas están donde hay muchos arbustos.'], map: [
+    '####################',
+    '#tt.btt..r...t..a.t.',
+    '#t...tt.r.,s..t...t.',
     '#t.t.2.t.,,,,....t..',
     '#t...tt.r,,,r.t.t.t.',
     '#.rt.3..b,,,,.ttt...',
@@ -39,9 +39,9 @@ const SCREENS = [
     '#..o.b....,.....t.b.',
     '#........,..........'
   ] },
-  { id: 'F1', sx: 1, sz: 4, kind: 'forest', sign: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.  SUR: la aldea.', 'Las bellotas doradas crecen donde los arbustos son espesos.'], map: [
+  { id: 'F1', sx: 1, sz: 4, kind: 'forest', portal: 'selva', sign: ['NORTE: el portal verde.  OESTE y ESTE: el bosque.  SUR: la aldea.'], map: [
     '####################',
-    '...t.....b.....bbab.',
+    '...t.....bO....bbab.',
     '..1..bb.......tbb.b.',
     '...........2..bb....',
     '..t.............bb..',
@@ -54,7 +54,7 @@ const SCREENS = [
     '.........,,,.~~~~...',
     '...t....b,,,....o.2.',
     '.b.......,,,.....t..',
-    '.........,,,........'
+    '........r,,,........'
   ] },
   { id: 'F2', sx: 2, sz: 4, kind: 'forest', map: [
     '####################',
@@ -73,43 +73,43 @@ const SCREENS = [
     '.a...,,,,,,,,,c.r..#',
     '..........,........#'
   ] },
-  { id: 'V', sx: 1, sz: 5, kind: 'village', face: { x: 10, z: 7 }, sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '.........,,,........', '..hhh.hhh,,,.t..hhh.', '..hhh.hhh,,,.w..hhh.', '...,T.L,.,,,s....,O.', '...,..l,,,,,,,l..,..', '...,..,,,,,,,,,..,..', '.,,,,,,,,uuu,,,,,,,.',
-    ',,,,,,,,,uuu,,,,,,,,', '.,,,,,,,,uuu,,,,,,,.', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,....hhh.', '.thhh..t.,,,.t..hhh.', '.........,P,........',
-    '####################'] },
-  { id: 'F4', sx: 0, sz: 5, kind: 'forest', map: [
+  { id: 'V', sx: 1, sz: 5, kind: 'village', face: { x: 10, z: 7 }, sign: ['Cuatro portales, cuatro Guardianes.', 'Cortá los arbustos: ¡algunos tienen monedas!'], map: [
+    '........j,,,........', '..hhh.hhh,,,.t..hhh.', '..hhh.hhh,,,.w..hhh.', '...,T.L,.,,,s....,O.', '...,..l,,,,,,,l..,..', '...,..,,,,,,,,,..,..', 'j,,,,,,,,uuu,,,,,,,j',
+    ',,,,,,,,,uuu,,,,,,,,', '.,,,,,,,,uuu,,,,,,,.', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,....hhh.', '.thhh..t.,,,.t..hhh.', '........j,P,........',
+    '.........,,,........'] },
+  { id: 'F4', sx: 0, sz: 5, kind: 'forest', portal: 'nieve', map: [
     '#........,..........',
     '#....r..b.,......b..',
     '#.....b...,......t..',
     '#..1.....b,.........',
     '#.........,.bb......',
     '#.........,.........',
-    '#.........,...4..b..',
-    '#........c,,,,,,,,,,',
+    '#.........,...4..b.r',
+    'O........c,,,,,,,,,,',
     '#........b..........',
     '#.......b...........',
     '#....1.....4........',
     '#.t..........b..r...',
     '#.....o..........t..',
     '#............1......',
-    '####################'
+    '#...................'
   ] },
-  { id: 'F5', sx: 2, sz: 5, kind: 'forest', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'Al este está la laguna: en la orilla hay un cofre. ¡Cuidado con los enemigos!'], map: [
+  { id: 'F5', sx: 2, sz: 5, kind: 'forest', portal: 'desierto', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'Al este está la laguna: en la orilla hay un cofre. ¡Cuidado con los enemigos!'], map: [
     '.........,.........#',
     '.t...tb..,..r...b.t#',
     '...1,,,,,,,,,,t...##',
     '....,......r.,....##',
     '..t.,.b~~~~..,.....#',
     '....,.~~~~~~.,t...##',
-    '....,..~~~~~.,....##',
-    ',,,,,s.~~~~~~,.....#',
+    'r...,..~~~~~.,....##',
+    ',,,,,s.~~~~~~,.....O',
     '......~~~~~~.,.3..##',
     '...t...~~~~..c....##',
     '.r..........1.....##',
     '..b..............o##',
     '................4.##',
     '....t......b......##',
-    '####################'
+    '...................#'
   ] },
   { id: 'D6', sx: 0, sz: 2, kind: 'dungeon', bossKind: 'baron', map: [   // the Baron's arena: wide open, one way in from D8
     '####################', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#',
@@ -138,12 +138,64 @@ const SCREENS = [
     '####################'] },
   { id: 'D12', sx: 1, sz: 0, kind: 'dungeon', torchX: [4, 15], chest: 'heart', map: [
     '####################', '#..................#', '#..................#', '#....##..4...##....#', '#....#........#....#', '#.......2..........#', '#..##..........##..#',
-    '.....5...........c.#', '#..##..........##..#', '#..................#', '#....#........#....#', '#....##......##....#', '#..3.......6.......#', '#..................#',
+    '.....5...........c.#', '#..##..........##..#', '#..................#', '#....#........#....#', '#....##......##....#',     '#..3.......6.......#', '#..................#',
     '####################'] },
+  // Las tres pantallas nuevas del centro, al final del array: el índice es la semilla del aspecto, así que las existentes no se mueven.
+  { id: 'F6', sx: 0, sz: 6, kind: 'forest', map: [
+    '#...................',
+    '#..t....b....2.....#',
+    '#.....t......b...3.#',
+    '#.t...b..1....t....#',
+    '#...r.......,...b..#',
+    '#..b....t..,...,...#',
+    '#......4....,...t..#',
+    '#.......,....,,,,,,.',
+    '#..t.....b.,......b#',
+    '#....b...t.,..1....#',
+    '#..1......,.....o..#',
+    '#.....t..b,........#',
+    '#.t..b....,...c....#',
+    '#....o......,.....t#',
+    '####################'
+  ] },
+  { id: 'F7', sx: 1, sz: 6, kind: 'forest', portal: 'costa', map: [
+    '.........,,,........',
+    '#..t.....,,,....b..#',
+    '#....b...,,,..1....#',
+    '#.t......,,,.....t.#',
+    '#....1...,,,..b....#',
+    '#..b.....,,,.......#',
+    '#.....t..,,,..3....#',
+    ',,,,,,,,,,,,,,,,,,,,',
+    '#.......,,,....t...#',
+    '#..t....,,,....b...#',
+    '#....b..,,,..2.....#',
+    '#..1....,,,....c.t.#',
+    '#......t,,,..b.....#',
+    '#..b.....,,,.......#',
+    '##########O#########'
+  ] },
+  { id: 'F8', sx: 2, sz: 6, kind: 'forest', map: [
+    '...................#',
+    '#..t....b....1.....#',
+    '#....b......2...t..#',
+    '#.t...r.......,...b#',
+    '#...b.....,,,..t...#',
+    '#..1......,,,.....b#',
+    '#....t...,,,..4....#',
+    ',,,,,,,,,,,,,,,,,,,,',
+    '#..b....,,,....t...#',
+    '#....t..,,,..b...1.#',
+    '#..b.....,,,......t#',
+    '#.t....b.,,,..3....#',
+    '#...o....,,,....b..#',
+    '#..t.....,,,......c#',
+    '####################'
+  ] },
 ];
 // Regiones: cada pantalla pertenece a una. El orden del array no cambia: el índice es la semilla del aspecto de cada pantalla.
 // Cada región tiene su propia grilla (celdas sx/sz desde z0, cols × rows); las de mazmorra pueden tener zona de afuera y zona de adentro.
-const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12'] };
+const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5', 'F6', 'F7', 'F8'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12'] };
 const REGIONS = {};
 for (const d of SCREENS) {
   const rid = Object.keys(REGION_SCREENS).find(k => REGION_SCREENS[k].includes(d.id));
@@ -152,7 +204,17 @@ for (const d of SCREENS) {
   const r = REGIONS[rid] || (REGIONS[rid] = { id: rid, screens: [], cols: 0, rows: 0, z0: Infinity });
   r.screens.push(d); r.z0 = Math.min(r.z0, d.sz); r.cols = Math.max(r.cols, d.sx + 1); r.rows = Math.max(r.rows, d.sz + 1 - r.z0);
 }
-const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmou'.split(''));
+// La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
+const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
+const SOLID_CH = new Set('#~trhfbGDcsBMNOTLwlmoujO'.split(''));   // O: portal, j: mojón
+// Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
+const CRUCES = [
+  { de: 'F1', x: 10, z: 1, a: 'D1', tx: 10, tz: 13, portal: true, p: 0.9 },   // portal norte: del acantilado a la puerta del templo
+  { de: 'D1', x: 10, z: 14, a: 'F1', tx: 10, tz: 2, p: 0.45 },                     // la salida del templo: se vuelve junto al portal
+  { de: 'F4', x: 0, z: 7, a: null, portal: true, p: 0.9 },                            // portal oeste: apagado hasta que exista su región
+  { de: 'F5', x: 19, z: 7, a: null, portal: true, p: 0.9 },                           // portal este
+  { de: 'F7', x: 10, z: 14, a: null, portal: true, p: 0.9 },                          // portal sur
+];
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
   village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
@@ -163,7 +225,7 @@ const THEMES = {
 
 const NPCS = {
   M: { name: 'Anciana Marla', roam: 0.7, robe: true, top: 0x8e6bbf, hair: 0xe9e9f0, acc: 0xffd23c, skin: 0xf2c9a0,
-    after() { if (S.flags.quest) return; S.flags.quest = true; openSeal(); sfx.seal(); toast('¡El sello del Hollow se ha roto!'); } },
+    after() { if (S.flags.quest) return; S.flags.quest = true; openPortal(); sfx.seal(); toast('¡El portal verde se abrió!'); } },
   N: { name: 'Bruna', roam: 1.0, top: 0xc94f3d, bottom: 0x4a4a5a, hair: 0x3b2a20, acc: 0xe8dcc0, hat: 'bandana', apron: true,
     after() {
       const p = S.p, f = S.flags;
@@ -186,8 +248,8 @@ const NPCS = {
 };
 const TALK = {
   M() { return S.flags.quest
-    ? ['El sello está roto: la cueva del cerro te espera. Ve al norte hasta el bosque, camina al oeste y busca la boca de piedra en la ladera.', 'El Rey es peligroso cuando está furioso. ¡Espera a que se canse y entonces golpea!']
-    : ['¡Pip! Por fin. El Rey del Hollow ha despertado bajo el Bosque de Elderwood y su penumbra se arrastra hacia nuestra aldea.', 'El Viejo Hollow está bajo el cerro, al noroeste del bosque. Sellé la boca de la cueva para que ningún aldeano se aventurara a entrar.', 'Pero tú tienes una espada y un escudo, pequeño. Yo levantaré el sello por ti.', 'Ve al norte hasta el bosque, luego al oeste, y entra en la cueva. ¡Golpea al Rey cuando esté cansado después de sus grandes saltos!']; },
+    ? ['El portal verde está al norte. ¡Andá con cuidado!']
+    : ['¡Pip! La fuente se apagó.', 'Tiene cuatro gemas, y cada una la cuida un Guardián.', 'Los Guardianes se despertaron de muy mal humor.', 'Con las cuatro gemas, la fuente va a estar entera.', 'Empezá por el portal verde, al norte. ¡Yo lo abro!']; },
   N() { const p = S.p, f = S.flags;
     if (f.quest && !f.encargoDone) {   // encargo: 30 monedas por un contenedor de corazón
       const lines = p.coins >= 30
@@ -200,8 +262,8 @@ const TALK = {
     : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
     : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
   T() { const f = S.flags; return f.quest
-    ? ['El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas.', 'Al oeste del bosque, pegada al cerro, está la boca de piedra. Con el sello roto ya se puede entrar.']
-    : ['Nadie entra al cerro: el sello de la boca de la cueva no deja pasar a nadie.', 'La Anciana Marla sabe más que yo. Preguntale a ella.']; },
+    ? ['El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas.', 'Al norte, pegado al cerro, está el portal verde. Ya podés cruzarlo.']
+    : ['El portal del norte está apagado: nadie puede pasar.', 'La Anciana Marla sabe cómo abrirlo. Preguntale a ella.']; },
   L() { const f = S.flags; return f.tomas
     ? ['Bruna anda buscando monedas para algo que no quiere contar. Si tenés unas de sobra, capaz te conviene ayudarla.', 'Es la única de la aldea que te da algo a cambio.']
     : ['¡Qué día hermoso! El bosque siempre está más verde después de la lluvia.']; },
@@ -215,13 +277,13 @@ const TALK = {
 
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
 const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L']);
-const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
+const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G']);   // what a border tile may face in the neighbouring screen
 // Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime. Cada región se valida en su propia grilla.
 function validateScreens() {
   const fail = (m) => { throw new Error(m); };
   const at = (x, z) => `fila ${z + 1}, columna ${x + 1}`;
   const VALID_CH = new Set([...BASE_CH, ...ENEMY_CH]), PASS_CH = new Set([...BASE_PASS_CH, ...ENEMY_CH]);   // enemy characters come from the enemy table
-  const starts = [], sealed = [];
+  const starts = [], portales = [];
   for (const r of Object.values(REGIONS)) {
     const cell = new Map();
     for (const d of r.screens) {
@@ -240,7 +302,7 @@ function validateScreens() {
           if (ch === 'P') starts.push(d.id + ' (' + r.id + ')');
         }
       });
-      if (d.hasSeal) sealed.push(d.id + ' (' + r.id + ')');
+      if (d.portal) portales.push(d.id + ' (' + r.id + ')');
     }
     for (const d of r.screens) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {   // bordes: solo dentro de la región; el cruce a otra región va con fundido
       if (!PASS_CH.has(d.map[z][x])) continue;
@@ -252,7 +314,7 @@ function validateScreens() {
       }
     }
   }
-  if (sealed.length !== 1 || !sealed[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una pantalla con hasSeal, en el centro; hay ${sealed.length}${sealed.length ? ' (' + sealed.join(', ') + ')' : ''}`);
-  if (!SCREENS.find(d => d.hasSeal).map.some(r => r.includes('X'))) fail(`Pantalla ${SCREENS.find(d => d.hasSeal).id}: tiene hasSeal pero no tiene casilla X`);
+  if (portales.length !== 4 || !portales.every(p => p.endsWith('(centro)'))) fail(`Tienen que haber exactamente 4 portales en el centro; hay ${portales.length}${portales.length ? ' (' + portales.join(', ') + ')' : ''}`);
+  for (const d of SCREENS.filter(x => x.portal)) if (!d.map.some(r => r.includes('O'))) fail(`Pantalla ${d.id}: tiene portal pero no tiene casilla O`);
   if (starts.length !== 1 || !starts[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una casilla P en todo el mundo, en el centro; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
 }

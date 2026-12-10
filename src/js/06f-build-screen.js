@@ -3,10 +3,12 @@
 // ============================================================
 
 function buildScreen(def, idx) {
-  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, seal: null, boss: null, enemies: [] };
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
   const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
+  const pRow = def.map.findIndex(r => r.includes('O')), pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla
+  const nearPortal = (x, z) => pCol >= 0 && ((x === pCol && Math.abs(z - pRow) <= 3) || (z === pRow && Math.abs(x - pCol) <= 3));   // alrededor del portal no hay ni árboles ni arbustos
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
   // Mazmorra: qué casillas del muro norte llevan estatua y cuáles enredaderas, según la semilla de la pantalla, para que las 12 salas no salgan calcadas
@@ -55,8 +57,8 @@ function buildScreen(def, idx) {
             if (rnd() < 0.3) B.add(GEO.lump, tStone(rnd), lx + (rnd() - 0.5) * 0.6, low ? h + 0.16 : 0.06, lz + (low ? 0 : 0.46), 0.11, 0.08, 0.1, rnd() * 3);   // escombro chico
             if (rnd() < 0.4) B.add(GEO.lump, T_MOSS[(rnd() * 3) | 0], lx + (rnd() - 0.5) * 0.7, low ? h + 0.15 : 0.05, lz + (low ? 0.1 : 0.47), 0.17, 0.06, 0.1, rnd() * 3);   // musgo al pie
           }
-        } else if (def.posts && z === 0 && def.posts.includes(x)) {   // flank of the cave mouth: the arch comes with the hillside
         } else if (!dun && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
+        else if (nearPortal(x, z)) { /* despejado: el portal tiene que verse entero */ }
         else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
       case '~': water.push([x, z]); break;
@@ -73,14 +75,18 @@ function buildScreen(def, idx) {
         break;
       }
       case 'f': addFence(B, x, z, tile); break;
-      case 'b': { const m = put(new THREE.Mesh(BUSH_GEOS[(rnd() * BUSH_GEOS.length) | 0], MAT.static)); m.rotation.y = (rnd() - 0.5) * 0.8; m.castShadow = m.receiveShadow = true; scr.bushes.set(gi, { mesh: m, x: wx, z: wz }); break; }
+      case 'b': { if (nearPortal(x, z)) break; const m = put(new THREE.Mesh(BUSH_GEOS[(rnd() * BUSH_GEOS.length) | 0], MAT.static)); m.rotation.y = (rnd() - 0.5) * 0.8; m.castShadow = m.receiveShadow = true; scr.bushes.set(gi, { mesh: m, x: wx, z: wz }); break; }
       case 'G': { const g = { gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeGate()) }; g.mesh.rotation.y = Math.PI / 2; scr.gates.push(g); break; }
       case 'D': {
         B.add(GEO.box, T_STONE[3], lx - 0.47, 0.85, lz, 0.18, 1.7, 0.56).add(GEO.box, T_STONE[3], lx + 0.47, 0.85, lz, 0.18, 1.7, 0.56).add(GEO.box, T_CAP[0], lx, 1.8, lz, 1.16, 0.22, 0.64).add(GEO.box, T_GOLD, lx, 1.8, lz + 0.33, 0.2, 0.26, 0.04);   // marco de piedra del templo con clave dorada
         const d = { kind: 'door', gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeTempleDoor()), label: 'Examinar' };
         scr.doors.push(d); scr.interact.push(d); break;
       }
-      case 'X': { const s = { kind: 'seal', gi, x: wx, z: wz, open: false, fade: 0, mesh: put(makeSeal()), label: 'Examinar' }; s.mesh.scale.set(2.3, 1.4, 1); scr.seal = s; scr.interact.push(s); break; }   // wide enough to cover the cave mouth
+      case 'O': {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia adentro de la pantalla
+        const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
+        pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
+      }
+      case 'j': put(buildMojon(REGION_COLORS[z === 0 ? 'selva' : x === 0 ? 'nieve' : x === SW - 1 ? 'desierto' : 'costa'])); break;   // mojón del color del portal de ese lado
       case 'c': { const c = { kind: 'chest', x: wx, z: wz, hx: 0.38, hz: 0.3, open: false, mesh: put(makeChest()), label: 'Abrir', content: def.chest || 'coins' }; scr.chests.push(c); scr.interact.push(c); break; }
       case 's': { const s = { kind: 'sign', x: wx, z: wz, hx: 0.3, hz: 0.2, mesh: put(makeSign()), label: 'Leer', text: def.sign }; scr.signs.push(s); scr.interact.push(s); break; }
       case 'B': { const b = { x: wx, z: wz, hx: 0.45, hz: 0.45, home: { x: wx, z: wz }, ax: wx, az: wz, at: 0, mesh: put(makeBlock()) }; scr.blocks.push(b); break; }
@@ -100,7 +106,7 @@ function buildScreen(def, idx) {
     }
   }
   if (!dun && def.sz === 4) {   // the cliff that closes the forest to the north: one continuous wall, open only where the cave mouth is
-    const p = rows[0].indexOf('.');
+    const p = rows[0].indexOf('O');
     cliffWall(B, 0, SW, scr.ox, 0.5, p >= 0 ? { x: scr.ox + p + 0.5, rx: 1.62, ry: 2.3 } : null);
   }
   if (def.kind === 'village') {
@@ -159,6 +165,7 @@ function buildOutskirts() {
     }
     else for (let z = sz === 4 ? 1.5 : 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // forest side: pines only: cheap, and they read as thick forest from a distance
       const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
+      if (PORTAL_TILES.some(t => Math.abs(t.x - (sx * SW + px)) < 5 && Math.abs(t.z - (sz * SH + pz)) < 5)) continue;   // los pinos de afuera no tapan los portales
       B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
       for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
     }
@@ -166,15 +173,16 @@ function buildOutskirts() {
     const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); (sz <= 3 ? inn : out).add(g);
   }
   if (wantOut) {
-  const H = new Builder(), hr = rng(5150);   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
+  const H = new Builder(), hr = rng(5150);
+  const pnx = (PORTAL_TILES.find(t => t.id === 'F1') || { x: 30.5 }).x;   // la columna del portal norte, en el acantilado de F1   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
   const CREST = [0x8a7a66, 0x7b6c5b];
   const hillH = (x, z) => { z -= 30; const d = 30.9 - z;   // the outside moved 30 tiles north: the hill keeps the shape and colours it had
   return cliffTop(x) - 0.2 + 8.2 * d * d / (d * d + 60) + Math.min(1, d / 3) * (0.9 * Math.sin(x * 0.42 + z * 0.31) + 0.5 * Math.sin(x * 0.83 - z * 0.57 + 2.1) + 0.22 * Math.sin(x * 1.5 + z * 1.3 + 0.7)); };
   const hillC = (x, z, c, sl) => { z -= 30; const n = Math.sin(x * 1.3 + z * 0.7) * Math.cos(x * 0.6 - z * 1.1); c.setHex(SUMMIT[n > 0.25 ? 1 : n < -0.3 ? 2 : 0]).lerp(_c.setHex(CREST[n > 0 ? 0 : 1]), clamp((sl - 0.55) / 0.45, 0, 1)); };
-  for (let x = -20; x < GW + 20; x += 10) for (let z = 10.9; z < 60; z += 10) H.raw(relief(x, z, x + 10, z + 10, 0.625, hillH, hillC, z + 10 >= 60.9 ? 1 : 0, (x) => Math.abs(x - 10.5) < 2.6));
+  for (let x = -20; x < GW + 20; x += 10) for (let z = 10.9; z < 60; z += 10) H.raw(relief(x, z, x + 10, z + 10, 0.625, hillH, hillC, z + 10 >= 60.9 ? 1 : 0, () => false));
   const plant = (r, x, z) => {   // one tuft, rock, bush or tree on the relief; r = the stream of the stretch it belongs to
     const y = hillH(x, z), k = r();
-    if (Math.abs(x - 10.5) < 3 && z > 59.3) return;
+    if (Math.abs(x - pnx) < 3 && z > 59.3) return;
     if (k < 0.6) { const s = 0.7 + r() * 0.8; for (const [dx, dz] of [[0, 0], [0.1, 0.05], [-0.09, 0.06]]) H.add(GEO.pyr, SUMMIT[(r() * 3) | 0], x + dx * s, y + 0.15 * s, z + dz * s, 0.055 * s, 0.42 * s, 0.055 * s, r() * 3, 0.3); }
     else if (k < 0.8) { const s = 0.28 + r() * 0.6; H.add(GEO.lump, STONE[(r() * 4) | 0], x, y + s * 0.2, z, s, s * 0.7, s * 0.85, r() * 3); }
     else if (k < 0.88) { const s = 0.32 + r() * 0.24; H.add(GEO.lump, GREENS[(r() * GREENS.length) | 0], x, y + s * 0.6, z, s, s * 0.8, s, r() * 3).add(GEO.lump, GREENS[(r() * GREENS.length) | 0], x + s * 0.6, y + s * 0.45, z + 0.1, s * 0.7, s * 0.6, s * 0.7, r() * 3); }
@@ -187,10 +195,6 @@ function buildOutskirts() {
   };
   for (let i = 0; i < 300; i++) { const x = -20 + hr() * 100, z = i < 230 ? 51 + hr() * 9.5 : 36 + hr() * 15; plant(hr, x, z); }   // tufts, rocks, bushes and trees of different sizes
   H.add(GEO.box, SUMMIT[0], 20, 5.8, -7.5, 120, 11.6, 45);   // x from -40 (where it reached before) to GW + 20   // plateau behind the crest, so nothing behind the hill shows the void
-  // the cave mouth, cut into the cliff of F3 at the passage column: black inside, dirt floor going in, a continuous arch of stones over it
-  H.add(GEO.box, 0x020203, 10.5, 1.15, 59.9, 2.9, 2.3, 1.9).add(GEO.box, 0x4a3828, 10.5, 0.03, 60.3, 2.5, 0.06, 2.2).add(GEO.box, CLIFF[1], 10.5, 2.9, 60.4, 3.5, 1.2, 1.6, 0, 0.06);
-  for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; H.add(GEO.box, STONE[i % 4], 10.5 - Math.cos(a) * 1.62, 0.1 + Math.sin(a) * 2.3, 60.95, 0.58, 0.62, 1.15, 0, 0, Math.atan2(2.3 * Math.cos(a), 1.62 * Math.sin(a))); }
-  for (const [sx, sz] of [[8.5, 61.3], [12.6, 61.25], [9.3, 61.45]]) H.add(GEO.sph, STONE[(sx * 7 | 0) % 4], sx, 0.2, sz, 0.34, 0.24, 0.3);   // stones fallen at the foot of the arch
   const hg = H.buildChunks(10); hg.traverse(o => { o.castShadow = false; }); out.add(hg);
   }
   if (wantIn) {

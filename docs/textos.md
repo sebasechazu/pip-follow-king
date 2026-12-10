@@ -122,3 +122,19 @@ Reglas: voseo (es-AR), frases cortas, palabras de todos los días, una idea por 
 - Pip sopla el silbato… / …y desde muy lejos, otro silbido contesta.
 - Pip: ¡Papá! / Narrador: Pip nació del otro lado de ese portal. / Y su papá fue a buscar por qué. / **Continuará…**
 - Escena extra (los cuatro pacificados), antes del portal: Los cuatro Guardianes visitan la fuente. / Rey: Tu papá nos pidió que te cuidáramos. / Oso: Dijo que ibas a hacer amigos antes que enemigos.
+## Centro y portales (1a)
+
+Textos nuevos, redactados con las reglas de este archivo.
+
+- **Cartel de F1:** NORTE: el portal verde. OESTE y ESTE: el bosque. SUR: la aldea.
+- **Cartel de la aldea (V):** Cuatro portales, cuatro Guardianes. / Cortá los arbustos: ¡algunos tienen monedas!
+- **Cartel del bosque (F3):** Las bellotas doradas están donde hay muchos arbustos.
+- **Tomás, primera vez:** El portal del norte está apagado: nadie puede pasar. / La Anciana Marla sabe cómo abrirlo. Preguntale a ella.
+- **Tomás, después:** El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas. / Al norte, pegado al cerro, está el portal verde. Ya podés cruzarlo.
+- **Marla, primera vez:** ¡Pip! La fuente se apagó. / Tiene cuatro gemas, y cada una la cuida un Guardián. / Los Guardianes se despertaron de muy mal humor. / Con las cuatro gemas, la fuente va a estar entera. / Empezá por el portal verde, al norte. ¡Yo lo abro!
+- **Marla, después:** El portal verde está al norte. ¡Andá con cuidado!
+- **Portal apagado (tocar o interactuar):** Este portal está apagado.
+- **Aviso al abrir el portal norte:** ¡El portal verde se abrió!
+- **Puerta cerrada:** Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.
+- **Objetivos:** Hablá con Marla · Cruza el portal verde, al norte · Buscá la llave pequeña · Abrí la puerta del templo · Venció al Rey Gloomcrown
+

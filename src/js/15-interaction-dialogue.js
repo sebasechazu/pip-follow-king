@@ -1,5 +1,10 @@
 // ---- interaction & dialogue ----
-function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; saveGame(); } }
+function setPortal(s, open) {   // el portal cambia de aspecto: cerrado (gris, sin remolino) u abierto (gema y remolino del color de su región)
+  const pt = s.portal; if (!pt || pt.open === open) return;
+  pt.open = open; s.group.remove(pt.mesh);
+  pt.mesh = buildPortal(open ? REGION_COLORS[pt.region] : null); pt.mesh.position.set(pt.x - s.ox, 0, pt.z - s.oz); pt.mesh.rotation.y = pt.rot; s.group.add(pt.mesh);
+}
+function openPortal() { const s = S.screens.find(x => x.portal); if (s) { setPortal(s, true); saveGame(); } }
 const BOSS_TALK = { kind: 'boss', label: 'Hablar', x: 0, z: 0 };   // one shared entry: the king moves, so x/z are refreshed every frame from the boss of the current screen
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
@@ -21,9 +26,9 @@ function doInteract(it) {
     if (it.content === 'heart') { p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); } else { p.coins += 20; sfx.coin(); toast('¡Encontraste 20 monedas!'); }
     saveGame();
   } else if (it.kind === 'door') {
-    if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
+    if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
-  } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra la boca de la cueva. Quizá la anciana de la aldea sepa cómo romperlo.']);
+  } else if (it.kind === 'portal') say('Portal', ['Este portal está apagado.']);
   else if (it.kind === 'boss') say('Rey Gloomcrown', [
     '¿Hablar? Hace siglos que nadie me habla sin gritar.',
     'Ya no tengo fuerzas para pelear, Pip. Me dormí bajo el cerro demasiado tiempo.',

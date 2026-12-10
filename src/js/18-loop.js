@@ -50,11 +50,7 @@ function animateWorld(dt) {
     for (const it of o.items) { it.t += dt; animateItem(it.mesh, it.t); }
     animateFountain(o, t);
   }
-  const s = scr.seal;
-  if (s) {
-    if (s.open) { s.fade = Math.min(1, s.fade + dt * 1.5); s.mesh.userData.m.opacity = 0.5 * (1 - s.fade); if (s.fade >= 1) s.mesh.visible = false; }
-    else s.mesh.userData.m.opacity = 0.4 + 0.15 * Math.sin(t * 3);
-  }
+  for (const o of S.screens) if (o.portal && o.portal.open) o.portal.mesh.userData.update?.(t);   // el remolino de los portales abiertos gira
 }
 // Villagers: stroll around their spot, stop and face Pip when he is close, and wave hello.
 function updateNpc(n, dt, t, scr = S.screen) {
@@ -243,9 +239,13 @@ function update(dt) {
     if (ns && zoneOf(ns) !== zoneOf(scr)) S.fade = { t: 0, to: ns, done: false };   // into the cave or out of it: black out first
     else if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
   }
-  // Cruce de región: la celda hacia la que mira Pip es de otra región y su casilla de borde está libre: fundido a negro y se arma la otra.
-  const qx = p.x + Math.sin(p.dir) * 0.5, qz = p.z + Math.cos(p.dir) * 0.5, other = SCREENS.find(d => d.region !== S.region.id && d.sx === Math.floor(qx / SW) && d.sz === Math.floor(qz / SH));
-  if (other) { const tx = Math.floor(qx - other.sx * SW), tz = Math.floor(qz - other.sz * SH); if (tx >= 0 && tx < SW && tz >= 0 && tz < SH && !SOLID_CH.has(other.map[tz][tx])) S.fade = { t: 0, to: other, done: false }; }
+  // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal; abierto → fundido a negro y se arma la otra región; apagado → aviso (una vez por toque).
+  const lx = p.x - scr.ox, lz = p.z - scr.oz, cr = CRUCES.find(c => c.de === scr.id && ((c.x === Math.floor(lx) && c.z === Math.floor(lz)) || (c.x === Math.floor(lx + Math.sin(p.dir) * c.p) && c.z === Math.floor(lz + Math.cos(p.dir) * c.p))));
+  if (cr && !S.toque) {
+    S.toque = true;
+    if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz] };
+    else say('Portal', ['Este portal está apagado.']);
+  } else if (!cr) S.toque = false;
 }
 // Crossing between zones: Pip freezes, the screen goes black, the zone changes behind the black, and he comes out just inside the other side.
 const FADE_T = 0.35;
@@ -256,7 +256,8 @@ function stepFade(dt) {
     const from = S.screen; let ns = f.to;
     if (!ns.group) { armRegion(ns.region); ns = S.screens.find(s => s.id === ns.id); }   // cruce de región: se suelta una y se arma la otra con la pantalla en negro
     enterScreen(ns, true);   // light, background, music and camera change while nothing is visible
-    p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9; p.kx = p.kz = 0;
+    if (f.at) { p.x = ns.ox + f.at[0] + 0.5; p.z = ns.oz + f.at[1] + 0.5; } else p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9;   // at: casilla de llegada de un portal
+    p.kx = p.kz = 0;
     p.root.position.set(p.x, 0, p.z);
     keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the crossing
     S.grace = 0.8;
@@ -309,7 +310,7 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  internals: { nearestFree, freeAt, addItem, openSeal, openShop, closeShop, applyOutfit, shopHero },   // what the automated checks need beyond S and tick
+  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },

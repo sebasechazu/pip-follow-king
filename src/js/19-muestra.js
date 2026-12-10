@@ -454,8 +454,8 @@ function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
   }
 }
 // Colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', X: '#4b5263' };
-const mapaFilas = (s) => s.id === 'V' ? s.map.map((f, r) => r === 14 ? '.........,,,........' : f) : s.map;   // sin muro al sur: la aldea queda rodeada de bosque por los cuatro lados (solo en el dibujo)
+const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
+const mapaFilas = (s) => s.map;
 // Plano del centro: las 9 pantallas con sus portales y, a la derecha, la aldea V casilla por casilla (mapa real de SCREENS).
 function drawPlanoCentro(g, W, H) {
   const V = mapaFilas(SCREENS.find((s) => s.id === 'V')), top = 70, bot = 74, avail = H - top - bot;

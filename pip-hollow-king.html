@@ -2121,10 +2121,10 @@ const SCREENS = [
     '##########.#########', '#................a.#', '#..####......####..#', '#..#............#..#', '#..#....2.......#..#', '#.......##.##......#', '#.......#...#......#',
     '........#.k.#..1...#', '#.......#...#......#', '#.......##.##......#', '#..#....3.......#.5#', '#..#............#..#', '#..####...6..####..#', '#..................#',
     '####################'] },
-  { id: 'F3', sx: 0, sz: 4, kind: 'forest', posts: [9, 11], hasSeal: true, sign: ['El Viejo Hollow.  La boca está sellada.', 'Solo la Anciana Marla puede levantar el sello.'], map: [
-    '##########.#########',
-    '#tt.btt..rX,.t..a.t.',
-    '#t...tt.r,,,s.t...t.',
+  { id: 'F3', sx: 0, sz: 4, kind: 'forest', sign: ['Las bellotas doradas están donde hay muchos arbustos.'], map: [
+    '####################',
+    '#tt.btt..r...t..a.t.',
+    '#t...tt.r.,s..t...t.',
     '#t.t.2.t.,,,,....t..',
     '#t...tt.r,,,r.t.t.t.',
     '#.rt.3..b,,,,.ttt...',
@@ -2138,9 +2138,9 @@ const SCREENS = [
     '#..o.b....,.....t.b.',
     '#........,..........'
   ] },
-  { id: 'F1', sx: 1, sz: 4, kind: 'forest', sign: ['OESTE: el Viejo Hollow.  ESTE: Bosque Profundo.  SUR: la aldea.', 'Las bellotas doradas crecen donde los arbustos son espesos.'], map: [
+  { id: 'F1', sx: 1, sz: 4, kind: 'forest', portal: 'selva', sign: ['NORTE: el portal verde.  OESTE y ESTE: el bosque.  SUR: la aldea.'], map: [
     '####################',
-    '...t.....b.....bbab.',
+    '...t.....bO....bbab.',
     '..1..bb.......tbb.b.',
     '...........2..bb....',
     '..t.............bb..',
@@ -2153,7 +2153,7 @@ const SCREENS = [
     '.........,,,.~~~~...',
     '...t....b,,,....o.2.',
     '.b.......,,,.....t..',
-    '.........,,,........'
+    '........r,,,........'
   ] },
   { id: 'F2', sx: 2, sz: 4, kind: 'forest', map: [
     '####################',
@@ -2172,43 +2172,43 @@ const SCREENS = [
     '.a...,,,,,,,,,c.r..#',
     '..........,........#'
   ] },
-  { id: 'V', sx: 1, sz: 5, kind: 'village', face: { x: 10, z: 7 }, sign: ['NORTE: Bosque de Elderwood.  OESTE del bosque: el Viejo Hollow.', 'Sigue el camino y corta los arbustos. ¡Algunos esconden monedas!'], map: [
-    '.........,,,........', '..hhh.hhh,,,.t..hhh.', '..hhh.hhh,,,.w..hhh.', '...,T.L,.,,,s....,O.', '...,..l,,,,,,,l..,..', '...,..,,,,,,,,,..,..', '.,,,,,,,,uuu,,,,,,,.',
-    ',,,,,,,,,uuu,,,,,,,,', '.,,,,,,,,uuu,,,,,,,.', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,....hhh.', '.thhh..t.,,,.t..hhh.', '.........,P,........',
-    '####################'] },
-  { id: 'F4', sx: 0, sz: 5, kind: 'forest', map: [
+  { id: 'V', sx: 1, sz: 5, kind: 'village', face: { x: 10, z: 7 }, sign: ['Cuatro portales, cuatro Guardianes.', 'Cortá los arbustos: ¡algunos tienen monedas!'], map: [
+    '........j,,,........', '..hhh.hhh,,,.t..hhh.', '..hhh.hhh,,,.w..hhh.', '...,T.L,.,,,s....,O.', '...,..l,,,,,,,l..,..', '...,..,,,,,,,,,..,..', 'j,,,,,,,,uuu,,,,,,,j',
+    ',,,,,,,,,uuu,,,,,,,,', '.,,,,,,,,uuu,,,,,,,.', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,....hhh.', '.thhh..t.,,,.t..hhh.', '........j,P,........',
+    '.........,,,........'] },
+  { id: 'F4', sx: 0, sz: 5, kind: 'forest', portal: 'nieve', map: [
     '#........,..........',
     '#....r..b.,......b..',
     '#.....b...,......t..',
     '#..1.....b,.........',
     '#.........,.bb......',
     '#.........,.........',
-    '#.........,...4..b..',
-    '#........c,,,,,,,,,,',
+    '#.........,...4..b.r',
+    'O........c,,,,,,,,,,',
     '#........b..........',
     '#.......b...........',
     '#....1.....4........',
     '#.t..........b..r...',
     '#.....o..........t..',
     '#............1......',
-    '####################'
+    '#...................'
   ] },
-  { id: 'F5', sx: 2, sz: 5, kind: 'forest', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'Al este está la laguna: en la orilla hay un cofre. ¡Cuidado con los enemigos!'], map: [
+  { id: 'F5', sx: 2, sz: 5, kind: 'forest', portal: 'desierto', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'Al este está la laguna: en la orilla hay un cofre. ¡Cuidado con los enemigos!'], map: [
     '.........,.........#',
     '.t...tb..,..r...b.t#',
     '...1,,,,,,,,,,t...##',
     '....,......r.,....##',
     '..t.,.b~~~~..,.....#',
     '....,.~~~~~~.,t...##',
-    '....,..~~~~~.,....##',
-    ',,,,,s.~~~~~~,.....#',
+    'r...,..~~~~~.,....##',
+    ',,,,,s.~~~~~~,.....O',
     '......~~~~~~.,.3..##',
     '...t...~~~~..c....##',
     '.r..........1.....##',
     '..b..............o##',
     '................4.##',
     '....t......b......##',
-    '####################'
+    '...................#'
   ] },
   { id: 'D6', sx: 0, sz: 2, kind: 'dungeon', bossKind: 'baron', map: [   // the Baron's arena: wide open, one way in from D8
     '####################', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#',
@@ -2237,12 +2237,64 @@ const SCREENS = [
     '####################'] },
   { id: 'D12', sx: 1, sz: 0, kind: 'dungeon', torchX: [4, 15], chest: 'heart', map: [
     '####################', '#..................#', '#..................#', '#....##..4...##....#', '#....#........#....#', '#.......2..........#', '#..##..........##..#',
-    '.....5...........c.#', '#..##..........##..#', '#..................#', '#....#........#....#', '#....##......##....#', '#..3.......6.......#', '#..................#',
+    '.....5...........c.#', '#..##..........##..#', '#..................#', '#....#........#....#', '#....##......##....#',     '#..3.......6.......#', '#..................#',
     '####################'] },
+  // Las tres pantallas nuevas del centro, al final del array: el índice es la semilla del aspecto, así que las existentes no se mueven.
+  { id: 'F6', sx: 0, sz: 6, kind: 'forest', map: [
+    '#...................',
+    '#..t....b....2.....#',
+    '#.....t......b...3.#',
+    '#.t...b..1....t....#',
+    '#...r.......,...b..#',
+    '#..b....t..,...,...#',
+    '#......4....,...t..#',
+    '#.......,....,,,,,,.',
+    '#..t.....b.,......b#',
+    '#....b...t.,..1....#',
+    '#..1......,.....o..#',
+    '#.....t..b,........#',
+    '#.t..b....,...c....#',
+    '#....o......,.....t#',
+    '####################'
+  ] },
+  { id: 'F7', sx: 1, sz: 6, kind: 'forest', portal: 'costa', map: [
+    '.........,,,........',
+    '#..t.....,,,....b..#',
+    '#....b...,,,..1....#',
+    '#.t......,,,.....t.#',
+    '#....1...,,,..b....#',
+    '#..b.....,,,.......#',
+    '#.....t..,,,..3....#',
+    ',,,,,,,,,,,,,,,,,,,,',
+    '#.......,,,....t...#',
+    '#..t....,,,....b...#',
+    '#....b..,,,..2.....#',
+    '#..1....,,,....c.t.#',
+    '#......t,,,..b.....#',
+    '#..b.....,,,.......#',
+    '##########O#########'
+  ] },
+  { id: 'F8', sx: 2, sz: 6, kind: 'forest', map: [
+    '...................#',
+    '#..t....b....1.....#',
+    '#....b......2...t..#',
+    '#.t...r.......,...b#',
+    '#...b.....,,,..t...#',
+    '#..1......,,,.....b#',
+    '#....t...,,,..4....#',
+    ',,,,,,,,,,,,,,,,,,,,',
+    '#..b....,,,....t...#',
+    '#....t..,,,..b...1.#',
+    '#..b.....,,,......t#',
+    '#.t....b.,,,..3....#',
+    '#...o....,,,....b..#',
+    '#..t.....,,,......c#',
+    '####################'
+  ] },
 ];
 // Regiones: cada pantalla pertenece a una. El orden del array no cambia: el índice es la semilla del aspecto de cada pantalla.
 // Cada región tiene su propia grilla (celdas sx/sz desde z0, cols × rows); las de mazmorra pueden tener zona de afuera y zona de adentro.
-const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12'] };
+const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5', 'F6', 'F7', 'F8'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12'] };
 const REGIONS = {};
 for (const d of SCREENS) {
   const rid = Object.keys(REGION_SCREENS).find(k => REGION_SCREENS[k].includes(d.id));
@@ -2251,7 +2303,17 @@ for (const d of SCREENS) {
   const r = REGIONS[rid] || (REGIONS[rid] = { id: rid, screens: [], cols: 0, rows: 0, z0: Infinity });
   r.screens.push(d); r.z0 = Math.min(r.z0, d.sz); r.cols = Math.max(r.cols, d.sx + 1); r.rows = Math.max(r.rows, d.sz + 1 - r.z0);
 }
-const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmou'.split(''));
+// La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
+const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
+const SOLID_CH = new Set('#~trhfbGDcsBMNOTLwlmoujO'.split(''));   // O: portal, j: mojón
+// Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
+const CRUCES = [
+  { de: 'F1', x: 10, z: 1, a: 'D1', tx: 10, tz: 13, portal: true, p: 0.9 },   // portal norte: del acantilado a la puerta del templo
+  { de: 'D1', x: 10, z: 14, a: 'F1', tx: 10, tz: 2, p: 0.45 },                     // la salida del templo: se vuelve junto al portal
+  { de: 'F4', x: 0, z: 7, a: null, portal: true, p: 0.9 },                            // portal oeste: apagado hasta que exista su región
+  { de: 'F5', x: 19, z: 7, a: null, portal: true, p: 0.9 },                           // portal este
+  { de: 'F7', x: 10, z: 14, a: null, portal: true, p: 0.9 },                          // portal sur
+];
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
   village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
@@ -2262,7 +2324,7 @@ const THEMES = {
 
 const NPCS = {
   M: { name: 'Anciana Marla', roam: 0.7, robe: true, top: 0x8e6bbf, hair: 0xe9e9f0, acc: 0xffd23c, skin: 0xf2c9a0,
-    after() { if (S.flags.quest) return; S.flags.quest = true; openSeal(); sfx.seal(); toast('¡El sello del Hollow se ha roto!'); } },
+    after() { if (S.flags.quest) return; S.flags.quest = true; openPortal(); sfx.seal(); toast('¡El portal verde se abrió!'); } },
   N: { name: 'Bruna', roam: 1.0, top: 0xc94f3d, bottom: 0x4a4a5a, hair: 0x3b2a20, acc: 0xe8dcc0, hat: 'bandana', apron: true,
     after() {
       const p = S.p, f = S.flags;
@@ -2285,8 +2347,8 @@ const NPCS = {
 };
 const TALK = {
   M() { return S.flags.quest
-    ? ['El sello está roto: la cueva del cerro te espera. Ve al norte hasta el bosque, camina al oeste y busca la boca de piedra en la ladera.', 'El Rey es peligroso cuando está furioso. ¡Espera a que se canse y entonces golpea!']
-    : ['¡Pip! Por fin. El Rey del Hollow ha despertado bajo el Bosque de Elderwood y su penumbra se arrastra hacia nuestra aldea.', 'El Viejo Hollow está bajo el cerro, al noroeste del bosque. Sellé la boca de la cueva para que ningún aldeano se aventurara a entrar.', 'Pero tú tienes una espada y un escudo, pequeño. Yo levantaré el sello por ti.', 'Ve al norte hasta el bosque, luego al oeste, y entra en la cueva. ¡Golpea al Rey cuando esté cansado después de sus grandes saltos!']; },
+    ? ['El portal verde está al norte. ¡Andá con cuidado!']
+    : ['¡Pip! La fuente se apagó.', 'Tiene cuatro gemas, y cada una la cuida un Guardián.', 'Los Guardianes se despertaron de muy mal humor.', 'Con las cuatro gemas, la fuente va a estar entera.', 'Empezá por el portal verde, al norte. ¡Yo lo abro!']; },
   N() { const p = S.p, f = S.flags;
     if (f.quest && !f.encargoDone) {   // encargo: 30 monedas por un contenedor de corazón
       const lines = p.coins >= 30
@@ -2299,8 +2361,8 @@ const TALK = {
     : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
     : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
   T() { const f = S.flags; return f.quest
-    ? ['El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas.', 'Al oeste del bosque, pegada al cerro, está la boca de piedra. Con el sello roto ya se puede entrar.']
-    : ['Nadie entra al cerro: el sello de la boca de la cueva no deja pasar a nadie.', 'La Anciana Marla sabe más que yo. Preguntale a ella.']; },
+    ? ['El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas.', 'Al norte, pegado al cerro, está el portal verde. Ya podés cruzarlo.']
+    : ['El portal del norte está apagado: nadie puede pasar.', 'La Anciana Marla sabe cómo abrirlo. Preguntale a ella.']; },
   L() { const f = S.flags; return f.tomas
     ? ['Bruna anda buscando monedas para algo que no quiere contar. Si tenés unas de sobra, capaz te conviene ayudarla.', 'Es la única de la aldea que te da algo a cambio.']
     : ['¡Qué día hermoso! El bosque siempre está más verde después de la lluvia.']; },
@@ -2314,13 +2376,13 @@ const TALK = {
 
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
 const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L']);
-const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
+const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G']);   // what a border tile may face in the neighbouring screen
 // Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime. Cada región se valida en su propia grilla.
 function validateScreens() {
   const fail = (m) => { throw new Error(m); };
   const at = (x, z) => `fila ${z + 1}, columna ${x + 1}`;
   const VALID_CH = new Set([...BASE_CH, ...ENEMY_CH]), PASS_CH = new Set([...BASE_PASS_CH, ...ENEMY_CH]);   // enemy characters come from the enemy table
-  const starts = [], sealed = [];
+  const starts = [], portales = [];
   for (const r of Object.values(REGIONS)) {
     const cell = new Map();
     for (const d of r.screens) {
@@ -2339,7 +2401,7 @@ function validateScreens() {
           if (ch === 'P') starts.push(d.id + ' (' + r.id + ')');
         }
       });
-      if (d.hasSeal) sealed.push(d.id + ' (' + r.id + ')');
+      if (d.portal) portales.push(d.id + ' (' + r.id + ')');
     }
     for (const d of r.screens) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {   // bordes: solo dentro de la región; el cruce a otra región va con fundido
       if (!PASS_CH.has(d.map[z][x])) continue;
@@ -2351,8 +2413,8 @@ function validateScreens() {
       }
     }
   }
-  if (sealed.length !== 1 || !sealed[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una pantalla con hasSeal, en el centro; hay ${sealed.length}${sealed.length ? ' (' + sealed.join(', ') + ')' : ''}`);
-  if (!SCREENS.find(d => d.hasSeal).map.some(r => r.includes('X'))) fail(`Pantalla ${SCREENS.find(d => d.hasSeal).id}: tiene hasSeal pero no tiene casilla X`);
+  if (portales.length !== 4 || !portales.every(p => p.endsWith('(centro)'))) fail(`Tienen que haber exactamente 4 portales en el centro; hay ${portales.length}${portales.length ? ' (' + portales.join(', ') + ')' : ''}`);
+  for (const d of SCREENS.filter(x => x.portal)) if (!d.map.some(r => r.includes('O'))) fail(`Pantalla ${d.id}: tiene portal pero no tiene casilla O`);
   if (starts.length !== 1 || !starts[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una casilla P en todo el mundo, en el centro; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
 }
 // ============================================================
@@ -2910,10 +2972,12 @@ const POOL_MAT = new THREE.MeshBasicMaterial({ map: GLOW_TEX, color: 0xb0561a, t
 // ============================================================
 
 function buildScreen(def, idx) {
-  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, seal: null, boss: null, enemies: [] };
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
   const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
+  const pRow = def.map.findIndex(r => r.includes('O')), pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla
+  const nearPortal = (x, z) => pCol >= 0 && ((x === pCol && Math.abs(z - pRow) <= 3) || (z === pRow && Math.abs(x - pCol) <= 3));   // alrededor del portal no hay ni árboles ni arbustos
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
   // Mazmorra: qué casillas del muro norte llevan estatua y cuáles enredaderas, según la semilla de la pantalla, para que las 12 salas no salgan calcadas
@@ -2962,8 +3026,8 @@ function buildScreen(def, idx) {
             if (rnd() < 0.3) B.add(GEO.lump, tStone(rnd), lx + (rnd() - 0.5) * 0.6, low ? h + 0.16 : 0.06, lz + (low ? 0 : 0.46), 0.11, 0.08, 0.1, rnd() * 3);   // escombro chico
             if (rnd() < 0.4) B.add(GEO.lump, T_MOSS[(rnd() * 3) | 0], lx + (rnd() - 0.5) * 0.7, low ? h + 0.15 : 0.05, lz + (low ? 0.1 : 0.47), 0.17, 0.06, 0.1, rnd() * 3);   // musgo al pie
           }
-        } else if (def.posts && z === 0 && def.posts.includes(x)) {   // flank of the cave mouth: the arch comes with the hillside
         } else if (!dun && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
+        else if (nearPortal(x, z)) { /* despejado: el portal tiene que verse entero */ }
         else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
       case '~': water.push([x, z]); break;
@@ -2980,14 +3044,18 @@ function buildScreen(def, idx) {
         break;
       }
       case 'f': addFence(B, x, z, tile); break;
-      case 'b': { const m = put(new THREE.Mesh(BUSH_GEOS[(rnd() * BUSH_GEOS.length) | 0], MAT.static)); m.rotation.y = (rnd() - 0.5) * 0.8; m.castShadow = m.receiveShadow = true; scr.bushes.set(gi, { mesh: m, x: wx, z: wz }); break; }
+      case 'b': { if (nearPortal(x, z)) break; const m = put(new THREE.Mesh(BUSH_GEOS[(rnd() * BUSH_GEOS.length) | 0], MAT.static)); m.rotation.y = (rnd() - 0.5) * 0.8; m.castShadow = m.receiveShadow = true; scr.bushes.set(gi, { mesh: m, x: wx, z: wz }); break; }
       case 'G': { const g = { gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeGate()) }; g.mesh.rotation.y = Math.PI / 2; scr.gates.push(g); break; }
       case 'D': {
         B.add(GEO.box, T_STONE[3], lx - 0.47, 0.85, lz, 0.18, 1.7, 0.56).add(GEO.box, T_STONE[3], lx + 0.47, 0.85, lz, 0.18, 1.7, 0.56).add(GEO.box, T_CAP[0], lx, 1.8, lz, 1.16, 0.22, 0.64).add(GEO.box, T_GOLD, lx, 1.8, lz + 0.33, 0.2, 0.26, 0.04);   // marco de piedra del templo con clave dorada
         const d = { kind: 'door', gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeTempleDoor()), label: 'Examinar' };
         scr.doors.push(d); scr.interact.push(d); break;
       }
-      case 'X': { const s = { kind: 'seal', gi, x: wx, z: wz, open: false, fade: 0, mesh: put(makeSeal()), label: 'Examinar' }; s.mesh.scale.set(2.3, 1.4, 1); scr.seal = s; scr.interact.push(s); break; }   // wide enough to cover the cave mouth
+      case 'O': {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia adentro de la pantalla
+        const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
+        pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
+      }
+      case 'j': put(buildMojon(REGION_COLORS[z === 0 ? 'selva' : x === 0 ? 'nieve' : x === SW - 1 ? 'desierto' : 'costa'])); break;   // mojón del color del portal de ese lado
       case 'c': { const c = { kind: 'chest', x: wx, z: wz, hx: 0.38, hz: 0.3, open: false, mesh: put(makeChest()), label: 'Abrir', content: def.chest || 'coins' }; scr.chests.push(c); scr.interact.push(c); break; }
       case 's': { const s = { kind: 'sign', x: wx, z: wz, hx: 0.3, hz: 0.2, mesh: put(makeSign()), label: 'Leer', text: def.sign }; scr.signs.push(s); scr.interact.push(s); break; }
       case 'B': { const b = { x: wx, z: wz, hx: 0.45, hz: 0.45, home: { x: wx, z: wz }, ax: wx, az: wz, at: 0, mesh: put(makeBlock()) }; scr.blocks.push(b); break; }
@@ -3007,7 +3075,7 @@ function buildScreen(def, idx) {
     }
   }
   if (!dun && def.sz === 4) {   // the cliff that closes the forest to the north: one continuous wall, open only where the cave mouth is
-    const p = rows[0].indexOf('.');
+    const p = rows[0].indexOf('O');
     cliffWall(B, 0, SW, scr.ox, 0.5, p >= 0 ? { x: scr.ox + p + 0.5, rx: 1.62, ry: 2.3 } : null);
   }
   if (def.kind === 'village') {
@@ -3066,6 +3134,7 @@ function buildOutskirts() {
     }
     else for (let z = sz === 4 ? 1.5 : 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // forest side: pines only: cheap, and they read as thick forest from a distance
       const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
+      if (PORTAL_TILES.some(t => Math.abs(t.x - (sx * SW + px)) < 5 && Math.abs(t.z - (sz * SH + pz)) < 5)) continue;   // los pinos de afuera no tapan los portales
       B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
       for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
     }
@@ -3073,15 +3142,16 @@ function buildOutskirts() {
     const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); (sz <= 3 ? inn : out).add(g);
   }
   if (wantOut) {
-  const H = new Builder(), hr = rng(5150);   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
+  const H = new Builder(), hr = rng(5150);
+  const pnx = (PORTAL_TILES.find(t => t.id === 'F1') || { x: 30.5 }).x;   // la columna del portal norte, en el acantilado de F1   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
   const CREST = [0x8a7a66, 0x7b6c5b];
   const hillH = (x, z) => { z -= 30; const d = 30.9 - z;   // the outside moved 30 tiles north: the hill keeps the shape and colours it had
   return cliffTop(x) - 0.2 + 8.2 * d * d / (d * d + 60) + Math.min(1, d / 3) * (0.9 * Math.sin(x * 0.42 + z * 0.31) + 0.5 * Math.sin(x * 0.83 - z * 0.57 + 2.1) + 0.22 * Math.sin(x * 1.5 + z * 1.3 + 0.7)); };
   const hillC = (x, z, c, sl) => { z -= 30; const n = Math.sin(x * 1.3 + z * 0.7) * Math.cos(x * 0.6 - z * 1.1); c.setHex(SUMMIT[n > 0.25 ? 1 : n < -0.3 ? 2 : 0]).lerp(_c.setHex(CREST[n > 0 ? 0 : 1]), clamp((sl - 0.55) / 0.45, 0, 1)); };
-  for (let x = -20; x < GW + 20; x += 10) for (let z = 10.9; z < 60; z += 10) H.raw(relief(x, z, x + 10, z + 10, 0.625, hillH, hillC, z + 10 >= 60.9 ? 1 : 0, (x) => Math.abs(x - 10.5) < 2.6));
+  for (let x = -20; x < GW + 20; x += 10) for (let z = 10.9; z < 60; z += 10) H.raw(relief(x, z, x + 10, z + 10, 0.625, hillH, hillC, z + 10 >= 60.9 ? 1 : 0, () => false));
   const plant = (r, x, z) => {   // one tuft, rock, bush or tree on the relief; r = the stream of the stretch it belongs to
     const y = hillH(x, z), k = r();
-    if (Math.abs(x - 10.5) < 3 && z > 59.3) return;
+    if (Math.abs(x - pnx) < 3 && z > 59.3) return;
     if (k < 0.6) { const s = 0.7 + r() * 0.8; for (const [dx, dz] of [[0, 0], [0.1, 0.05], [-0.09, 0.06]]) H.add(GEO.pyr, SUMMIT[(r() * 3) | 0], x + dx * s, y + 0.15 * s, z + dz * s, 0.055 * s, 0.42 * s, 0.055 * s, r() * 3, 0.3); }
     else if (k < 0.8) { const s = 0.28 + r() * 0.6; H.add(GEO.lump, STONE[(r() * 4) | 0], x, y + s * 0.2, z, s, s * 0.7, s * 0.85, r() * 3); }
     else if (k < 0.88) { const s = 0.32 + r() * 0.24; H.add(GEO.lump, GREENS[(r() * GREENS.length) | 0], x, y + s * 0.6, z, s, s * 0.8, s, r() * 3).add(GEO.lump, GREENS[(r() * GREENS.length) | 0], x + s * 0.6, y + s * 0.45, z + 0.1, s * 0.7, s * 0.6, s * 0.7, r() * 3); }
@@ -3094,10 +3164,6 @@ function buildOutskirts() {
   };
   for (let i = 0; i < 300; i++) { const x = -20 + hr() * 100, z = i < 230 ? 51 + hr() * 9.5 : 36 + hr() * 15; plant(hr, x, z); }   // tufts, rocks, bushes and trees of different sizes
   H.add(GEO.box, SUMMIT[0], 20, 5.8, -7.5, 120, 11.6, 45);   // x from -40 (where it reached before) to GW + 20   // plateau behind the crest, so nothing behind the hill shows the void
-  // the cave mouth, cut into the cliff of F3 at the passage column: black inside, dirt floor going in, a continuous arch of stones over it
-  H.add(GEO.box, 0x020203, 10.5, 1.15, 59.9, 2.9, 2.3, 1.9).add(GEO.box, 0x4a3828, 10.5, 0.03, 60.3, 2.5, 0.06, 2.2).add(GEO.box, CLIFF[1], 10.5, 2.9, 60.4, 3.5, 1.2, 1.6, 0, 0.06);
-  for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; H.add(GEO.box, STONE[i % 4], 10.5 - Math.cos(a) * 1.62, 0.1 + Math.sin(a) * 2.3, 60.95, 0.58, 0.62, 1.15, 0, 0, Math.atan2(2.3 * Math.cos(a), 1.62 * Math.sin(a))); }
-  for (const [sx, sz] of [[8.5, 61.3], [12.6, 61.25], [9.3, 61.45]]) H.add(GEO.sph, STONE[(sx * 7 | 0) % 4], sx, 0.2, sz, 0.34, 0.24, 0.3);   // stones fallen at the foot of the arch
   const hg = H.buildChunks(10); hg.traverse(o => { o.castShadow = false; }); out.add(hg);
   }
   if (wantIn) {
@@ -3173,6 +3239,7 @@ const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías
   if (SHARED_RES.has(r) || r === GLINT_MAT) return true;
   for (const g of PART_GEOS.values()) if (g === r) return true;
   for (const m of pmats.values()) if (m === r) return true;
+  for (const t of SWIRL_TEX.values()) if (t === r) return true;
   return false;
 };
 function regionState() {   // lo que se conserva de la región armada al soltarla (lo mismo que guarda el guardado, más bloques, arbustos e ítems sueltos)
@@ -3180,7 +3247,7 @@ function regionState() {   // lo que se conserva de la región armada al soltarl
   for (const s of S.screens) {
     for (const c of s.chests) if (c.open) st.chests.push(tileId(s, c.x, c.z));
     if (s.doors.some(d => d.open)) st.doors.push(s.id);
-    if (s.seal && s.seal.open) st.seal = true;
+    if (s.portal && s.portal.open) st.seal = true;   // el sello del guardado viejo es el portal norte abierto
     if (s.solved) st.gates.push(s.id);
     if (s.blocks.length) st.blocks[s.id] = s.blocks.map(b => [b.x, b.z]);
     for (const b of s.bushes.values()) st.bushes.push(tileId(s, b.x, b.z));
@@ -3312,6 +3379,7 @@ function applyLook(dt) {
 function enterScreen(scr, instant) {
   const old = S.screen;
   S.screen = scr;
+  S.toque = false;   // el aviso de un portal no se repite al cambiar de pantalla
   if (!S.visited.includes(scr.id)) S.visited.push(scr.id);   // las pantallas visitadas (el minimapa)
   if (old) {   // the living stay where they were; the dead stay dead while the screen is still a neighbour
     old.enemies = old.enemies.filter(e => { if (!e.dead) return true; old.group.remove(e.root); for (const m of e.mats) m.dispose(); return false; });
@@ -3942,7 +4010,12 @@ function hitBoss(b, dmg) {
 }
 
 // ---- interaction & dialogue ----
-function openSeal() { const s = S.screens.find(x => x.hasSeal); if (s.seal && !s.seal.open) { s.seal.open = true; S.solid[s.seal.gi] = 0; saveGame(); } }
+function setPortal(s, open) {   // el portal cambia de aspecto: cerrado (gris, sin remolino) u abierto (gema y remolino del color de su región)
+  const pt = s.portal; if (!pt || pt.open === open) return;
+  pt.open = open; s.group.remove(pt.mesh);
+  pt.mesh = buildPortal(open ? REGION_COLORS[pt.region] : null); pt.mesh.position.set(pt.x - s.ox, 0, pt.z - s.oz); pt.mesh.rotation.y = pt.rot; s.group.add(pt.mesh);
+}
+function openPortal() { const s = S.screens.find(x => x.portal); if (s) { setPortal(s, true); saveGame(); } }
 const BOSS_TALK = { kind: 'boss', label: 'Hablar', x: 0, z: 0 };   // one shared entry: the king moves, so x/z are refreshed every frame from the boss of the current screen
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
@@ -3964,9 +4037,9 @@ function doInteract(it) {
     if (it.content === 'heart') { p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); } else { p.coins += 20; sfx.coin(); toast('¡Encontraste 20 monedas!'); }
     saveGame();
   } else if (it.kind === 'door') {
-    if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del Hollow.']); return; }
+    if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
-  } else if (it.kind === 'seal') say('Sello extraño', ['Un sello resplandeciente cierra la boca de la cueva. Quizá la anciana de la aldea sepa cómo romperlo.']);
+  } else if (it.kind === 'portal') say('Portal', ['Este portal está apagado.']);
   else if (it.kind === 'boss') say('Rey Gloomcrown', [
     '¿Hablar? Hace siglos que nadie me habla sin gritar.',
     'Ya no tengo fuerzas para pelear, Pip. Me dormí bajo el cerro demasiado tiempo.',
@@ -4126,11 +4199,11 @@ function updateHUD() {
 }
 function toast(msg, dur = 2.6) { toastEl.textContent = msg; toastEl.classList.add('on'); S.toastT = dur; }
 const MISSIONS = [
-  { texto: 'Habla con la Anciana Marla', hecha: (f) => f.quest },
-  { texto: 'Entra en la cueva del cerro (al noroeste del bosque)', hecha: (f) => f.entered },
-  { texto: 'Encuentra la llave pequeña', hecha: (f, p) => p.hasKey || f.door },
-  { texto: 'Abre la puerta del Hollow', hecha: (f) => f.door },
-  { texto: 'Derrota al Rey Gloomcrown', hecha: (f) => f.bossDead },
+  { texto: 'Hablá con Marla', hecha: (f) => f.quest },
+  { texto: 'Cruza el portal verde, al norte', hecha: (f) => f.entered },
+  { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.door },
+  { texto: 'Abrí la puerta del templo', hecha: (f) => f.door },
+  { texto: 'Vencé al Rey Gloomcrown', hecha: (f) => f.bossDead },
 ];
 function objective() {
   const f = S.flags, p = S.p;
@@ -4353,7 +4426,7 @@ function applyRegionState(st) {   // aplica a la región armada lo que se conser
     s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
     for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
     for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
-    if (st.seal === true && s.seal) { s.seal.open = true; S.solid[s.seal.gi] = 0; }
+    if (s.portal && (st.seal === true || S.flags.quest)) setPortal(s, true);   // el sello roto de una partida vieja, o haber hablado con Marla: portal norte abierto
     if (gates.has(s.id)) solvePuzzle(s);
     else {
       if (s.clear) checkSwitches(s);   // a save with the room already cleared still opens the gate
@@ -4460,11 +4533,7 @@ function animateWorld(dt) {
     for (const it of o.items) { it.t += dt; animateItem(it.mesh, it.t); }
     animateFountain(o, t);
   }
-  const s = scr.seal;
-  if (s) {
-    if (s.open) { s.fade = Math.min(1, s.fade + dt * 1.5); s.mesh.userData.m.opacity = 0.5 * (1 - s.fade); if (s.fade >= 1) s.mesh.visible = false; }
-    else s.mesh.userData.m.opacity = 0.4 + 0.15 * Math.sin(t * 3);
-  }
+  for (const o of S.screens) if (o.portal && o.portal.open) o.portal.mesh.userData.update?.(t);   // el remolino de los portales abiertos gira
 }
 // Villagers: stroll around their spot, stop and face Pip when he is close, and wave hello.
 function updateNpc(n, dt, t, scr = S.screen) {
@@ -4653,9 +4722,13 @@ function update(dt) {
     if (ns && zoneOf(ns) !== zoneOf(scr)) S.fade = { t: 0, to: ns, done: false };   // into the cave or out of it: black out first
     else if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
   }
-  // Cruce de región: la celda hacia la que mira Pip es de otra región y su casilla de borde está libre: fundido a negro y se arma la otra.
-  const qx = p.x + Math.sin(p.dir) * 0.5, qz = p.z + Math.cos(p.dir) * 0.5, other = SCREENS.find(d => d.region !== S.region.id && d.sx === Math.floor(qx / SW) && d.sz === Math.floor(qz / SH));
-  if (other) { const tx = Math.floor(qx - other.sx * SW), tz = Math.floor(qz - other.sz * SH); if (tx >= 0 && tx < SW && tz >= 0 && tz < SH && !SOLID_CH.has(other.map[tz][tx])) S.fade = { t: 0, to: other, done: false }; }
+  // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal; abierto → fundido a negro y se arma la otra región; apagado → aviso (una vez por toque).
+  const lx = p.x - scr.ox, lz = p.z - scr.oz, cr = CRUCES.find(c => c.de === scr.id && ((c.x === Math.floor(lx) && c.z === Math.floor(lz)) || (c.x === Math.floor(lx + Math.sin(p.dir) * c.p) && c.z === Math.floor(lz + Math.cos(p.dir) * c.p))));
+  if (cr && !S.toque) {
+    S.toque = true;
+    if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz] };
+    else say('Portal', ['Este portal está apagado.']);
+  } else if (!cr) S.toque = false;
 }
 // Crossing between zones: Pip freezes, the screen goes black, the zone changes behind the black, and he comes out just inside the other side.
 const FADE_T = 0.35;
@@ -4666,7 +4739,8 @@ function stepFade(dt) {
     const from = S.screen; let ns = f.to;
     if (!ns.group) { armRegion(ns.region); ns = S.screens.find(s => s.id === ns.id); }   // cruce de región: se suelta una y se arma la otra con la pantalla en negro
     enterScreen(ns, true);   // light, background, music and camera change while nothing is visible
-    p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9; p.kx = p.kz = 0;
+    if (f.at) { p.x = ns.ox + f.at[0] + 0.5; p.z = ns.oz + f.at[1] + 0.5; } else p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9;   // at: casilla de llegada de un portal
+    p.kx = p.kz = 0;
     p.root.position.set(p.x, 0, p.z);
     keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the crossing
     S.grace = 0.8;
@@ -4719,7 +4793,7 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  internals: { nearestFree, freeAt, addItem, openSeal, openShop, closeShop, applyOutfit, shopHero },   // what the automated checks need beyond S and tick
+  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
@@ -5185,8 +5259,8 @@ function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
   }
 }
 // Colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', X: '#4b5263' };
-const mapaFilas = (s) => s.id === 'V' ? s.map.map((f, r) => r === 14 ? '.........,,,........' : f) : s.map;   // sin muro al sur: la aldea queda rodeada de bosque por los cuatro lados (solo en el dibujo)
+const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
+const mapaFilas = (s) => s.map;
 // Plano del centro: las 9 pantallas con sus portales y, a la derecha, la aldea V casilla por casilla (mapa real de SCREENS).
 function drawPlanoCentro(g, W, H) {
   const V = mapaFilas(SCREENS.find((s) => s.id === 'V')), top = 70, bot = 74, avail = H - top - bot;

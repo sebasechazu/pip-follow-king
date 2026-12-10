@@ -43,6 +43,7 @@ const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías
   if (SHARED_RES.has(r) || r === GLINT_MAT) return true;
   for (const g of PART_GEOS.values()) if (g === r) return true;
   for (const m of pmats.values()) if (m === r) return true;
+  for (const t of SWIRL_TEX.values()) if (t === r) return true;
   return false;
 };
 function regionState() {   // lo que se conserva de la región armada al soltarla (lo mismo que guarda el guardado, más bloques, arbustos e ítems sueltos)
@@ -50,7 +51,7 @@ function regionState() {   // lo que se conserva de la región armada al soltarl
   for (const s of S.screens) {
     for (const c of s.chests) if (c.open) st.chests.push(tileId(s, c.x, c.z));
     if (s.doors.some(d => d.open)) st.doors.push(s.id);
-    if (s.seal && s.seal.open) st.seal = true;
+    if (s.portal && s.portal.open) st.seal = true;   // el sello del guardado viejo es el portal norte abierto
     if (s.solved) st.gates.push(s.id);
     if (s.blocks.length) st.blocks[s.id] = s.blocks.map(b => [b.x, b.z]);
     for (const b of s.bushes.values()) st.bushes.push(tileId(s, b.x, b.z));

@@ -42,6 +42,7 @@ function applyLook(dt) {
 function enterScreen(scr, instant) {
   const old = S.screen;
   S.screen = scr;
+  S.toque = false;   // el aviso de un portal no se repite al cambiar de pantalla
   if (!S.visited.includes(scr.id)) S.visited.push(scr.id);   // las pantallas visitadas (el minimapa)
   if (old) {   // the living stay where they were; the dead stay dead while the screen is still a neighbour
     old.enemies = old.enemies.filter(e => { if (!e.dead) return true; old.group.remove(e.root); for (const m of e.mats) m.dispose(); return false; });

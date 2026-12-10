@@ -71,7 +71,7 @@ En cada una, "afuera" son 9 pantallas y la mazmorra 12.
 | 0a ✔ | Partir `06-world.js` (pantallas, construcción, aldea, templo). Sin cambios de comportamiento. | El juego se ve y se juega igual; capturas antes/después de aldea y templo. |
 | 0b ✔ | Regiones: `SCREENS` por región, armar y soltar una sola, validación por región. | Se pasa entre centro-bosque y templo con fundido; tiempo de armado visible en la pausa. |
 | 0c ✔ | Guardado v3 con migración, `.bak`, estado por región, banderas de jefes. | Una partida v2 real continúa donde estaba. |
-| 1a | Centro 3×3 (`F6`–`F8`, aldea sin muro sur) y portal norte en `F1`. | Se camina por las 9 pantallas; el portal norte lleva al templo. |
+| 1a ✔ | Centro 3×3 (`F6`–`F8`, aldea sin muro sur) y portal norte en `F1`. | Se camina por las 9 pantallas; el portal norte lleva al templo. |
 | 1b | Minimapa, mapa grande, menú •••, pantallas visitadas guardadas. | Igual a la maqueta en 844×390; nada se pisa con los táctiles. |
 | 2a | Vencer o calmar al Rey ya no termina el juego: gema en la fuente, vuelta al pueblo, dash. | Se sigue jugando después del Rey y el dash anda. |
 | 2b | Tienda con candados y precios nuevos, Bruna, objetivo "Quedan N guardianes". | Los precios son los de la tabla del plan; lo comprado antes se conserva. |

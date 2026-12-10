@@ -112,7 +112,7 @@ function applyRegionState(st) {   // aplica a la región armada lo que se conser
     s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
     for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
     for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
-    if (st.seal === true && s.seal) { s.seal.open = true; S.solid[s.seal.gi] = 0; }
+    if (s.portal && (st.seal === true || S.flags.quest)) setPortal(s, true);   // el sello roto de una partida vieja, o haber hablado con Marla: portal norte abierto
     if (gates.has(s.id)) solvePuzzle(s);
     else {
       if (s.clear) checkSwitches(s);   // a save with the room already cleared still opens the gate
