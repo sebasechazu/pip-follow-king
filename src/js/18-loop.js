@@ -216,6 +216,7 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000; last = now;
+  if (MUESTRA_ON) { stepMuestra(Math.min(raw, 1 / 30)); return; }   // galería: su propia escena, sin tocar el juego
   if (!S.manual) tick(Math.min(raw, 1 / 30));
   renderer.info.reset();
   if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
@@ -278,7 +279,8 @@ const showTitle = () => {   // with a save the title offers Continuar / Nueva pa
   $('menu').classList.toggle('hidden', !has); $('go').classList.toggle('hidden', has); $('ask').classList.add('hidden');
   if (has) $('cont').focus();
 };
-showTitle();
+const MUESTRA_ON = new URLSearchParams(location.search).has('muestra');   // galería de piezas: ?muestra
+if (!MUESTRA_ON) showTitle();
 $('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') addEventListener('pointerup', lockLandscape, { once: true }); titleStart(); });   // a touch only grants fullscreen when the finger lifts
 $('cont').addEventListener('click', continueGame);
 $('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); $('no').focus(); });

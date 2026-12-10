@@ -217,4 +217,13 @@ El juego se publica en Cloudflare Pages: <https://pip-follow-king.pages.dev>.
 - **Proyecto:** `pip-follow-king` (cuenta Sebas), rama de producción `master`, conectado por Git al repo `sebasechazu/pip-follow-king`.
 - **Build:** comando `node build.mjs`, directorio de salida `dist`, raíz `/`, variable `NODE_VERSION=20` (producción y preview).
 - **Cómo se dispara:** cada push a `master` corre el build y publica `dist/` (los PR, como preview). También se puede publicar a mano subiendo `dist/` con un deploy directo.
+## Muestra
+
+Con `?muestra` en la URL el juego no muestra el título: abre una galería de piezas (`src/js/19-muestra.js`), con su propia escena y cámara sobre el mismo renderer. Sin el parámetro el juego arranca igual que siempre. El arranque se desvía en `18-loop.js` (`MUESTRA_ON`) y `frame()` dibuja la galería en lugar del mundo.
+
+- **Piezas:** el array `MUESTRA = [{ nombre, texto, build }]`. `build()` devuelve un `Object3D` (que gira sobre el pedestal; si trae `userData.update(t)` se anima) o una función `(g, W, H)` que dibuja un plano 2D en un `<canvas>` a pantalla completa.
+- **Para agregar una pieza:** una entrada más en `MUESTRA`; si es un modelo nuevo, va en `src/js/04b-models-regiones.js` con `partGeo` + `piece` como los demás. No hace falta tocar `shell.html`: la galería crea su propio HTML.
+- **Controles:** botones HTML Anterior / Siguiente (también las flechas), zoom con + / − y la rueda del mouse. Andan con el dedo en un teléfono horizontal.
+- **Modelos de las regiones** (`04b-models-regiones.js`): `buildPortal(color)` (con `null` queda cerrado), `buildFuenteCruce(encendidas)`, `buildTablon()` y `buildMojon(color)`; los colores están en `REGION_COLORS` y `REGION_ORDER` (norte, este, oeste, sur).
+
 - **Caché:** `pwa/_headers` (el build lo copia a `dist/_headers`) marca `Cache-Control: no-cache` para `/sw.js` e `/index.html`, así el service worker y la página se actualizan en cada deploy.

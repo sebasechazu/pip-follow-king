@@ -8,6 +8,8 @@ Punto de partida para seguir trabajando. Actualizado el 2026-12-09 (`pip-v72`).
 
 Ninguno está empezado. El orden es la recomendación, no una decisión del dueño.
 
+El cambio grande en curso (centro 3×3, portales y cuatro regiones) está en [plan-regiones.md](plan-regiones.md).
+
 | # | Mejora | Tamaño | Preguntar antes | A tener en cuenta |
 |---|---|---|---|---|
 
