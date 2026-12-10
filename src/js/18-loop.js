@@ -282,6 +282,7 @@ const showTitle = () => {   // with a save the title offers Continuar / Nueva pa
 const MUESTRA_ON = new URLSearchParams(location.search).has('muestra');   // galería de piezas: ?muestra
 if (!MUESTRA_ON) showTitle();
 $('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') addEventListener('pointerup', lockLandscape, { once: true }); titleStart(); });   // a touch only grants fullscreen when the finger lifts
+$('muestralink').addEventListener('pointerdown', (e) => e.stopPropagation());   // the link opens the gallery instead of starting the game
 $('cont').addEventListener('click', continueGame);
 $('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); $('no').focus(); });
 $('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });

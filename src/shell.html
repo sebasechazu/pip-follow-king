@@ -61,6 +61,7 @@ h2{margin:0 0 calc(var(--u)*1.5);font-size:calc(var(--u)*8);font-weight:900;colo
 .keys{font-size:calc(var(--u)*2);line-height:1.7;font-weight:700;background:#1b2033cc;border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*1.2) calc(var(--u)*2.4)}
 body:has(#touch:not(.hidden)) .keys{display:none}
 .keys b{display:inline-block;background:#fff;color:#26304d;border-radius:calc(var(--u)*.6);padding:0 calc(var(--u)*.8);margin:0 calc(var(--u)*.2)}
+#muestralink{display:inline-block;text-decoration:none;font-size:calc(var(--u)*2.2)}
 .btn{margin-top:calc(var(--u)*2.4);font:inherit;font-weight:900;font-size:calc(var(--u)*3);color:#2b2f45;background:#ffd23c;border:0;border-radius:99px;padding:calc(var(--u)*1.2) calc(var(--u)*4);box-shadow:0 calc(var(--u)*.6) 0 #c2410c;cursor:pointer}
 .btn:active{transform:translateY(calc(var(--u)*.4));box-shadow:0 calc(var(--u)*.2) 0 #c2410c}
 .btn.alt{background:#e9ecf5;box-shadow:0 calc(var(--u)*.6) 0 #8a90a8}
@@ -185,6 +186,7 @@ body:has(#dlg:not(.hidden)) #upd{display:none}
       <button class="btn" id="yes">Sí, borrar</button>
       <button class="btn alt" id="no">Cancelar</button>
     </div>
+    <a class="btn alt" id="muestralink" href="?muestra">Ver muestra</a>
     <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> silenciar</div>
   </div>
   <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
