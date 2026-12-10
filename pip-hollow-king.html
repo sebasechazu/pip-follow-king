@@ -1063,7 +1063,7 @@ function buildPortal(color) {
 }
 
 // Fuente de la galería: piedra cálida en vez de blanca, el agua hundida dentro del pretil, la columna central y las 4 gemas.
-// El juego usa su propia fuente (fountainGeo en 06-world.js): esta es solo para las piezas de la muestra.
+// El juego usa su propia fuente (fountainGeo en 06c-village.js): esta es solo para las piezas de la muestra.
 function fuenteMuestraGeo() {
   return partGeo('fuente-muestra', () => {
     const B = new Builder(), piedra = 0x8f8878, clara = 0xb4ac96, oscura = 0x6b6659;
@@ -2097,7 +2097,7 @@ const Sound = (() => {
 const sfx = Sound.sfx;
 
 // ============================================================
-//  WORLD: 18 screens (village, 5 forest, 12 dungeon) on a 3x6 grid
+//  WORLD 1/6: las 18 pantallas (mapa ASCII), los NPC y los datos del mapa
 // ============================================================
 const SCREENS = [
   { id: 'D5', sx: 2, sz: 0, kind: 'dungeon', isBoss: true, bossKind: 'rey', torchX: [4, 15], map: [
@@ -2340,6 +2340,9 @@ function validateScreens() {
     }
   }
 }
+// ============================================================
+//  WORLD 2/6: terreno generico: arboles, acantilado, relieve y suelo
+// ============================================================
 
 const GREENS = [0x2f9e44, 0x37b24d, 0x2b8a3e, 0x40c057, 0x2a8f4a, 0x4caf50, 0x57b85a];
 function addTree(B, x, z, tall, rnd, hProp) {
@@ -2414,6 +2417,109 @@ function relief(x0, z0, x1, z1, step, hFn, cFn, skirt = 0, gap = () => false) {
   g.setIndex(idx);
   return g;
 }
+// How much of the village grass colour a world point takes: 1 inside the village, fading out over a few tiles into the forest.
+const villageMix = (gx, gz, v) => { const d = Math.max(v.sx * SW - gx, gx - (v.sx + 1) * SW, v.sz * SH - gz, gz - (v.sz + 1) * SH, 0), k = clamp(1 - d / 7, 0, 1); return k * k * (3 - 2 * k); };
+function makeFloor(scr) {
+  const px = 48, cv = document.createElement('canvas'); cv.width = SW * px; cv.height = SH * px;
+  const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = scr.kind === 'dungeon';
+  const at = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : scr.map[z][x];
+  const blob = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); };
+  if (dun) {   // losas grandes de templo: aparejo alternado, medallón, greca perimetral, grietas y musgo en juntas y rincones; las salas de jefe van despejadas
+    const boss = !!scr.bossKind, solidAt = (x, z) => SOLID_CH.has(at(Math.floor(x), Math.floor(z))), plateAt = (x, z) => 'SRBGck'.includes(at(Math.floor(x), Math.floor(z)));
+    g.fillStyle = '#241c16'; g.fillRect(0, 0, cv.width, cv.height);
+    const W = px * 2, slabs = [];
+    for (let r = 0; r < SH; r++) for (let c = -1; c <= SW / 2; c++) {
+      const x0 = c * W + (r % 2) * W / 2, sh = 84 + rnd() * 22, w = (rnd() - 0.5) * 8;
+      g.fillStyle = 'rgb(' + (sh + 14 + w) + ',' + (sh + 2 + w) + ',' + (sh - 12 + w) + ')';
+      blob(x0 + 3, r * px + 3, W - 6, px - 6, 4);
+      g.fillStyle = 'rgba(255,250,235,0.07)'; blob(x0 + 5, r * px + 5, W - 10, 6, 3);   // canto superior iluminado
+      slabs.push([x0 + 3, r * px + 3, W - 6, px - 6]);
+    }
+    const med = (cx, cy, R, kind) => {   // medallón incrustado: oro y turquesa apagados, plano, para no confundirlo con las placas S/R (roja y violeta, en relieve)
+      g.save(); g.translate(cx, cy);
+      g.fillStyle = 'rgba(40,30,22,0.7)'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(206,160,60,0.6)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R - 5, 0, TAU); g.stroke();
+      g.strokeStyle = 'rgba(46,170,160,0.55)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * 0.74, 0, TAU); g.stroke();
+      if (kind === 0) for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); g.fillStyle = i % 2 ? 'rgba(206,160,60,0.55)' : 'rgba(46,170,160,0.55)'; g.beginPath(); g.moveTo(0, -R * 0.7); g.lineTo(R * 0.1, -R * 0.42); g.lineTo(-R * 0.1, -R * 0.42); g.closePath(); g.fill(); g.restore(); }
+      else if (kind === 1) for (let i = 0; i < 8; i++) { g.save(); g.rotate(i / 8 * TAU); g.fillStyle = 'rgba(206,160,60,0.5)'; g.fillRect(-R * 0.09, -R * 0.68, R * 0.18, R * 0.26); g.restore(); }
+      else { g.strokeStyle = 'rgba(206,160,60,0.5)'; g.lineWidth = 3; g.strokeRect(-R * 0.45, -R * 0.45, R * 0.9, R * 0.9); g.save(); g.rotate(Math.PI / 4); g.strokeStyle = 'rgba(46,170,160,0.5)'; g.strokeRect(-R * 0.45, -R * 0.45, R * 0.9, R * 0.9); g.restore(); }
+      g.fillStyle = 'rgba(206,160,60,0.6)'; g.beginPath(); g.arc(0, 0, R * 0.26, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(40,30,22,0.8)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * 0.15, 0, TAU); g.stroke();
+      g.restore();
+    };
+    if (!boss) {   // uno o dos medallones por sala, en un claro del piso y lejos de placas, bloques, cofres y llave
+      const placed = [];
+      for (let tries = 0, n = 1 + (rnd() < 0.45 ? 1 : 0); tries < 80 && n > 0; tries++) {
+        const cx = 3 + rnd() * (SW - 6), cz = 3 + rnd() * (SH - 6), R = (1.5 + rnd() * 0.7) * px;
+        let ok = placed.every(p => Math.hypot(p[0] - cx, p[1] - cz) * px > p[2] + R + 20);
+        for (let i = 0; i < 24 && ok; i++) { const a = i / 24 * TAU, d = (i % 2 ? R + 10 : R * 0.5) / px, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (solidAt(x, z) || plateAt(x, z)) ok = false; }
+        if (!ok) continue;
+        med(cx * px, cz * px, R, (rnd() * 3) | 0); placed.push([cx, cz, R]); n--;
+      }
+    }
+    g.strokeStyle = 'rgba(214,170,60,0.85)'; g.lineWidth = 3;   // greca perimetral: dos líneas y dientes alternados
+    g.strokeRect(1.3 * px, 1.3 * px, 17.4 * px, 12.4 * px); g.strokeRect(1.3 * px + 16, 1.3 * px + 16, 17.4 * px - 32, 12.4 * px - 32);
+    g.fillStyle = 'rgba(46,196,182,0.85)';
+    for (let x = 1.3 * px + 22; x < 18.7 * px - 30; x += 30) { g.fillRect(x, 1.3 * px + 5, 15, 6); g.fillRect(x, 13.7 * px - 11, 15, 6); }
+    for (let y = 1.3 * px + 22; y < 13.7 * px - 30; y += 30) { g.fillRect(1.3 * px + 5, y, 6, 15); g.fillRect(18.7 * px - 11, y, 6, 15); }
+    for (let i = 0; i < (boss ? 20 : 90); i++) {   // grietas
+      const cx = rnd() * cv.width, cz = rnd() * cv.height;
+      g.strokeStyle = 'rgba(18,12,8,0.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cz);
+      for (let k = 0; k < 3; k++) g.lineTo(cx + (rnd() - 0.5) * 60, cz + (rnd() - 0.3) * 50);
+      g.stroke();
+    }
+    if (!boss) {   // musgo: manchas de borde definido (núcleo opaco y contorno oscuro) que siguen las juntas de las losas y se apiñan en los rincones
+      const MOSS = ['#4f9a3f', '#3f8a3a', '#62b04a'];
+      const moss = (x, y, r) => { g.fillStyle = 'rgba(28,48,20,0.9)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = MOSS[(rnd() * 3) | 0]; g.beginPath(); g.arc(x, y, r * 0.8, 0, TAU); g.fill(); };
+      const clump = (x, y, n, spread, r0) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * spread; moss(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6, r0 * (0.5 + rnd() * 0.6)); } };
+      for (const [x, y, w, h] of slabs) if (rnd() < 0.34) {   // a lo largo de una junta de la losa
+        const t = rnd() < 0.5 ? y : y + h, len = 24 + rnd() * 50, sx = x + rnd() * Math.max(1, w - len);
+        for (let i = 0; i < 6; i++) clump(sx + rnd() * len, t + (rnd() - 0.5) * 5, 3, 6, 5);
+      }
+      for (let z = 1; z < SH - 1; z++) for (let x = 1; x < SW - 1; x++) {   // al pie de los muros y en los rincones
+        if (SOLID_CH.has(at(x, z))) continue;
+        for (const [dx, dz] of [[0, -1], [-1, 0], [1, 0]]) {
+          if (!SOLID_CH.has(at(x + dx, z + dz)) || rnd() > 0.45) continue;
+          clump((x + 0.5 + dx * 0.4) * px + (dx ? 0 : (rnd() - 0.5) * px * 0.8), (z + 0.5 + dz * 0.4) * px + (dz ? 0 : (rnd() - 0.5) * px * 0.8), 8, 15, 8);
+        }
+      }
+    }
+  } else {   // grass: one continuous surface with soft patches, no grid
+    // one surface for the whole world, so screens that open into each other show no seam: the colour follows the distance to the village and the patches sit on a world grid
+    const low = document.createElement('canvas'); low.width = SW * 4; low.height = SH * 4;
+    const lg = low.getContext('2d'), img = lg.createImageData(low.width, low.height), vil = SCREENS.find(d => d.kind === 'village');
+    for (let j = 0; j < low.height; j++) for (let i = 0; i < low.width; i++) {
+      const k = villageMix(scr.ox + (i + 0.5) / 4, scr.oz + (j + 0.5) / 4, vil), o = (j * low.width + i) * 4;
+      img.data[o] = 95 + 21 * k; img.data[o + 1] = 194 + 16 * k; img.data[o + 2] = 72 + 6 * k; img.data[o + 3] = 255;
+    }
+    lg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, cv.width, cv.height);
+    const PP = 56, PR = 150, fz = scr.oz - 30;   // the patches stay anchored where the outside sat before the dungeon grew north, so the grass looks the same
+    for (let cz = Math.floor((fz * px - PR) / PP); cz <= Math.floor((fz * px + cv.height + PR) / PP); cz++)
+      for (let cx = Math.floor((scr.ox * px - PR) / PP); cx <= Math.floor((scr.ox * px + cv.width + PR) / PP); cx++) {
+        const q = rng(977 + cx * 7919 + cz * 104729), x = (cx + q()) * PP - scr.ox * px, y = (cz + q()) * PP - fz * px, r = 40 + q() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, q() < 0.5 ? 'rgba(255,255,190,0.11)' : 'rgba(10,70,10,0.11)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+      const ch = scr.map[z][x];
+      if (ch === ',' || ch === 'u') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
+    }
+    for (let i = 0; i < 1100; i++) {   // pebbles on the path, blades on the grass
+      const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
+      if (ch === ',' || ch === 'u') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
+      else if (ch === '.' || ch === 'P') { g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(190,255,150,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - 5 - rnd() * 6); g.stroke(); }
+    }
+    if (scr.kind !== 'village') drawShore(g, scr, px);   // the village fountain has a stone rim and no beach
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0.25 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(SW / 2, 0, SH / 2); m.receiveShadow = true;
+  return m;
+}
+// ============================================================
+//  WORLD 3/6: la aldea: casas, cercas, fuente, decorados y animales
+// ============================================================
+
 const HOUSE_ROOFS = [0xe2553d, 0x3d7fd9, 0x8e5bd0, 0x2f9e6b, 0xd98b2b], HOUSE_WALLS = [0xfff1d0, 0xf3e2c0, 0xe6d3b3, 0xdfe6f0];
 function addHouse(B, DB, x, z, w, d, rnd, face) {   // footprint of w x d tiles; door and windows on the wall that looks at face, the door in the middle of that wall
   const cx = x + w / 2, cz = z + d / 2, bw = w - 0.2, bd = d - 0.4, fz = bd / 2 + 0.01;
@@ -2537,106 +2643,9 @@ function addStump(B, x, z, rnd) {
   if (rnd() < 0.5) B.add(GEO.cyl, 0xfff1d6, x + 0.34, 0.05, z + 0.1, 0.04, 0.1, 0.04).add(GEO.sph, 0xe5484d, x + 0.34, 0.1, z + 0.1, 0.1, 0.08, 0.1);   // mushroom
   else B.add(GEO.cyl, 0x8a5a2b, x + 0.3, 0.12, z - 0.2, 0.12, 0.6, 0.12, 0.5, 0, Math.PI / 2);   // fallen log
 }
-
-// How much of the village grass colour a world point takes: 1 inside the village, fading out over a few tiles into the forest.
-const villageMix = (gx, gz, v) => { const d = Math.max(v.sx * SW - gx, gx - (v.sx + 1) * SW, v.sz * SH - gz, gz - (v.sz + 1) * SH, 0), k = clamp(1 - d / 7, 0, 1); return k * k * (3 - 2 * k); };
-function makeFloor(scr) {
-  const px = 48, cv = document.createElement('canvas'); cv.width = SW * px; cv.height = SH * px;
-  const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = scr.kind === 'dungeon';
-  const at = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : scr.map[z][x];
-  const blob = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); };
-  if (dun) {   // losas grandes de templo: aparejo alternado, medallón, greca perimetral, grietas y musgo en juntas y rincones; las salas de jefe van despejadas
-    const boss = !!scr.bossKind, solidAt = (x, z) => SOLID_CH.has(at(Math.floor(x), Math.floor(z))), plateAt = (x, z) => 'SRBGck'.includes(at(Math.floor(x), Math.floor(z)));
-    g.fillStyle = '#241c16'; g.fillRect(0, 0, cv.width, cv.height);
-    const W = px * 2, slabs = [];
-    for (let r = 0; r < SH; r++) for (let c = -1; c <= SW / 2; c++) {
-      const x0 = c * W + (r % 2) * W / 2, sh = 84 + rnd() * 22, w = (rnd() - 0.5) * 8;
-      g.fillStyle = 'rgb(' + (sh + 14 + w) + ',' + (sh + 2 + w) + ',' + (sh - 12 + w) + ')';
-      blob(x0 + 3, r * px + 3, W - 6, px - 6, 4);
-      g.fillStyle = 'rgba(255,250,235,0.07)'; blob(x0 + 5, r * px + 5, W - 10, 6, 3);   // canto superior iluminado
-      slabs.push([x0 + 3, r * px + 3, W - 6, px - 6]);
-    }
-    const med = (cx, cy, R, kind) => {   // medallón incrustado: oro y turquesa apagados, plano, para no confundirlo con las placas S/R (roja y violeta, en relieve)
-      g.save(); g.translate(cx, cy);
-      g.fillStyle = 'rgba(40,30,22,0.7)'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(206,160,60,0.6)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R - 5, 0, TAU); g.stroke();
-      g.strokeStyle = 'rgba(46,170,160,0.55)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * 0.74, 0, TAU); g.stroke();
-      if (kind === 0) for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); g.fillStyle = i % 2 ? 'rgba(206,160,60,0.55)' : 'rgba(46,170,160,0.55)'; g.beginPath(); g.moveTo(0, -R * 0.7); g.lineTo(R * 0.1, -R * 0.42); g.lineTo(-R * 0.1, -R * 0.42); g.closePath(); g.fill(); g.restore(); }
-      else if (kind === 1) for (let i = 0; i < 8; i++) { g.save(); g.rotate(i / 8 * TAU); g.fillStyle = 'rgba(206,160,60,0.5)'; g.fillRect(-R * 0.09, -R * 0.68, R * 0.18, R * 0.26); g.restore(); }
-      else { g.strokeStyle = 'rgba(206,160,60,0.5)'; g.lineWidth = 3; g.strokeRect(-R * 0.45, -R * 0.45, R * 0.9, R * 0.9); g.save(); g.rotate(Math.PI / 4); g.strokeStyle = 'rgba(46,170,160,0.5)'; g.strokeRect(-R * 0.45, -R * 0.45, R * 0.9, R * 0.9); g.restore(); }
-      g.fillStyle = 'rgba(206,160,60,0.6)'; g.beginPath(); g.arc(0, 0, R * 0.26, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(40,30,22,0.8)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * 0.15, 0, TAU); g.stroke();
-      g.restore();
-    };
-    if (!boss) {   // uno o dos medallones por sala, en un claro del piso y lejos de placas, bloques, cofres y llave
-      const placed = [];
-      for (let tries = 0, n = 1 + (rnd() < 0.45 ? 1 : 0); tries < 80 && n > 0; tries++) {
-        const cx = 3 + rnd() * (SW - 6), cz = 3 + rnd() * (SH - 6), R = (1.5 + rnd() * 0.7) * px;
-        let ok = placed.every(p => Math.hypot(p[0] - cx, p[1] - cz) * px > p[2] + R + 20);
-        for (let i = 0; i < 24 && ok; i++) { const a = i / 24 * TAU, d = (i % 2 ? R + 10 : R * 0.5) / px, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (solidAt(x, z) || plateAt(x, z)) ok = false; }
-        if (!ok) continue;
-        med(cx * px, cz * px, R, (rnd() * 3) | 0); placed.push([cx, cz, R]); n--;
-      }
-    }
-    g.strokeStyle = 'rgba(214,170,60,0.85)'; g.lineWidth = 3;   // greca perimetral: dos líneas y dientes alternados
-    g.strokeRect(1.3 * px, 1.3 * px, 17.4 * px, 12.4 * px); g.strokeRect(1.3 * px + 16, 1.3 * px + 16, 17.4 * px - 32, 12.4 * px - 32);
-    g.fillStyle = 'rgba(46,196,182,0.85)';
-    for (let x = 1.3 * px + 22; x < 18.7 * px - 30; x += 30) { g.fillRect(x, 1.3 * px + 5, 15, 6); g.fillRect(x, 13.7 * px - 11, 15, 6); }
-    for (let y = 1.3 * px + 22; y < 13.7 * px - 30; y += 30) { g.fillRect(1.3 * px + 5, y, 6, 15); g.fillRect(18.7 * px - 11, y, 6, 15); }
-    for (let i = 0; i < (boss ? 20 : 90); i++) {   // grietas
-      const cx = rnd() * cv.width, cz = rnd() * cv.height;
-      g.strokeStyle = 'rgba(18,12,8,0.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cz);
-      for (let k = 0; k < 3; k++) g.lineTo(cx + (rnd() - 0.5) * 60, cz + (rnd() - 0.3) * 50);
-      g.stroke();
-    }
-    if (!boss) {   // musgo: manchas de borde definido (núcleo opaco y contorno oscuro) que siguen las juntas de las losas y se apiñan en los rincones
-      const MOSS = ['#4f9a3f', '#3f8a3a', '#62b04a'];
-      const moss = (x, y, r) => { g.fillStyle = 'rgba(28,48,20,0.9)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = MOSS[(rnd() * 3) | 0]; g.beginPath(); g.arc(x, y, r * 0.8, 0, TAU); g.fill(); };
-      const clump = (x, y, n, spread, r0) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * spread; moss(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6, r0 * (0.5 + rnd() * 0.6)); } };
-      for (const [x, y, w, h] of slabs) if (rnd() < 0.34) {   // a lo largo de una junta de la losa
-        const t = rnd() < 0.5 ? y : y + h, len = 24 + rnd() * 50, sx = x + rnd() * Math.max(1, w - len);
-        for (let i = 0; i < 6; i++) clump(sx + rnd() * len, t + (rnd() - 0.5) * 5, 3, 6, 5);
-      }
-      for (let z = 1; z < SH - 1; z++) for (let x = 1; x < SW - 1; x++) {   // al pie de los muros y en los rincones
-        if (SOLID_CH.has(at(x, z))) continue;
-        for (const [dx, dz] of [[0, -1], [-1, 0], [1, 0]]) {
-          if (!SOLID_CH.has(at(x + dx, z + dz)) || rnd() > 0.45) continue;
-          clump((x + 0.5 + dx * 0.4) * px + (dx ? 0 : (rnd() - 0.5) * px * 0.8), (z + 0.5 + dz * 0.4) * px + (dz ? 0 : (rnd() - 0.5) * px * 0.8), 8, 15, 8);
-        }
-      }
-    }
-  } else {   // grass: one continuous surface with soft patches, no grid
-    // one surface for the whole world, so screens that open into each other show no seam: the colour follows the distance to the village and the patches sit on a world grid
-    const low = document.createElement('canvas'); low.width = SW * 4; low.height = SH * 4;
-    const lg = low.getContext('2d'), img = lg.createImageData(low.width, low.height), vil = SCREENS.find(d => d.kind === 'village');
-    for (let j = 0; j < low.height; j++) for (let i = 0; i < low.width; i++) {
-      const k = villageMix(scr.ox + (i + 0.5) / 4, scr.oz + (j + 0.5) / 4, vil), o = (j * low.width + i) * 4;
-      img.data[o] = 95 + 21 * k; img.data[o + 1] = 194 + 16 * k; img.data[o + 2] = 72 + 6 * k; img.data[o + 3] = 255;
-    }
-    lg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, cv.width, cv.height);
-    const PP = 56, PR = 150, fz = scr.oz - 30;   // the patches stay anchored where the outside sat before the dungeon grew north, so the grass looks the same
-    for (let cz = Math.floor((fz * px - PR) / PP); cz <= Math.floor((fz * px + cv.height + PR) / PP); cz++)
-      for (let cx = Math.floor((scr.ox * px - PR) / PP); cx <= Math.floor((scr.ox * px + cv.width + PR) / PP); cx++) {
-        const q = rng(977 + cx * 7919 + cz * 104729), x = (cx + q()) * PP - scr.ox * px, y = (cz + q()) * PP - fz * px, r = 40 + q() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r);
-        gr.addColorStop(0, q() < 0.5 ? 'rgba(255,255,190,0.11)' : 'rgba(10,70,10,0.11)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
-      }
-    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
-      const ch = scr.map[z][x];
-      if (ch === ',' || ch === 'u') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
-    }
-    for (let i = 0; i < 1100; i++) {   // pebbles on the path, blades on the grass
-      const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
-      if (ch === ',' || ch === 'u') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
-      else if (ch === '.' || ch === 'P') { g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(190,255,150,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - 5 - rnd() * 6); g.stroke(); }
-    }
-    if (scr.kind !== 'village') drawShore(g, scr, px);   // the village fountain has a stone rim and no beach
-  }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0.25 }));
-  m.rotation.x = -Math.PI / 2; m.position.set(SW / 2, 0, SH / 2); m.receiveShadow = true;
-  return m;
-}
+// ============================================================
+//  WORLD 4/6: agua y orilla: mascara de tierra, playa, agua, pasto y flores
+// ============================================================
 
 const GLOW_TEX = (() => {   // soft radial glow used by the torches
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -2784,6 +2793,9 @@ function makeFlowers(list) {
   m.instanceColor.needsUpdate = true; m.receiveShadow = true; m.computeBoundingSphere();
   return m;
 }
+// ============================================================
+//  WORLD 5/6: el templo antiguo: muros, columnas, estatuas, braseros y puerta
+// ============================================================
 
 // ---- Templo antiguo: solo las pantallas con `temple: true`; todo se fusiona en el Builder de la pantalla, sin luces nuevas ----
 const T_STONE = [0xd9a05b, 0xc98f4e, 0xe2b06a, 0xb87f42, 0xd09a58], T_CAP = [0xe8c88a, 0xdcb877, 0xf0d49a], T_DARK = 0x2a2118, T_GOLD = 0xf2c14e, T_TURQ = 0x2ec4b6, T_MOSS = [0x4f9a3f, 0x3f8a3a, 0x62b04a], T_IRON = 0x4a4038, T_BRONZE = 0x9a7436;
@@ -2873,6 +2885,9 @@ function makeTempleDoor() {   // la puerta de siempre, en piedra del templo: hoj
     .add(GEO.box, T_TURQ, 0, 0.72, 0.12, 0.24, 0.28, 0.06).add(GEO.sph, 0x2a2118, 0, 0.75, 0.15, 0.04, 0.055, 0.02)), MAT.static);
 }
 const POOL_MAT = new THREE.MeshBasicMaterial({ map: GLOW_TEX, color: 0xb0561a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+// ============================================================
+//  WORLD 6/6: armado de cada pantalla y del decorado de alrededor
+// ============================================================
 
 function buildScreen(def, idx) {
   const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, seal: null, boss: null, enemies: [] };
@@ -3087,7 +3102,6 @@ function buildOutskirts() {
   S.scenery = { in: inn, out };
   world.add(inn, out);
 }
-
 // ============================================================
 //  GAME STATE & LOGIC
 // ============================================================

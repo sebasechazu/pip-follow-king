@@ -50,7 +50,7 @@ function buildPortal(color) {
 }
 
 // Fuente de la galería: piedra cálida en vez de blanca, el agua hundida dentro del pretil, la columna central y las 4 gemas.
-// El juego usa su propia fuente (fountainGeo en 06-world.js): esta es solo para las piezas de la muestra.
+// El juego usa su propia fuente (fountainGeo en 06c-village.js): esta es solo para las piezas de la muestra.
 function fuenteMuestraGeo() {
   return partGeo('fuente-muestra', () => {
     const B = new Builder(), piedra = 0x8f8878, clara = 0xb4ac96, oscura = 0x6b6659;
