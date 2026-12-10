@@ -52,10 +52,53 @@ const PIP_MUESTRA = [   // ropa que todavía no está en la tienda: solo se ve a
 ].map(([hat, cape, texto]) => ({ nombre: 'Pip · ' + texto, texto, build: () => { const h = buildHero({ ...defaultWear(), hat, cape }); h.root.userData.update = (t) => idlePose(h, t); return h.root; } }));
 MUESTRA.push(...JEFES_MUESTRA, ...PERSONAJES_MUESTRA, ...PIP_MUESTRA);
 
+// ---- dioramas de región (M4): un pedazo de 6×6 casillas de cada región, con su piso, su decorado y su luz ----
+const DIORAMA_N = 6;   // el diorama es de 6×6 casillas
+const DIORAMA_TEMA = {
+  selva: { nombre: 'Selva', texto: 'Pasto oscuro y húmedo, palmeras de hojas grandes, lianas, flores fuertes y un charco. Luz cálida y verde.', enemy: buildMono, wear: null, pip: [1.9, 2.6], foe: [4.4, 2.3] },
+  'desierto': { nombre: 'Desierto', texto: 'Arena con ondas de duna, cactus, rocas rojizas, huesos y un pedazo de la pirámide al fondo. Luz fuerte y cálida.', enemy: buildEscarabajo, wear: { hat: 'turbante', cape: 'capa-arena' }, pip: [2.5, 2.8], foe: [4.4, 3.5] },
+  nieve: { nombre: 'Nieve', texto: 'Nieve con huellas, pinos nevados, rocas con hielo y un parche de hielo liso. Luz fría y azulada.', enemy: buildPinguino, wear: { hat: 'gorro-piel', cape: 'capa-blanca' }, pip: [1.8, 2.5], foe: [4.1, 2.2] },
+  costa: { nombre: 'Costa', texto: 'Arena clara, mar con orilla, palmeras bajas, conchas y un muelle corto. Luz clara y celeste.', enemy: buildGaviota, wear: { hat: 'sombrero-capitan', cape: 'capa-azul' }, pip: [2.2, 4.4], foe: [4.3, 1.5] },
+};
+const DIORAMAS_MUESTRA = Object.entries(DIORAMA_TEMA).map(([region, d]) => ({
+  nombre: 'Diorama · ' + d.nombre, texto: d.texto, diorama: true, region,
+  build: () => buildDiorama(region, d),
+}));
+MUESTRA.push(...DIORAMAS_MUESTRA);
+
+// Un diorama: el piso de la región (pintado como el del juego), su decorado, Pip con la ropa de la región y un enemigo suyo, para la escala.
+function buildDiorama(region, d) {
+  const N = DIORAMA_N, px = 48, root = new THREE.Group();
+  const cv = document.createElement('canvas'); cv.width = cv.height = N * px;
+  pintarSueloRegion(cv.getContext('2d'), region, N, px, 31 + region.length * 7);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(N, N), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0.25 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(N / 2, 0, N / 2); floor.receiveShadow = true;
+  root.add(floor);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(N, 0.5, N), new THREE.MeshStandardMaterial({ color: 0x3a2f24, roughness: 1 }));
+  base.position.set(N / 2, -0.27, N / 2); base.receiveShadow = true;   // el diorama es un bloque de terreno, no un piso flotante
+  root.add(base);
+  const B = new Builder();
+  decorRegion(B, region, N, rng(917 + region.length * 131));
+  root.add(B.buildChunks(CHUNK));
+  if (region === 'costa') root.add(buildAguaCosta(N));
+  if (region === 'nieve') root.add(buildHieloParche(2.9, 4.3, 0.95));
+  const pip = buildHero(d.wear ? { ...defaultWear(), ...d.wear } : defaultWear());
+  pip.root.position.set(d.pip[0], 0, d.pip[1]); pip.root.rotation.y = 0.3;
+  root.add(pip.root);
+  const foe = d.enemy();
+  foe.root.position.set(d.foe[0], 0, d.foe[1]); foe.root.rotation.y = -0.45;
+  root.add(foe.root);
+  root.userData.update = (t) => { idlePose(pip, t); foe.pose(t, { on: false, t: 0 }); };
+  return root;
+}
+
 
 let muestraScene = null, muestraCam = null, muestraPieza = null, muestraPlano = null, muestraIdx = 0, muestraZoom = 1, muestraT = 0, muestraFit = 6, muestraTy = 1.2;
 let muestraAtk = false, muestraAtkT = 0;   // ataque: solo lo alterna el botón, que dice Ver ataque o Ver reposo según lo que se esté viendo
 let muestraJuego = false;   // la pieza actual se dibuja sobre el juego real (mundo, HUD y minimapa)
+let muestraDiorama = false, muestraDioramaCentro = { x: 3, z: 3 };   // la pieza actual es un diorama: no gira y usa la cámara del juego
+let muestraHemi = null, muestraSun = null, muestraPiso = null, muestraPedestal = null;
 function muestraAtkSet(v) { muestraAtk = v ?? !muestraAtk; muestraAtkT = 0; $('muestraatk').textContent = muestraAtk ? 'Ver reposo' : 'Ver ataque'; }
 
 function startMuestra() {
@@ -108,12 +151,12 @@ function startMuestra() {
 
   muestraScene = new THREE.Scene(); muestraScene.background = new THREE.Color(0x1c2032);   // sin el entorno del juego: luz más baja, ninguna pieza se lava
   muestraCam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  const hemi2 = new THREE.HemisphereLight(0xffffff, 0x9a9a9a, 0.8), sun2 = new THREE.DirectionalLight(0xffffff, 1.15);
-  sun2.position.set(-4, 9, 6); sun2.castShadow = true; sun2.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun2.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); sun2.shadow.bias = -0.0004; sun2.shadow.normalBias = 0.03;
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x55575c, roughness: 0.9 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true;
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.2, 40), new THREE.MeshStandardMaterial({ color: 0x8f8f8f, roughness: 0.85 })); pedestal.position.y = 0.1; pedestal.castShadow = pedestal.receiveShadow = true;
-  muestraScene.add(hemi2, sun2, sun2.target, piso, pedestal);
+  muestraHemi = new THREE.HemisphereLight(0xffffff, 0x9a9a9a, 0.8); muestraSun = new THREE.DirectionalLight(0xffffff, 1.15);
+  muestraSun.position.set(-4, 9, 6); muestraSun.castShadow = true; muestraSun.shadow.mapSize.set(1024, 1024);
+  Object.assign(muestraSun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); muestraSun.shadow.bias = -0.0004; muestraSun.shadow.normalBias = 0.03;
+  muestraPiso = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x55575c, roughness: 0.9 })); muestraPiso.rotation.x = -Math.PI / 2; muestraPiso.receiveShadow = true;
+  muestraPedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.2, 40), new THREE.MeshStandardMaterial({ color: 0x8f8f8f, roughness: 0.85 })); muestraPedestal.position.y = 0.1; muestraPedestal.castShadow = muestraPedestal.receiveShadow = true;
+  muestraScene.add(muestraHemi, muestraSun, muestraSun.target, muestraPiso, muestraPedestal);
 
   $('muestraant').addEventListener('click', () => muestraShow(muestraIdx - 1));
   $('muestrasig').addEventListener('click', () => muestraShow(muestraIdx + 1));
@@ -129,6 +172,7 @@ function startMuestra() {
 function muestraShow(i) {
   muestraIdx = (i + MUESTRA.length) % MUESTRA.length;
   const def = MUESTRA[muestraIdx], p = def.juego ? null : def.build();
+  muestraDiorama = !!def.diorama;
   $('muestrajuego').textContent = def.nombre + ' · ' + (muestraIdx + 1) + ' / ' + MUESTRA.length;
   if (typeof p !== 'function') muestraAtkSet(false);   // cada pieza arranca en reposo
   $('muestraatk').classList.toggle('hidden', !def.atk);   // en cada pieza, solo los botones que hacen algo: el ataque en los enemigos, el zoom fuera del juego
@@ -140,12 +184,51 @@ function muestraShow(i) {
   if (def.juego) return;
   if (typeof p === 'function') { muestraPlano = p; $('muestra2d').classList.remove('hidden'); drawPlano(); return; }   // plano 2D
   $('muestra2d').classList.add('hidden');
-  muestraPieza = p; p.position.y = 0.2; p.rotation.y = 0; muestraScene.add(p);
+  muestraPieza = p; p.rotation.y = 0; if (!muestraDiorama) p.position.y = 0.2; muestraScene.add(p);
+  muestraPiezaSet(def);
   const bb = new THREE.Box3().setFromObject(p), s = bb.getSize(new THREE.Vector3());
-  muestraFit = Math.max(s.x, s.y, s.z) * 1.9 + 2.2; muestraTy = (bb.min.y + bb.max.y) / 2;
+  if (muestraDiorama) muestraFitDiorama(bb);
+  else { muestraFit = Math.max(s.x, s.y, s.z) * 1.9 + 2.2; muestraTy = (bb.min.y + bb.max.y) / 2; }
+}
+// Luz y fondo de la pieza: las dioramas usan la luz de su región; las demás, la de la galería.
+function muestraPiezaSet(def) {
+  muestraPedestal.visible = !def.diorama; muestraPiso.visible = !def.diorama;
+  muestraScene.environment = def.diorama ? scene.environment : null;   // solo los dioramas usan el entorno del juego
+  if (def.diorama) {
+    const L = REGION_LUZ[def.region];
+    muestraHemi.color.setHex(L.sky); muestraHemi.groundColor.setHex(L.gnd); muestraHemi.intensity = L.hi;
+    muestraSun.color.setHex(L.sun); muestraSun.intensity = L.si; muestraScene.background.setHex(L.bg);
+    muestraCam.fov = FOV; muestraCam.updateProjectionMatrix();
+  } else {
+    muestraHemi.color.setHex(0xffffff); muestraHemi.groundColor.setHex(0x9a9a9a); muestraHemi.intensity = 0.8;
+    muestraSun.color.setHex(0xffffff); muestraSun.intensity = 1.15; muestraScene.background.setHex(0x1c2032);
+    muestraCam.fov = 30; muestraCam.updateProjectionMatrix();
+    muestraSun.position.set(-4, 9, 6); muestraSun.target.position.set(0, 0, 0); muestraSun.target.updateMatrixWorld();
+    Object.assign(muestraSun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); muestraSun.shadow.camera.updateProjectionMatrix();
+  }
+}
+// La distancia mínima que deja ver el diorama entero, con la cámara del juego (TILT y FOV).
+function muestraFitDiorama(bb) {
+  const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+  muestraDioramaCentro = { x: cx, z: cz };
+  muestraSun.position.set(cx - 5, 15, cz + 6); muestraSun.target.position.set(cx, 0, cz); muestraSun.target.updateMatrixWorld();
+  Object.assign(muestraSun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); muestraSun.shadow.camera.updateProjectionMatrix();
+  const pts = [];   // el piso entero y la altura del decorado del fondo: lo demás se puede asomar, como en el juego
+  for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) pts.push(new THREE.Vector3(x, 0, z));
+  for (const x of [bb.min.x, bb.max.x]) pts.push(new THREE.Vector3(x, bb.max.y, bb.min.z));
+  const c = new THREE.PerspectiveCamera(FOV, muestraCam.aspect, 0.1, 100);
+  let lo = 2, hi = 80;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    c.position.set(cx, Math.sin(TILT) * mid, cz + Math.cos(TILT) * mid);
+    c.lookAt(cx, 0, cz); c.updateMatrixWorld();
+    const ok = pts.every((p) => { const v = p.clone().project(c); return Math.abs(v.x) < 0.99 && Math.abs(v.y) < 0.99; });
+    if (ok) hi = mid; else lo = mid;
+  }
+  muestraFit = hi * 1.05;
 }
 function muestraZoomSet(z) { muestraZoom = clamp(z, 0.6, 3); if (muestraPlano) drawPlano(); }
-function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); if (muestraJuego) muestraOverlay(MUESTRA[muestraIdx].mapa); }
+function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); if (muestraJuego) muestraOverlay(MUESTRA[muestraIdx].mapa); else if (muestraDiorama && muestraPieza) muestraFitDiorama(new THREE.Box3().setFromObject(muestraPieza)); }
 // Piezas sobre el juego real: el mundo de newGame() con Pip en la plaza, el HUD y los botones visibles, y encima el minimapa o el mapa grande dentro del escenario.
 function muestraJuegoSet(on, mapa) {
   muestraJuego = on;
@@ -177,9 +260,12 @@ function stepMuestra(dt) {   // un paso de la galería: gira la pieza, la anima 
   }
   muestraT += dt;
   if (muestraAtk) muestraAtkT += dt;
-  if (muestraPieza) { muestraPieza.rotation.y += dt * 0.6; if (muestraPieza.userData.update) muestraPieza.userData.update(muestraT); }
+  if (muestraPieza) { if (!muestraDiorama) muestraPieza.rotation.y += dt * 0.6; if (muestraPieza.userData.update) muestraPieza.userData.update(muestraT); }
   const d = muestraFit / muestraZoom;
-  muestraCam.position.set(0, muestraTy + d * 0.3, d); muestraCam.lookAt(0, muestraTy, 0);
+  if (muestraDiorama) {   // cámara del juego: inclinada y fija, como la de la partida
+    const c = muestraDioramaCentro;
+    muestraCam.position.set(c.x, Math.sin(TILT) * d, c.z + Math.cos(TILT) * d); muestraCam.lookAt(c.x, 0, c.z);
+  } else { muestraCam.position.set(0, muestraTy + d * 0.3, d); muestraCam.lookAt(0, muestraTy, 0); }
   renderer.setRenderTarget(null); renderer.render(muestraScene, muestraCam);
 }
 
@@ -238,7 +324,7 @@ function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
 }
 // Colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
 const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', X: '#4b5263' };
-const mapaFilas = (s) => s.id === 'V' ? s.map.map((f, r) => r === 14 ? f.slice(0, 9) + ',,,' + f.slice(12) : f) : s.map;   // sin muro al sur: la aldea queda rodeada de bosque por los cuatro lados (solo en el dibujo)
+const mapaFilas = (s) => s.id === 'V' ? s.map.map((f, r) => r === 14 ? '.........,,,........' : f) : s.map;   // sin muro al sur: la aldea queda rodeada de bosque por los cuatro lados (solo en el dibujo)
 // Plano del centro: las 9 pantallas con sus portales y, a la derecha, la aldea V casilla por casilla (mapa real de SCREENS).
 function drawPlanoCentro(g, W, H) {
   const V = mapaFilas(SCREENS.find((s) => s.id === 'V')), top = 70, bot = 74, avail = H - top - bot;

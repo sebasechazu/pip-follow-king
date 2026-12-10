@@ -405,3 +405,293 @@ function buildMarina() {   // Marina, pescadora de la costa: sombrero de lluvia 
 // Color de la capa de Pip según la ropa: [afuera, adentro]. La roja es la de siempre.
 const CAPE_COLORS = { 'capa-roja': [0xd64545, 0x9c2f2f], 'capa-arena': [0xe3bd74, 0xb98d45], 'capa-blanca': [0xf4f6fa, 0xc3cbd8], 'capa-azul': [0x2f6fd6, 0x1f4fa8] };
 
+// ============================================================
+//  DECORADO DE LAS REGIONES (muestra M4): el piso de cada región y sus piezas.
+//  Armado como el decorado del juego (un Builder por pantalla), para usar después en el juego tal cual.
+// ============================================================
+// Paleta del piso de cada región: base, claro y sombra.
+const REGION_PISO = {
+  selva: { base: '#2e5427', claro: '#3d6f30', sombra: '#1d3a1c' },
+  desierto: { base: '#d4ae6c', claro: '#e6cb96', sombra: '#bb9254' },
+  nieve: { base: '#e9f1fc', claro: '#ffffff', sombra: '#cfdff5' },
+  costa: { base: '#e3d0a2', claro: '#f0e0ba', sombra: '#c0a374' },
+};
+// La luz de cada región: hemisférica, sol y fondo.
+const REGION_LUZ = {
+  selva: { sky: 0xe8f7b0, gnd: 0x3d5c2a, hi: 0.85, sun: 0xfff0b0, si: 1.95, bg: 0x1d3020 },
+  desierto: { sky: 0xffeccb, gnd: 0x8a5f2e, hi: 0.9, sun: 0xfff2d0, si: 2.3, bg: 0x34261a },
+  nieve: { sky: 0xeaf4ff, gnd: 0x8fa4c4, hi: 0.9, sun: 0xf4faff, si: 2.0, bg: 0x27344a },
+  costa: { sky: 0xd8f2ff, gnd: 0x5f8890, hi: 0.9, sun: 0xfff8e8, si: 2.1, bg: 0x1b3240 },
+};
+// La orilla de la costa: línea suave que cruza la playa. El mar queda del lado de z=0 (el fondo del diorama).
+const costaLinea = (x) => 2.45 + 0.32 * Math.sin(x * 1.15 + 0.7) + 0.16 * Math.sin(x * 2.4 + 1.9);
+
+// Mancha suave de color: el parche porzones del piso del juego.
+function parcheColor(g, x, y, r, col, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col); gr.addColorStop(1, col + '00');   // se apaga en su propio color: si no, el degradado pasa por negro y el piso se ensucia
+  g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
+}
+
+// Pinta el piso de una región en un canvas de N×N casillas (px píxeles por casilla).
+// La fila 0 del canvas es z=0: el fondo del diorama, el lado contrario a la cámara.
+function pintarSueloRegion(g, region, N, px, seed = 7) {
+  const W = N * px, H = N * px, rnd = rng(seed), P = REGION_PISO[region];
+  g.fillStyle = P.base; g.fillRect(0, 0, W, H);
+  if (region === 'selva') {
+    for (let i = 0; i < 120; i++) parcheColor(g, rnd() * W, rnd() * H, 30 + rnd() * 110, rnd() < 0.5 ? P.claro : P.sombra, 0.22);
+    for (let i = 0; i < 800; i++) {   // pasto: hojas cortas
+      const x = rnd() * W, y = rnd() * H;
+      g.strokeStyle = rnd() < 0.4 ? 'rgba(120,180,85,0.35)' : 'rgba(22,58,22,0.4)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 5, y - 4 - rnd() * 6); g.stroke();
+    }
+    for (let i = 0; i < 50; i++) {   // hojas caídas
+      g.fillStyle = rnd() < 0.5 ? 'rgba(158,116,42,0.5)' : 'rgba(112,80,30,0.45)';
+      g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 5 + rnd() * 4, 2.5, rnd() * TAU, 0, TAU); g.fill();
+    }
+  } else if (region === 'desierto') {
+    for (let i = 0; i < 45; i++) parcheColor(g, rnd() * W, rnd() * H, 40 + rnd() * 130, rnd() < 0.5 ? P.claro : P.sombra, 0.2);
+    for (let b = 0; b < 34; b++) {   // ondas de duna: bandas suaves que cruzan la arena
+      const y0 = (b + 0.5) / 34 * H, amp = 5 + rnd() * 13, ph = rnd() * TAU, w = 4 + rnd() * 9;
+      g.strokeStyle = b % 2 ? 'rgba(255,242,208,0.24)' : 'rgba(148,108,58,0.18)'; g.lineWidth = w;
+      g.beginPath();
+      for (let x = 0; x <= W; x += 8) { const y = y0 + Math.sin(x / px * 1.3 + ph) * amp; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+    for (let i = 0; i < 1100; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(120,90,50,0.16)' : 'rgba(255,250,225,0.2)'; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+  } else if (region === 'nieve') {
+    for (let i = 0; i < 80; i++) parcheColor(g, rnd() * W, rnd() * H, 40 + rnd() * 140, rnd() < 0.5 ? P.claro : P.sombra, 0.22);
+    let hx = 0.7, hz = 5.5;   // huellas: dos pisadas por paso, siguiendo una curva
+    for (let i = 0; i < 12; i++) {
+      hx += 0.26 + rnd() * 0.12; hz -= 0.4 + rnd() * 0.12;
+      for (const s of [-1, 1]) {
+        g.fillStyle = 'rgba(138,164,205,0.72)';
+        g.beginPath(); g.ellipse((hx + s * 0.09) * px, hz * px, 4.5, 7, 0.25, 0, TAU); g.fill();
+      }
+    }
+    for (let i = 0; i < 600; i++) { g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+  } else {   // costa
+    for (let i = 0; i < 60; i++) parcheColor(g, rnd() * W, rnd() * H, 40 + rnd() * 130, rnd() < 0.5 ? P.claro : P.sombra, 0.2);
+    for (let x = 0; x < W; x++) {   // arena mojada: la franja que deja la marea
+      const gr = g.createLinearGradient(0, 0, 0, px * 0.75);
+      gr.addColorStop(0, 'rgba(148,124,84,0.55)'); gr.addColorStop(1, 'rgba(148,124,84,0)');
+      g.fillStyle = gr; g.fillRect(x, costaLinea(x / px) * px, 1, px * 0.75);
+    }
+    for (let i = 0; i < 900; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(150,120,70,0.14)' : 'rgba(255,252,235,0.22)'; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+  }
+}
+
+// ---- decorado de la selva ----
+// Palmera: tronco que se dobla y hojas grandes que caen.
+function palmera(B, x, z, h, rnd) {
+  const tronco = 0x8a6a42, hoja = 0x3f8a3a, hojaD = 0x2c6a2b;
+  const curva = (rnd() - 0.5) * 0.8, seg = 7;
+  for (let i = 0; i < seg; i++) {
+    const u = i / seg;
+    B.add(GEO.cyl, tronco, x + curva * u * u, h * (i + 0.5) / seg, z, 0.14 - u * 0.05, h / seg * 1.12, 0.14 - u * 0.05);
+  }
+  const tx = x + curva;
+  for (let i = 0; i < 8; i++) {   // hojas: cadenas de discos a lo largo de un arco que cae
+    const a = i / 8 * TAU + rnd() * 0.4, largo = 0.85 + rnd() * 0.5;
+    for (let k = 0; k < 6; k++) {
+      const u = (k + 1) / 6, d = u * largo;
+      B.add(GEO.sph, i % 2 ? hoja : hojaD, tx + Math.cos(a) * d, h + 0.06 - u * u * 0.6, z + Math.sin(a) * d,
+        0.3 * (1 - u * 0.55), 0.05, 0.2 * (1 - u * 0.6), -a);
+    }
+  }
+  for (let i = 0; i < 3; i++) B.add(GEO.sph, 0x6b4a26, tx + (rnd() - 0.5) * 0.22, h - 0.09, z + (rnd() - 0.5) * 0.22, 0.07);
+}
+// Árbol de hoja ancha: tronco grueso y copa de hojas grandes.
+function arbolAncho(B, x, z, h, rnd) {
+  const tronco = 0x6b4a2e, hoja = 0x2f7a35, hojaC = 0x479a42;
+  B.add(GEO.cyl, tronco, x, h * 0.34, z, 0.2, h * 0.68, 0.2);
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * TAU, d = 0.3 + rnd() * 0.28;
+    B.add(GEO.sph, i % 2 ? hoja : hojaC, x + Math.cos(a) * d, h * 0.76 + (rnd() - 0.5) * 0.22, z + Math.sin(a) * d, 0.46 + rnd() * 0.2, 0.26, 0.46 + rnd() * 0.2);
+  }
+  B.add(GEO.sph, hojaC, x, h * 0.9, z, 0.52, 0.28, 0.52);
+}
+// Helecho: mata de hojas bajas que se abren desde el suelo.
+function helecho(B, x, z, rnd) {
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * TAU + rnd() * 0.3, largo = 0.42 + rnd() * 0.3;
+    for (let k = 0; k < 5; k++) {
+      const u = (k + 1) / 5, d = u * largo;
+      B.add(GEO.sph, i % 2 ? 0x3f8a3a : 0x2f6b2c, x + Math.cos(a) * d, 0.1 + Math.sin(u * 2.4) * 0.18, z + Math.sin(a) * d,
+        0.26 * (1 - u * 0.5), 0.04, 0.14 * (1 - u * 0.6), -a);
+    }
+  }
+}
+// Liana: enredadera que cuelga de una rama.
+function liana(B, x, y, z, largo, rnd) {
+  const pts = [];
+  for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push([x + Math.sin(u * 4 + rnd()) * 0.09, y - u * largo, z + Math.cos(u * 3.2) * 0.07]); }
+  chain(B, 0x3f7a30, pts, 0.055, 0.028);
+}
+// Flor grande y de color fuerte: cinco pétalos y un centro.
+function florFuerte(B, x, z, color) {
+  B.add(GEO.cyl, 0x2f7a35, x, 0.16, z, 0.025, 0.32, 0.025);
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * TAU;
+    B.add(GEO.sph, color, x + Math.cos(a) * 0.1, 0.34, z + Math.sin(a) * 0.1, 0.13, 0.035, 0.07, -a);
+  }
+  B.add(GEO.sph, 0xffd23c, x, 0.36, z, 0.06, 0.05, 0.06);
+}
+// Charco: agua estancada en el pasto.
+function charco(B, x, z, r) {
+  B.add(GEO.cyl, 0x23412c, x, 0.015, z, r, 0.025, r * 0.78);
+}
+
+// ---- decorado del desierto ----
+// Cactus: cuerpo verde con dos brazos.
+function cactus(B, x, z, h, rnd) {
+  const verde = 0x4f8a3a, verdeD = 0x3a6a2b;
+  B.add(GEO.cyl, verde, x, h / 2, z, 0.17, h, 0.17);
+  B.add(GEO.sph, verdeD, x, h - 0.03, z, 0.16, 0.12, 0.16);
+  for (const s of [-1, 1]) {
+    const by = h * (0.28 + rnd() * 0.16), bx = x + s * 0.3;
+    B.add(GEO.cyl, verde, (x + bx) / 2, by, z, 0.1, 0.32, 0.1, 0, 0, s * Math.PI / 2);
+    B.add(GEO.cyl, verde, bx, by + 0.26, z, 0.1, 0.52, 0.1);
+    B.add(GEO.sph, verdeD, bx, by + 0.5, z, 0.1, 0.08, 0.1);
+  }
+}
+// Roca rojiza del desierto.
+function rocaDesierto(B, x, z, rnd) {
+  const c = [0xa85a34, 0x8e4a2c, 0xc07148];
+  for (let i = 0; i < 3; i++) {
+    const s = 0.18 + rnd() * 0.3;
+    B.add(GEO.lump, c[(rnd() * 3) | 0], x + (rnd() - 0.5) * 0.7, s * 0.32, z + (rnd() - 0.5) * 0.7, s, s * 0.68, s * 0.9, rnd() * 3);
+  }
+}
+// Huesos en la arena: un cráneo y dos huesos largos.
+function huesos(B, x, z, rnd) {
+  const hueso = 0xe8dfc4, hueco = 0x2a2620;
+  B.add(GEO.sph, hueso, x, 0.16, z, 0.16, 0.15, 0.18);
+  B.add(GEO.box, hueco, x - 0.06, 0.19, z + 0.13, 0.05, 0.05, 0.04);
+  B.add(GEO.box, hueco, x + 0.06, 0.19, z + 0.13, 0.05, 0.05, 0.04);
+  B.add(GEO.box, hueso, x, 0.11, z + 0.12, 0.17, 0.06, 0.1);
+  for (let i = 0; i < 2; i++) {
+    const a = rnd() * TAU;
+    B.add(GEO.cap, hueso, x + Math.cos(a) * 0.33, 0.07, z + Math.sin(a) * 0.33, 0.05, 0.24, 0.05, 0, 0, Math.PI / 2);
+  }
+}
+// Vasija de barro.
+function vasija(B, x, z) {
+  const barro = 0xb0663c, barroD = 0x8a4e2c;
+  B.add(GEO.cone, barro, x, 0.17, z, 0.18, 0.34, 0.18, 0, Math.PI);
+  B.add(GEO.cone, barroD, x, 0.4, z, 0.13, 0.3, 0.13);
+  B.add(GEO.tor, barro, x, 0.54, z, 0.14, 0.14, 0.07, 0, Math.PI / 2);
+}
+// Pedazo de la pirámide: hiladas de sillares que se achican y se retiran, como una esquina.
+function piramidePieza(B, x, z, rnd) {
+  const piedra = [0xd8b57a, 0xc9a468, 0xe0c48f];
+  for (let f = 0; f < 4; f++) {
+    const y = 0.24 + f * 0.38, s = 1 - f * 0.15;
+    for (let i = 0; i < 3; i++) B.add(GEO.box, piedra[(i + f) % 3], x + i * 0.62 * s, y, z - f * 0.2, 0.64 * s, 0.38, 0.64 * s, (rnd() - 0.5) * 0.1);
+  }
+}
+
+// ---- decorado de la nieve ----
+// Pino nevado: tronco y conos de hoja con la nieve encima.
+function pinoNevado(B, x, z, h) {
+  const tronco = 0x5c3a24, hoja = 0x2b5c3a, nieve = 0xf2f7ff;
+  B.add(GEO.cyl, tronco, x, h * 0.16, z, 0.1, h * 0.32, 0.1);
+  for (let i = 0; i < 3; i++) {
+    const r = 0.62 - i * 0.13, y = h * (0.34 + i * 0.2);
+    B.add(GEO.cone, hoja, x, y, z, r, h * 0.42, r);
+    B.add(GEO.cone, nieve, x, y + h * 0.1, z, r * 0.8, h * 0.3, r * 0.8);
+  }
+}
+// Roca con hielo: piedra, nieve encima y un cubito de hielo.
+function rocaHielo(B, x, z, rnd) {
+  const gris = [0x7d8794, 0x6b7684, 0x8d97a3], hielo = 0xa8d8f0, nieve = 0xf4f8ff;
+  for (let i = 0; i < 3; i++) {
+    const s = 0.2 + rnd() * 0.3;
+    B.add(GEO.lump, gris[(rnd() * 3) | 0], x + (rnd() - 0.5) * 0.6, s * 0.3, z + (rnd() - 0.5) * 0.6, s, s * 0.66, s * 0.9, rnd() * 3);
+  }
+  B.add(GEO.lump, nieve, x, 0.4, z, 0.32, 0.11, 0.32);
+  B.add(GEO.cone, hielo, x + 0.3, 0.18, z - 0.2, 0.09, 0.3, 0.09);
+}
+// Parche de hielo liso: el piso del puzzle, sin nada encima. Material propio, para que brille como el hielo.
+function buildHieloParche(x, z, r) {
+  const g = new THREE.Group();
+  const borde = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.1, r * 1.14, 0.04, 32), new THREE.MeshStandardMaterial({ color: 0x4f9fd0, roughness: 0.4 }));
+  borde.position.y = 0.02; g.add(borde);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.98, 0.05, 32), new THREE.MeshStandardMaterial({ color: 0x8fd8f5, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.88, envMapIntensity: 1.1 }));
+  m.position.y = 0.035; m.receiveShadow = true; g.add(m);
+  g.position.set(x, 0, z);
+  return g;
+}
+
+// ---- decorado de la costa ----
+// Concha: media palma con nervaduras.
+function concha(B, x, z, rnd) {
+  const c = rnd() < 0.5 ? 0xf6e3d0 : 0xf0c3b4;
+  B.add(GEO.cone, c, x, 0.05, z, 0.13, 0.1, 0.13, 0, Math.PI);
+  for (let i = 0; i < 4; i++) B.add(GEO.box, 0xd9a98c, x - 0.09 + i * 0.06, 0.09, z + 0.02, 0.015, 0.02, 0.15);
+}
+// Muelle de madera: tablones y postes, corto, entrando al mar.
+function muelle(B, x, z0, z1, rnd) {
+  const madera = 0x8a5a2b, maderaC = 0xa9743a, largo = z0 - z1, n = Math.max(3, Math.round(largo / 0.28));
+  for (let i = 0; i < n; i++) {
+    const z = z1 + (i + 0.5) * largo / n;
+    B.add(GEO.box, i % 2 ? madera : maderaC, x, 0.22, z, 0.9, 0.07, largo / n * 0.75);
+  }
+  for (const s of [-1, 1]) {
+    B.add(GEO.box, maderaC, x + s * 0.42, 0.17, (z0 + z1) / 2, 0.08, 0.08, largo);
+    for (let i = 0; i <= 2; i++) B.add(GEO.cyl, madera, x + s * 0.4, -0.12, z1 + i * largo / 2, 0.07, 0.72, 0.07);
+  }
+}
+
+// Pone el decorado de una región en un Builder, sobre un área de N×N casillas.
+// Las posiciones son fijas (la composición de la región) con un poco de azar.
+function decorRegion(B, region, N, rnd) {
+  const j = (v) => v + (rnd() - 0.5) * 0.26;
+  if (region === 'selva') {
+    arbolAncho(B, j(0.9), j(0.9), 2.3, rnd);
+    palmera(B, j(2.7), j(0.6), 2.7, rnd);
+    palmera(B, j(5.1), j(1.3), 2.2, rnd);
+    liana(B, 1.4, 2.05, 0.95, 1.15, rnd);
+    helecho(B, j(0.8), j(3.8), rnd);
+    helecho(B, j(5.2), j(3.5), rnd);
+    charco(B, j(3.5), j(4.4), 0.55);
+    [[1.5, 2.4, 0xe5484d], [3.9, 1.6, 0xff8a00], [4.8, 3.0, 0xd94fd0], [2.1, 4.6, 0xff5aa8], [1.1, 4.2, 0xffd23c], [5.4, 2.5, 0x9a3fe0]]
+      .forEach(([x, z, c]) => florFuerte(B, j(x), j(z), c));
+  } else if (region === 'desierto') {
+    piramidePieza(B, j(1.15), j(0.85), rnd);
+    cactus(B, j(3.0), j(1.1), 1.7, rnd);
+    cactus(B, j(5.2), j(1.7), 1.25, rnd);
+    rocaDesierto(B, j(5.3), j(3.2), rnd);
+    rocaDesierto(B, j(1.0), j(2.5), rnd);
+    huesos(B, j(3.7), j(3.8), rnd);
+    vasija(B, j(1.6), j(4.1));
+  } else if (region === 'nieve') {
+    pinoNevado(B, j(1.0), j(0.8), 2.3);
+    pinoNevado(B, j(3.2), j(0.5), 1.9);
+    pinoNevado(B, j(5.2), j(1.2), 2.5);
+    rocaHielo(B, j(5.1), j(3.5), rnd);
+    rocaHielo(B, j(0.7), j(2.8), rnd);
+  } else {   // el mar queda al fondo (z=0): la playa, las palmeras y las conchas van del lado de la cámara
+    palmera(B, j(0.9), j(3.1), 1.75, rnd);
+    palmera(B, j(5.1), j(2.9), 1.55, rnd);
+    muelle(B, 3.1, 3.3, 0.9, rnd);
+    [[2.4, 4.3], [3.9, 4.7], [1.2, 4.5], [4.7, 3.7], [2.8, 5.3]].forEach(([x, z]) => concha(B, j(x), j(z), rnd));
+  }
+}
+
+// El mar de la costa: la máscara de tierra (1 = tierra, 0 = agua) y el agua con el shader del juego.
+function buildAguaCosta(N, R = 16) {
+  const W = N * R, H = N * R, data = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const x = (i + 0.5) / R, z = (j + 0.5) / R;
+    data[j * W + i] = Math.round(clamp(0.5 + (z - costaLinea(x)) * R * 0.8, 0, 1) * 255);   // 1 = tierra (la playa), 0 = agua
+  }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  const m = waterMat(1);
+  m.uniforms.uLand.value = tex; m.uniforms.uWorld.value.set(N, N);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(N, N), m);
+  mesh.rotation.x = -Math.PI / 2; mesh.position.set(N / 2, 0.06, N / 2);
+  return mesh;
+}
+
