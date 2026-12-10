@@ -9,8 +9,8 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   keys.add(e.code);
   const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn && S.mode !== 'title') pressed.add(a);   // the key that starts the game is not an attack
-  if (e.code === 'KeyM') toggleMute();
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'shop') closeShop(); return; }
+  if (e.code === 'KeyM') mapaAlternar();   // el mapa grande: M ya no silencia
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'map') mapaCerrar(); else if (S.mode === 'shop') closeShop(); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
   else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });

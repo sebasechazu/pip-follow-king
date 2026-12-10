@@ -176,6 +176,7 @@ function resize() {
   const pw = Math.round(w * pr), ph = Math.round(h * pr);
   rt.setSize(pw, ph); postMat.uniforms.uPx.value.set(1 / pw, 1 / ph); postMat.uniforms.uMax.value = ph * 0.011;
   layoutTouch(vw, w, portrait);
+  mmDibujar();   // el minimapa y el mapa grande se redibujan al cambiar el tamaño
 }
 // Touch controls: centred in the free strip beside the stage when they fit, otherwise pinned to the edge over the game, faded.
 function layoutTouch(vw, w, portrait) {
@@ -191,9 +192,10 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   readInput();
   if (S.mode !== 'play') hidePrompt();   // end screens, pause and dialogue: no prompt left over from the last frame in play
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
-  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop');   // the box is at the bottom: keep the pads out of the way while it is open
+  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop' || S.mode === 'map');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
   if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
+  else if (S.mode === 'map') { if (S.fade) stepFade(dt); }   // el mapa grande está abierto: Pip no se mueve, el mundo sigue vivo
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
     S.endT -= dt;
@@ -206,6 +208,7 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   updateCamera(dt);
   if (S.toastT > 0 && (S.toastT -= dt) <= 0) toastEl.classList.remove('on');
   updateHUD();
+  minimapaUpdate();
   pressed.clear();
 }
 let last = performance.now(), fpsAcc = 0, fpsN = 0;

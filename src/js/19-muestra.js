@@ -234,24 +234,9 @@ function startMuestra() {
     'body.muestra #title,body.muestra:not(.juego) #touch,body.muestra:not(.juego) #mute,body.muestra:not(.juego) #full{display:none!important}' +
     '#muestra.juego #muestrainfo{display:none}' +
     '#muestrajuego{display:none;font-weight:800;font-size:14px;max-width:38%}' + '#muestra.juego #muestrajuego{display:block}' +
-    'body.muestra{--mm:calc(var(--u)*13);--mmr:calc(var(--u)*2);--mmt:calc(var(--u)*1.6);--b:calc(var(--u)*4.4)}' +
-    'body.muestra:has(#touch:not(.hidden)){--mm:calc(var(--px)*16);--mmr:calc(var(--px)*1);--mmt:calc(var(--px)*1);--b:calc(var(--px)*5.5)}' +
     'body.muestra #pads{height:calc(var(--px)*37)}' +   // el grupo de botones crece para que quepa el de cambio de arma
     '#bW{right:calc(var(--px)*3);bottom:calc(var(--px)*26.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}' +
-    '#mm{position:absolute;right:var(--mmr);top:var(--mmt);width:var(--mm);height:var(--mm);background:rgba(13,16,28,.6);border:calc(var(--u)*.25) solid rgba(255,255,255,.6);border-radius:calc(var(--u)*1);pointer-events:auto;overflow:hidden}' +
-    '#mm:not(.panel){opacity:.8}' +
-    'body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);border-radius:calc(var(--px)*1)}' +
     'body.muestra:not(.juego) #mmmenu{display:none}' +
-    '#mmmenu{position:absolute;right:calc(var(--mmr) + var(--mm) + var(--b)*.15);top:var(--mmt);display:flex;flex-direction:column;gap:calc(var(--b)*.15);z-index:6}' +
-    '#mmbtn{width:var(--b);height:var(--b);border-radius:50%;border:0;background:#1b2033cc;display:grid;place-items:center;padding:0}' +
-    '#mmbtn svg{width:55%;height:55%}' +
-    '#mmdrop{display:none;flex-direction:column;gap:calc(var(--b)*.15)}' +
-    '#mmmenu.open #mmdrop{display:flex}' +
-    '#mmdrop button{position:static}' +
-    '#mm.panel{inset:0;width:auto;height:auto;border:0;border-radius:0;background:rgba(13,16,28,.82);display:grid;place-items:center}' +
-    '#mm.panel>div{width:min(92cqw,150cqh);height:80cqh;display:flex;flex-direction:column;background:#141826;border-radius:calc(var(--u)*1.6);overflow:hidden}' +
-    '#mm canvas{width:100%;flex:1;min-height:0}' +
-    '#mm b{display:block;padding:6px 0 8px;text-align:center;font-size:max(13px,calc(var(--px)*2.4));color:#ffd23c}' +
     '#muestra2d{position:absolute;inset:0;width:100%;height:100%;background:#141826}' +
     '#muestrainfo{position:absolute;left:0;right:0;top:0;padding:8px 12px 14px;background:linear-gradient(#0d101cee,#0d101c00);color:#fff;text-align:center}' +
     '#muestrafila{display:flex;justify-content:center;align-items:baseline;gap:10px}' +
@@ -267,13 +252,6 @@ function startMuestra() {
     '<div id="muestrainfo"><div id="muestrafila"><b id="muestranom"></b><i id="muestranum"></i></div><span id="muestratxt"></span></div>' +
     '<div id="muestrabot"><button id="muestraant">Anterior</button><button id="muestramenos" aria-label="Alejar">&#8722;</button><button id="muestramas" aria-label="Acercar">+</button><button id="muestraatk">Ver ataque</button><button id="muestrasig">Siguiente</button><span id="muestrajuego"></span></div>';
   document.body.appendChild(ui);
-  // Menú desplegable de las piezas sobre el juego: un solo botón a la izquierda del minimapa, con los botones reales del HUD (pausa, pantalla completa y música) adentro.
-  const menu = document.createElement('div'); menu.id = 'mmmenu';
-  menu.innerHTML = '<button id="mmbtn" aria-label="Menú"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4" fill="#fff"/><circle cx="12" cy="12" r="2.4" fill="#fff"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></button><div id="mmdrop"></div>';
-  stage.appendChild(menu); $('mmdrop').append($('pbtn'), $('full'), $('mute'));
-  $('mmbtn').addEventListener('click', () => menu.classList.toggle('open'));
-  menu.addEventListener('click', (e) => { if (!e.target.closest('#mmbtn')) menu.classList.remove('open'); }, true);   // elegir uno cierra
-  addEventListener('pointerdown', (e) => { if (!menu.contains(e.target)) menu.classList.remove('open'); });   // tocar afuera cierra
 
   muestraScene = new THREE.Scene(); muestraScene.background = new THREE.Color(0x1c2032);   // sin el entorno del juego: luz más baja, ninguna pieza se lava
   muestraCam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
@@ -354,17 +332,17 @@ function muestraFitDiorama(bb) {
   muestraFit = hi * 1.05;
 }
 function muestraZoomSet(z) { muestraZoom = clamp(z, 0.6, 3); if (muestraPlano) drawPlano(); }
-function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); if (muestraJuego) muestraOverlay(MUESTRA[muestraIdx].mapa); else if (muestraDiorama && muestraPieza) muestraFitDiorama(new THREE.Box3().setFromObject(muestraPieza)); }
+function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); if (muestraJuego) mmDibujar(); else if (muestraDiorama && muestraPieza) muestraFitDiorama(new THREE.Box3().setFromObject(muestraPieza)); }
 // Piezas sobre el juego real: el mundo de newGame() con Pip en la plaza, el HUD y los botones visibles, y encima el minimapa o el mapa grande dentro del escenario.
 function muestraJuegoSet(on, mapa, arma) {
   muestraJuego = on;
   $('muestra').classList.toggle('juego', on); document.body.classList.toggle('juego', on);
   $('hud').classList.toggle('hidden', !on); $('pbtn').classList.toggle('hidden', !on);
-  $('mm')?.remove();
   if (muestraBotonArma) muestraBotonArma.classList.toggle('hidden', !arma);   // el botón de arma solo aparece en su pieza
-  if (!on) { stage.append($('mute'), $('pbtn'), $('full')); return; }   // fuera del juego los botones vuelven a su lugar
-  $('mmdrop').append($('pbtn'), $('full'), $('mute'));
+  if (!on) { mmSet('off'); return; }   // fuera del juego no hay minimapa
   newGame(); S.mode = 'muestra';
+  S.visited = ['V', 'F1', 'F3', 'F4'];   // las pantallas visitadas de la maqueta
+  const pf = S.screens.find((s) => s.id === 'F1'); if (pf) setPortal(pf, true);   // el portal norte, como en la maqueta
   const v = S.screens.find((s) => s.id === 'V');
   Object.assign(S.p, { x: v.ox + 10.5, z: v.oz + 9.5, coins: 12, acorns: 2 });   // Pip al pie de la fuente, en la plaza
   S.p.root.position.set(S.p.x, 0, S.p.z); S.cam.snap = true;
@@ -373,16 +351,7 @@ function muestraJuegoSet(on, mapa, arma) {
   muestraOverlay(mapa);
   if (arma) { muestraArmaBoton(); muestraArmaSet(false); }   // Pip arranca con la espada
 }
-function muestraOverlay(mapa) {   // el minimapa o el panel, como HTML dentro de #stage, con las medidas del HUD (--u / --px)
-  $('mm')?.remove();
-  const d = document.createElement('div'); d.id = 'mm'; if (mapa) d.className = 'panel';
-  d.innerHTML = mapa ? '<div><b>Tocá para cerrar</b><canvas></canvas></div>' : '<canvas></canvas>';   // el aviso va arriba: abajo lo tapa la barra de la galería
-  stage.appendChild(d);
-  const c = d.querySelector('canvas'), w = c.clientWidth, h = c.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (mapa) drawPlanoMundo(g, w, h, 10, 10, true); else drawMinimapa(g, w, h);
-}
+function muestraOverlay(mapa) { mmSet(mapa ? 'mapa' : 'mini'); }   // el minimapa o el panel del mapa grande: los del juego (16b-minimapa.js)
 function stepMuestra(dt) {   // un paso de la galería: gira la pieza, la anima y dibuja su escena
   if (muestraJuego) {   // el juego real: el mundo se anima y se dibuja como en la partida
     tick(dt);
@@ -408,54 +377,6 @@ function drawPlano() {
   g.translate(W / 2, H / 2); g.scale(muestraZoom, muestraZoom); g.translate(-W / 2, -H / 2);
   muestraPlano(g, W, H);
 }
-// Plano del mundo: 17×17 pantallas. Centro 3×3 en el medio; en cada lado la región (3×3) y su mazmorra, con un hueco entre ambas.
-// Los rótulos van por fuera de los bloques, con una línea guía; el del centro va dentro del bloque central.
-function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
-  const n = 17, c = Math.min((W - 24) / n, (H - top - bot) / n), ox = (W - c * n) / 2, oy = top + (H - top - bot - c * n) / 2;
-  const C = REGION_COLORS, X = (v) => ox + v * c, Y = (v) => oy + v * c;
-  for (const [x, y, w, h, col, osc] of [   // [x, y, ancho, alto, color, color alternado]
-    [7, 7, 3, 3, '#8a8f9c', '#6b7080'],
-    [7, 4, 3, 3, cssHex(C.selva), '#3d9a39'], [7, 0, 3, 4, '#2f7a34', '#245c28'],
-    [10, 7, 3, 3, cssHex(C.desierto), '#c9832c'], [13, 7, 4, 3, '#a86a22', '#8a5519'],
-    [4, 7, 3, 3, cssHex(C.nieve), '#6fbfe6'], [0, 7, 4, 3, '#4f8fb0', '#3d7392'],
-    [7, 10, 3, 3, cssHex(C.costa), '#2768bd'], [7, 13, 3, 4, '#1f4f9a', '#183e7c'],
-  ]) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { g.fillStyle = (i + j) % 2 ? col : osc; g.fillRect(X(x + i) + 1, Y(y + j) + 1, c - 2, c - 2); }   // cada pantalla es un cuadradito
-  const hueco = Math.max(3, c * 0.45);   // separación entre cada región y su mazmorra
-  g.fillStyle = '#141826';
-  g.fillRect(X(7), Y(4) - hueco / 2, 3 * c, hueco); g.fillRect(X(7), Y(13) - hueco / 2, 3 * c, hueco);
-  g.fillRect(X(4) - hueco / 2, Y(7), hueco, 3 * c); g.fillRect(X(13) - hueco / 2, Y(7), hueco, 3 * c);
-  const rotulo = (lineas, x, y, izq, col, bx, by) => {   // texto fuera del bloque, con línea guía hasta el bloque
-    g.font = 'bold 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    const w = Math.max(...lineas.map((l) => g.measureText(l).width)), x0 = izq ? x : x - w, h = lineas.length * 13;
-    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(izq ? x0 - 4 : x0 + w + 4, y); g.stroke();
-    lineas.forEach((l, i) => { g.fillStyle = i ? '#dfe5f2' : col; g.fillText(l, x0, y - h / 2 + 7 + i * 13); });
-  };
-  rotulo(['Selva'], X(10.4), Y(5.5), true, cssHex(C.selva), X(10), Y(5.5));
-  rotulo(['Templo', 'Rey Gloomcrown'], X(10.4), Y(2), true, cssHex(C.selva), X(10), Y(2));
-  rotulo(['Nieve'], X(6.6), Y(6.2), false, cssHex(C.nieve), X(5.5), Y(7));
-  rotulo(['Castillo', 'Oso'], X(3.6), Y(6.2), false, cssHex(C.nieve), X(2), Y(7));
-  rotulo(['Desierto'], X(10.2), Y(10.9), true, cssHex(C.desierto), X(11.5), Y(10));
-  rotulo(['Pirámide', 'Escorpión'], X(13), Y(12.9), true, cssHex(C.desierto), X(14.5), Y(10));
-  rotulo(['Costa'], X(6.6), Y(11.5), false, cssHex(C.costa), X(7), Y(11.5));
-  rotulo(['Fortaleza', 'Cangrejo'], X(6.6), Y(14.5), false, cssHex(C.costa), X(7), Y(14.5));
-  const fs = clamp(c * 0.72, 9, 12);   // rótulo del centro, dentro del bloque central
-  g.fillStyle = 'rgba(13,16,28,.88)'; g.fillRect(X(7) + 2, Y(8.5) - fs - 5, 3 * c - 4, 2 * fs + 10);
-  g.font = 'bold ' + fs + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffd23c'; g.fillText('Centro', X(8.5), Y(8.5) - fs / 2 - 1); g.fillStyle = '#fff'; g.fillText('Aldea', X(8.5), Y(8.5) + fs / 2 + 1);
-  [[8.5, 7, 'selva'], [10, 8.5, 'desierto'], [7, 8.5, 'nieve'], [8.5, 10, 'costa']].forEach(([px, py, k], i) => {   // portales, en el borde del centro
-    const abierto = !juego || i === 0;   // en el juego: el norte abierto y los otros tres cerrados
-    g.beginPath(); g.arc(X(px), Y(py), c * 0.5, 0, TAU); g.fillStyle = abierto ? cssHex(C[k]) : cssHex(GEM_OFF); g.fill();
-    g.lineWidth = 2; g.strokeStyle = abierto ? '#fff' : '#8a90a8'; g.stroke();
-  });
-  if (juego) {   // la región actual resaltada y las 4 gemas vacías, en el hueco de arriba a la izquierda
-    g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(7), Y(7), 3 * c, 3 * c);
-    g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));
-    REGION_ORDER.forEach((k, i) => { g.beginPath(); g.arc(X(0.55 + i * 0.8), Y(2.4), c * 0.3, 0, TAU); g.fillStyle = cssHex(GEM_OFF); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#8a90a8'; g.stroke(); });
-  }
-}
-// Colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
-const mapaFilas = (s) => s.map;
 // Plano del centro: las 9 pantallas con sus portales y, a la derecha, la aldea V casilla por casilla (mapa real de SCREENS).
 function drawPlanoCentro(g, W, H) {
   const V = mapaFilas(SCREENS.find((s) => s.id === 'V')), top = 70, bot = 74, avail = H - top - bot;
@@ -488,24 +409,6 @@ function drawPlanoCentro(g, W, H) {
   const lx = gx + lado + 16, ly = gy + 8, it = [[col.h, 'Casa'], [col[','], 'Camino'], [col['.'], 'Pasto'], [col.u, 'Fuente'], ['#ff8a00', 'NPC'], ['#8a5a2b', 'Tablón'], ['#4fc34a', 'Mojón'], ['#fff', 'Lote libre']];
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'bold 12px system-ui, sans-serif';
   it.forEach(([cc, txt], i) => { const y = ly + i * 20; g.fillStyle = cc; g.fillRect(lx, y - 6, 12, 12); g.fillStyle = '#fff'; g.fillText(txt, lx + 18, y); });
-}
-// ---- minimapa de la región del centro ----
-// Las 9 pantallas en 3×3 con el terreno simplificado (los colores del plano del centro, sin detalles): visitadas dibujadas, el resto oscuro; la actual con borde;
-// el portal norte de F1 con su color porque ya se vio; Pip en su posición real dentro de la pantalla actual.
-const MINIMAPA_IDS = [['F3', 'F1', 'F2'], ['F4', 'V', 'F5'], ['F6', 'F7', 'F8']], MINIMAPA_VISTAS = ['V', 'F1', 'F3', 'F4'];
-function drawMinimapa(g, W, H) {
-  const scr = S.screen, p = W * 0.05, c = (Math.min(W, H) - p * 2) / 3, punto = (cx, cy, r, color, borde) => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = color; g.fill(); g.lineWidth = Math.max(1, c * 0.07); g.strokeStyle = borde; g.stroke(); };
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
-    const id = MINIMAPA_IDS[j][i], x = p + i * c, y = p + j * c, vista = MINIMAPA_VISTAS.includes(id);
-    if (vista) {
-      const m = mapaFilas(S.screens.find((s) => s.id === id)), tw = c / SW, th = c / SH;   // una casilla es un rectángulo de color plano
-      for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) { g.fillStyle = MAPA_COL[m[r][k]] || MAPA_COL['.']; g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5); }
-    } else { g.fillStyle = '#1b2030'; g.fillRect(x + 1, y + 1, c - 2, c - 2); }
-    g.lineWidth = 1; g.strokeStyle = vista ? '#e6ebf7' : '#454d66'; g.strokeRect(x + 1.5, y + 1.5, c - 3, c - 3);
-    if (id === scr.id) { g.lineWidth = Math.max(2, c * 0.1); g.strokeStyle = '#ffd23c'; g.strokeRect(x + 1, y + 1, c - 2, c - 2); }
-  }
-  punto(p + 1.5 * c, p, c * 0.2, cssHex(REGION_COLORS.selva), '#fff');   // portal norte de F1
-  punto(p + c + clamp((S.p.x - scr.ox) / SW, 0, 1) * c, p + c + clamp((S.p.z - scr.oz) / SH, 0, 1) * c, Math.max(3, c * 0.18), '#ffd23c', '#fff');   // Pip
 }
 window.__muestra = { show: (i) => muestraShow(i), atk: (v) => muestraAtkSet(v), idx: () => muestraIdx, rot: (a) => { if (muestraPieza) muestraPieza.rotation.y = a; }, conSapo: () => { const t = buildToad().root; t.position.set(1.3, 0.2, 0); muestraScene.add(t); } };   // para las capturas
 if (MUESTRA_ON) startMuestra();

@@ -53,6 +53,7 @@ function restart() {
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)
+  if (on && S.mode === 'map') mapaCerrar();   // el mapa grande se cierra antes de la pausa
   if (on && S.mode !== 'play') return;
   if (!on && S.mode !== 'pause') return;
   S.mode = on ? 'pause' : 'play';

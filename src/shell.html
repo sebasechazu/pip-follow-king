@@ -31,7 +31,7 @@ canvas{display:block;width:100%;height:100%}
 #obj{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--u)*1.6);width:max-content;max-width:34%;text-align:center;font-size:calc(var(--u)*1.9);font-weight:700;background:#1b2033b0;padding:calc(var(--u)*.6) calc(var(--u)*1.2);border-radius:calc(var(--u)*1.2);text-shadow:0 1px 0 #000}
 #obj:empty{display:none}
 #hud:has(#bossbar:not(.hidden)) #obj{top:calc(var(--u)*7.4)}
-#bossbar{position:absolute;right:calc(var(--u)*8);top:calc(var(--u)*1.4);width:38%;text-align:center}
+#bossbar{position:absolute;right:calc(var(--mmr) + var(--mm) + var(--u)*1.2);top:calc(var(--u)*1.4);width:38%;text-align:center}
 #bossname{font-weight:900;font-size:calc(var(--u)*2.2);letter-spacing:.06em;text-shadow:0 2px 0 #000}
 .bar{height:calc(var(--u)*1.6);background:#1b2033;border-radius:99px;overflow:hidden;border:calc(var(--u)*.25) solid #1b2033;margin-top:calc(var(--u)*.4)}
 .bar i{display:block;height:100%;width:100%;background:linear-gradient(#ff7aa8,#e0326e);transition:width .2s}
@@ -94,7 +94,7 @@ body:has(#touch:not(.hidden)) #full{right:calc(var(--px)*7.25)}
 body:has(#touch:not(.hidden)) #pbtn{right:calc(var(--px)*13.5)}
 body:has(#touch:not(.hidden)) #obj{top:calc(var(--px)*1.8);font-size:calc(var(--px)*2.2);padding:calc(var(--px)*.6) calc(var(--px)*1.2);border-radius:calc(var(--px)*1.2);max-width:44%}
 body:has(#touch:not(.hidden)) #hud:has(#bossbar:not(.hidden)) #obj{top:calc(var(--px)*1.8)}
-body:has(#touch:not(.hidden)) #bossbar{right:calc(var(--px)*1);top:calc(var(--px)*7.25);width:40%}
+body:has(#touch:not(.hidden)) #bossbar{right:calc(var(--mmr) + var(--mm) + var(--px)*1);top:calc(var(--px)*7.25);width:40%}
 body:has(#touch:not(.hidden)) #bossname{font-size:calc(var(--px)*2.2)}
 body:has(#touch:not(.hidden)) .bar{height:calc(var(--px)*1.5)}
 body:has(#touch:not(.hidden)) #dlg{font-size:calc(var(--px)*4.4);padding:calc(var(--px)*5) calc(var(--px)*8) calc(var(--px)*4) calc(var(--px)*5);border-radius:calc(var(--px)*4)}
@@ -136,6 +136,23 @@ body:has(#touch:not(.hidden)) #shopmsg{font-size:calc(var(--px)*3.4)}
 #upd .btn{margin:0;font-size:inherit;padding:0 calc(var(--px)*2.6);min-height:44px;box-shadow:0 calc(var(--px)*.5) 0 #c2410c}
 #updno{min-width:44px;min-height:44px;border:0;border-radius:50%;background:none;color:#fff;font:inherit;font-weight:900;cursor:pointer}
 body:has(#dlg:not(.hidden)) #upd{display:none}
+
+/* minimapa arriba a la derecha, mapa grande y menú desplegable a su izquierda */
+body{--mm:calc(var(--u)*13);--mmr:calc(var(--u)*2);--mmt:calc(var(--u)*1.6);--mmb:calc(var(--u)*4.4)}
+body:has(#touch:not(.hidden)){--mm:calc(var(--px)*16);--mmr:calc(var(--px)*1);--mmt:calc(var(--px)*1);--mmb:calc(var(--px)*5.5)}
+#mm{position:absolute;right:var(--mmr);top:var(--mmt);width:var(--mm);height:var(--mm);background:rgba(13,16,28,.6);border:calc(var(--u)*.25) solid rgba(255,255,255,.6);border-radius:calc(var(--u)*1);pointer-events:auto;overflow:hidden;z-index:4}
+#mm:not(.panel){opacity:.8}
+body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);border-radius:calc(var(--px)*1)}
+#mmmenu{position:absolute;right:calc(var(--mmr) + var(--mm) + var(--mmb)*.15);top:var(--mmt);display:flex;flex-direction:column;gap:calc(var(--mmb)*.15);z-index:6}
+#mmbtn{width:var(--mmb);height:var(--mmb);border-radius:50%;border:0;background:#1b2033cc;display:grid;place-items:center;padding:0;cursor:pointer}
+#mmbtn svg{width:55%;height:55%}
+#mmdrop{display:none;flex-direction:column;gap:calc(var(--mmb)*.15)}
+#mmmenu.open #mmdrop{display:flex}
+#mmdrop button{position:static}
+#mm.panel{inset:0;width:auto;height:auto;border:0;border-radius:0;background:rgba(13,16,28,.82);display:grid;place-items:center}
+#mm.panel>div{width:min(92cqw,150cqh);height:80cqh;display:flex;flex-direction:column;background:#141826;border-radius:calc(var(--u)*1.6);overflow:hidden}
+#mm canvas{width:100%;flex:1;min-height:0}
+#mm b{display:block;padding:6px 0 8px;text-align:center;font-size:max(13px,calc(var(--px)*2.4));color:#ffd23c}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;font-size:18px;line-height:1.5}
 </style>
 </head>
@@ -155,9 +172,14 @@ body:has(#dlg:not(.hidden)) #upd{display:none}
     <div id="toast"></div>
     <div id="prompt"></div>
   </div>
-  <button id="mute" title="Silenciar (M)">&#9835;</button>
-  <button id="pbtn" class="hidden" title="Pausa (P o Esc)" aria-label="Pausa"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
-  <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+  <div id="mmmenu">
+    <button id="mmbtn" title="Menú" aria-label="Menú"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4" fill="#fff"/><circle cx="12" cy="12" r="2.4" fill="#fff"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></button>
+    <div id="mmdrop">
+      <button id="pbtn" class="hidden" title="Pausa (P o Esc)" aria-label="Pausa"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+      <button id="mute" title="Silenciar">&#9835;</button>
+    </div>
+  </div>
   <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
   <div id="shop" class="overlay hidden">
     <div class="shophead">
@@ -187,7 +209,7 @@ body:has(#dlg:not(.hidden)) #upd{display:none}
       <button class="btn alt" id="no">Cancelar</button>
     </div>
     <a class="btn alt" id="muestralink" href="?muestra">Ver muestra</a>
-    <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> silenciar</div>
+    <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> mapa</div>
   </div>
   <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><div id="pausems"></div><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
   <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button class="btn" id="again">Jugar de nuevo</button></div>

@@ -137,6 +137,7 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
   S.dead = [...ids(d.dead)].filter(id => known.has(id.split(':')[0]));   // old saves without the field, or junk in it: everybody alive
   S.visited = [...ids(d.visited)].filter(id => known.has(id));   // the screens already visited
+  if (!S.visited.length) { S.visited = [d.screen.id]; const hm = homeScreen(); if (hm && !S.visited.includes(hm.id)) S.visited.push(hm.id); }   // an old save with no visited list: the current screen and the village
   const def = home ? null : SCREENS.find(s => s.id === d.screen.id), rid = def ? def.region : 'centro';
   S.regionState = {};   // el estado viejo se descarta: abajo va el del guardado
   if (S.region.id !== rid) armRegion(rid);   // la partida puede estar en otra región: se arma esa y el resto queda para cuando se cruce

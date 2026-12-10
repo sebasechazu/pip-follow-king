@@ -31,7 +31,7 @@ canvas{display:block;width:100%;height:100%}
 #obj{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--u)*1.6);width:max-content;max-width:34%;text-align:center;font-size:calc(var(--u)*1.9);font-weight:700;background:#1b2033b0;padding:calc(var(--u)*.6) calc(var(--u)*1.2);border-radius:calc(var(--u)*1.2);text-shadow:0 1px 0 #000}
 #obj:empty{display:none}
 #hud:has(#bossbar:not(.hidden)) #obj{top:calc(var(--u)*7.4)}
-#bossbar{position:absolute;right:calc(var(--u)*8);top:calc(var(--u)*1.4);width:38%;text-align:center}
+#bossbar{position:absolute;right:calc(var(--mmr) + var(--mm) + var(--u)*1.2);top:calc(var(--u)*1.4);width:38%;text-align:center}
 #bossname{font-weight:900;font-size:calc(var(--u)*2.2);letter-spacing:.06em;text-shadow:0 2px 0 #000}
 .bar{height:calc(var(--u)*1.6);background:#1b2033;border-radius:99px;overflow:hidden;border:calc(var(--u)*.25) solid #1b2033;margin-top:calc(var(--u)*.4)}
 .bar i{display:block;height:100%;width:100%;background:linear-gradient(#ff7aa8,#e0326e);transition:width .2s}
@@ -94,7 +94,7 @@ body:has(#touch:not(.hidden)) #full{right:calc(var(--px)*7.25)}
 body:has(#touch:not(.hidden)) #pbtn{right:calc(var(--px)*13.5)}
 body:has(#touch:not(.hidden)) #obj{top:calc(var(--px)*1.8);font-size:calc(var(--px)*2.2);padding:calc(var(--px)*.6) calc(var(--px)*1.2);border-radius:calc(var(--px)*1.2);max-width:44%}
 body:has(#touch:not(.hidden)) #hud:has(#bossbar:not(.hidden)) #obj{top:calc(var(--px)*1.8)}
-body:has(#touch:not(.hidden)) #bossbar{right:calc(var(--px)*1);top:calc(var(--px)*7.25);width:40%}
+body:has(#touch:not(.hidden)) #bossbar{right:calc(var(--mmr) + var(--mm) + var(--px)*1);top:calc(var(--px)*7.25);width:40%}
 body:has(#touch:not(.hidden)) #bossname{font-size:calc(var(--px)*2.2)}
 body:has(#touch:not(.hidden)) .bar{height:calc(var(--px)*1.5)}
 body:has(#touch:not(.hidden)) #dlg{font-size:calc(var(--px)*4.4);padding:calc(var(--px)*5) calc(var(--px)*8) calc(var(--px)*4) calc(var(--px)*5);border-radius:calc(var(--px)*4)}
@@ -136,6 +136,23 @@ body:has(#touch:not(.hidden)) #shopmsg{font-size:calc(var(--px)*3.4)}
 #upd .btn{margin:0;font-size:inherit;padding:0 calc(var(--px)*2.6);min-height:44px;box-shadow:0 calc(var(--px)*.5) 0 #c2410c}
 #updno{min-width:44px;min-height:44px;border:0;border-radius:50%;background:none;color:#fff;font:inherit;font-weight:900;cursor:pointer}
 body:has(#dlg:not(.hidden)) #upd{display:none}
+
+/* minimapa arriba a la derecha, mapa grande y menú desplegable a su izquierda */
+body{--mm:calc(var(--u)*13);--mmr:calc(var(--u)*2);--mmt:calc(var(--u)*1.6);--mmb:calc(var(--u)*4.4)}
+body:has(#touch:not(.hidden)){--mm:calc(var(--px)*16);--mmr:calc(var(--px)*1);--mmt:calc(var(--px)*1);--mmb:calc(var(--px)*5.5)}
+#mm{position:absolute;right:var(--mmr);top:var(--mmt);width:var(--mm);height:var(--mm);background:rgba(13,16,28,.6);border:calc(var(--u)*.25) solid rgba(255,255,255,.6);border-radius:calc(var(--u)*1);pointer-events:auto;overflow:hidden;z-index:4}
+#mm:not(.panel){opacity:.8}
+body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);border-radius:calc(var(--px)*1)}
+#mmmenu{position:absolute;right:calc(var(--mmr) + var(--mm) + var(--mmb)*.15);top:var(--mmt);display:flex;flex-direction:column;gap:calc(var(--mmb)*.15);z-index:6}
+#mmbtn{width:var(--mmb);height:var(--mmb);border-radius:50%;border:0;background:#1b2033cc;display:grid;place-items:center;padding:0;cursor:pointer}
+#mmbtn svg{width:55%;height:55%}
+#mmdrop{display:none;flex-direction:column;gap:calc(var(--mmb)*.15)}
+#mmmenu.open #mmdrop{display:flex}
+#mmdrop button{position:static}
+#mm.panel{inset:0;width:auto;height:auto;border:0;border-radius:0;background:rgba(13,16,28,.82);display:grid;place-items:center}
+#mm.panel>div{width:min(92cqw,150cqh);height:80cqh;display:flex;flex-direction:column;background:#141826;border-radius:calc(var(--u)*1.6);overflow:hidden}
+#mm canvas{width:100%;flex:1;min-height:0}
+#mm b{display:block;padding:6px 0 8px;text-align:center;font-size:max(13px,calc(var(--px)*2.4));color:#ffd23c}
 #err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8%;font-size:18px;line-height:1.5}
 </style>
 </head>
@@ -155,9 +172,14 @@ body:has(#dlg:not(.hidden)) #upd{display:none}
     <div id="toast"></div>
     <div id="prompt"></div>
   </div>
-  <button id="mute" title="Silenciar (M)">&#9835;</button>
-  <button id="pbtn" class="hidden" title="Pausa (P o Esc)" aria-label="Pausa"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
-  <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+  <div id="mmmenu">
+    <button id="mmbtn" title="Menú" aria-label="Menú"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4" fill="#fff"/><circle cx="12" cy="12" r="2.4" fill="#fff"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></button>
+    <div id="mmdrop">
+      <button id="pbtn" class="hidden" title="Pausa (P o Esc)" aria-label="Pausa"><svg viewBox="0 0 24 24"><path fill="#fff" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <button id="full" class="hidden" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="3" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+      <button id="mute" title="Silenciar">&#9835;</button>
+    </div>
+  </div>
   <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
   <div id="shop" class="overlay hidden">
     <div class="shophead">
@@ -187,7 +209,7 @@ body:has(#dlg:not(.hidden)) #upd{display:none}
       <button class="btn alt" id="no">Cancelar</button>
     </div>
     <a class="btn alt" id="muestralink" href="?muestra">Ver muestra</a>
-    <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> silenciar</div>
+    <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> mapa</div>
   </div>
   <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><div id="pausems"></div><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
   <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button class="btn" id="again">Jugar de nuevo</button></div>
@@ -2976,7 +2998,7 @@ function buildScreen(def, idx) {
   scr.group.position.set(scr.ox, 0, scr.oz);
   const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
-  const pRow = def.map.findIndex(r => r.includes('O')), pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla
+  const pRow = def.portal ? def.map.findIndex(r => r.includes('O')) : -1, pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla (solo en las pantallas con portal)
   const nearPortal = (x, z) => pCol >= 0 && ((x === pCol && Math.abs(z - pRow) <= 3) || (z === pRow && Math.abs(x - pCol) <= 3));   // alrededor del portal no hay ni árboles ni arbustos
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
@@ -3051,10 +3073,6 @@ function buildScreen(def, idx) {
         const d = { kind: 'door', gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeTempleDoor()), label: 'Examinar' };
         scr.doors.push(d); scr.interact.push(d); break;
       }
-      case 'O': {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia adentro de la pantalla
-        const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
-        pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
-      }
       case 'j': put(buildMojon(REGION_COLORS[z === 0 ? 'selva' : x === 0 ? 'nieve' : x === SW - 1 ? 'desierto' : 'costa'])); break;   // mojón del color del portal de ese lado
       case 'c': { const c = { kind: 'chest', x: wx, z: wz, hx: 0.38, hz: 0.3, open: false, mesh: put(makeChest()), label: 'Abrir', content: def.chest || 'coins' }; scr.chests.push(c); scr.interact.push(c); break; }
       case 's': { const s = { kind: 'sign', x: wx, z: wz, hx: 0.3, hz: 0.2, mesh: put(makeSign()), label: 'Leer', text: def.sign }; scr.signs.push(s); scr.interact.push(s); break; }
@@ -3063,7 +3081,11 @@ function buildScreen(def, idx) {
       case 'm': addCrates(B, lx, lz, rnd); break;
       case 'l': addLamp(B, lx, lz); break;
       case 'o': addStump(B, lx, lz, rnd); break;
-      case 'M': case 'N': case 'O': case 'T': case 'L': {
+      case 'M': case 'N': case 'O': case 'T': case 'L': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
+        if (ch === 'O' && def.portal) {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia dentro de la pantalla
+          const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
+          pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
+        }
         const def2 = NPCS[ch], m = buildPerson(def2), n = { ...m, kind: 'npc', id: ch, name: def2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: def2.after,
           home: { x: wx, z: wz }, roam: def2.roam, st: 'idle', t: rnd() * 2, ph: 0, wave: 0, tx: wx, tz: wz };
         put(n.root); scr.npcs.push(n); scr.interact.push(n); break;
@@ -3134,7 +3156,13 @@ function buildOutskirts() {
     }
     else for (let z = sz === 4 ? 1.5 : 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // forest side: pines only: cheap, and they read as thick forest from a distance
       const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
-      if (PORTAL_TILES.some(t => Math.abs(t.x - (sx * SW + px)) < 5 && Math.abs(t.z - (sz * SH + pz)) < 5)) continue;   // los pinos de afuera no tapan los portales
+      if (PORTAL_TILES.some(t => Math.abs(t.x - (sx * SW + px)) < 3.5 && Math.abs(t.z - (sz * SH + pz)) < 3.5)) {   // los pinos de afuera no tapan los portales, pero el terreno no queda una franja lisa: matas, arbustos y piedras
+        const k = rnd();
+        if (k < 0.6) { const s = 0.9 + rnd() * 0.9; for (const [dx, dz] of [[0, 0], [0.3, 0.14], [-0.24, 0.2], [0.12, -0.26]]) B.add(GEO.pyr, GREENS[(rnd() * GREENS.length) | 0], px + dx * s, 0.22 * s, pz + dz * s, 0.1 * s, 0.55 * s, 0.1 * s, rnd() * 3, 0.3); }   // matas de pasto
+        else if (k < 0.88) { const s = 0.5 + rnd() * 0.45; B.add(GEO.lump, GREENS[(rnd() * GREENS.length) | 0], px, s * 0.25, pz, s, s * 0.55, s, rnd() * 3); }   // arbustos
+        else { const s = 0.35 + rnd() * 0.3; B.add(GEO.lump, STONE[(rnd() * 4) | 0], px, s * 0.2, pz, s, s * 0.5, s * 0.8, rnd() * 3); }   // piedras
+        continue;
+      }
       B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
       for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
     }
@@ -4239,6 +4267,7 @@ function restart() {
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)
+  if (on && S.mode === 'map') mapaCerrar();   // el mapa grande se cierra antes de la pausa
   if (on && S.mode !== 'play') return;
   if (!on && S.mode !== 'pause') return;
   S.mode = on ? 'pause' : 'play';
@@ -4255,7 +4284,168 @@ function quitToMenu() {   // pause -> title: the game is saved first, so the tit
   newGame(); showTitle();
 }
 
-// ---- keyboard ----
+// ============================================================
+//  MINIMAPA, MAPA GRANDE Y MENÚ DESPLEGABLE
+//  La maqueta de la galería (19-muestra.js) se llama desde acá.
+// ============================================================
+
+// Los colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
+const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
+const mapaFilas = (s) => s.map;
+
+// El minimapa: la región actual con el terreno simplificado (los colores del plano del centro, sin detalles).
+// Solo las pantallas visitadas; el resto queda oscuro. La actual con borde y Pip como punto.
+function minimapaGeo(W, H) {
+  const reg = S.region, p = W * 0.05;
+  const c = Math.min((W - p * 2) / reg.cols, (H - p * 2) / reg.rows);
+  return { c, ox: (W - c * reg.cols) / 2, oy: (H - c * reg.rows) / 2 };
+}
+function mmPunto(g, cx, cy, r, color, borde) {
+  g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = color; g.fill();
+  g.lineWidth = Math.max(1, r * 0.35); g.strokeStyle = borde; g.stroke();
+}
+function minimapaTerreno(g, W, H) {   // las pantallas: visitadas con su terreno, el resto oscuro; la actual con borde
+  const { c, ox, oy } = minimapaGeo(W, H), reg = S.region;
+  for (const s of S.screens) {
+    const x = ox + s.sx * c, y = oy + (s.sz - reg.z0) * c, vista = S.visited.includes(s.id);
+    if (vista) {
+      const m = mapaFilas(s), tw = c / SW, th = c / SH;   // una casilla es un rectángulo de color plano
+      for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) { g.fillStyle = MAPA_COL[m[r][k]] || MAPA_COL['.']; g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5); }
+    } else { g.fillStyle = '#1b2030'; g.fillRect(x + 1, y + 1, c - 2, c - 2); }
+    g.lineWidth = 1; g.strokeStyle = vista ? '#e6ebf7' : '#454d66'; g.strokeRect(x + 1.5, y + 1.5, c - 3, c - 3);
+    if (s.id === S.screen.id) { g.lineWidth = Math.max(2, c * 0.1); g.strokeStyle = '#ffd23c'; g.strokeRect(x + 1, y + 1, c - 2, c - 2); }
+  }
+}
+function minimapaMarcas(g, W, H) {   // Pip, los portales que se vieron y la sala del jefe
+  const { c, ox, oy } = minimapaGeo(W, H), reg = S.region, scr = S.screen;
+  for (const s of S.screens) {
+    if (!S.visited.includes(s.id)) continue;   // lo que no se vio no aparece
+    const x = ox + s.sx * c, y = oy + (s.sz - reg.z0) * c;
+    if (s.portal) mmPunto(g, x + clamp((s.portal.x - s.ox) / SW, 0, 1) * c, y + clamp((s.portal.z - s.oz) / SH, 0, 1) * c, c * 0.2, s.portal.open ? cssHex(REGION_COLORS[s.portal.region]) : cssHex(GEM_OFF), '#fff');
+    if (SCREENS.find(d => d.id === s.id)?.isBoss) mmPunto(g, x + c * 0.82, y + c * 0.18, c * 0.15, '#ff5c7a', '#fff');   // la sala del jefe, en la esquina: Pip no la tapa
+  }
+  mmPunto(g, ox + scr.sx * c + clamp((S.p.x - scr.ox) / SW, 0, 1) * c, oy + (scr.sz - reg.z0) * c + clamp((S.p.z - scr.oz) / SH, 0, 1) * c, Math.max(3, c * 0.18), '#ffd23c', '#fff');
+}
+function drawMinimapa(g, W, H) { minimapaTerreno(g, W, H); minimapaMarcas(g, W, H); }
+
+// El plano del mundo: las 5 regiones con su mazmorra. En el juego: la región actual resaltada, los portales abiertos y las gemas encendidas.
+const REGION_BLOQUES = { centro: [[7, 7, 3, 3]], norte: [[7, 0, 3, 4]], este: [[10, 7, 3, 3]], oeste: [[4, 7, 3, 3]], sur: [[7, 10, 3, 3]] };   // el bloque de cada región en el plano
+const PORTALES_CENTRO = { selva: 'F1', desierto: 'F5', nieve: 'F4', costa: 'F7' };   // el portal de cada lado del centro
+const GEM_FLAGS = { selva: 'bossDead' };   // el jefe de cada región enciende su gema
+function portalAbierto(id) {   // el portal está abierto si se lo abrió en esta partida (la región armada o la que quedó en el estado)
+  const d = SCREENS.find(x => x.id === id); if (!d || !d.portal) return false;
+  if (S.region && S.region.id === d.region) { const s = S.screens.find(x => x.id === id); if (s && s.portal) return !!s.portal.open; }
+  const st = S.regionState[d.region]; return !!(st && st.seal);
+}
+function gemasEncendidas() { return REGION_ORDER.filter(k => GEM_FLAGS[k] && S.flags[GEM_FLAGS[k]]); }
+function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
+  const n = 17, c = Math.min((W - 24) / n, (H - top - bot) / n), ox = (W - c * n) / 2, oy = top + (H - top - bot - c * n) / 2;
+  const C = REGION_COLORS, X = (v) => ox + v * c, Y = (v) => oy + v * c;
+  for (const [x, y, w, h, col, osc] of [   // [x, y, ancho, alto, color, color alternado]
+    [7, 7, 3, 3, '#8a8f9c', '#6b7080'],
+    [7, 4, 3, 3, cssHex(C.selva), '#3d9a39'], [7, 0, 3, 4, '#2f7a34', '#245c28'],
+    [10, 7, 3, 3, cssHex(C.desierto), '#c9832c'], [13, 7, 4, 3, '#a86a22', '#8a5519'],
+    [4, 7, 3, 3, cssHex(C.nieve), '#6fbfe6'], [0, 7, 4, 3, '#4f8fb0', '#3d7392'],
+    [7, 10, 3, 3, cssHex(C.costa), '#2768bd'], [7, 13, 3, 4, '#1f4f9a', '#183e7c'],
+  ]) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { g.fillStyle = (i + j) % 2 ? col : osc; g.fillRect(X(x + i) + 1, Y(y + j) + 1, c - 2, c - 2); }   // cada pantalla es un cuadradito
+  const hueco = Math.max(3, c * 0.45);   // separación entre cada región y su mazmorra
+  g.fillStyle = '#141826';
+  g.fillRect(X(7), Y(4) - hueco / 2, 3 * c, hueco); g.fillRect(X(7), Y(13) - hueco / 2, 3 * c, hueco);
+  g.fillRect(X(4) - hueco / 2, Y(7), hueco, 3 * c); g.fillRect(X(13) - hueco / 2, Y(7), hueco, 3 * c);
+  const rotulo = (lineas, x, y, izq, col, bx, by) => {   // texto fuera del bloque, con línea guía hasta el bloque
+    g.font = 'bold 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const w = Math.max(...lineas.map((l) => g.measureText(l).width)), x0 = izq ? x : x - w, h = lineas.length * 13;
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(izq ? x0 - 4 : x0 + w + 4, y); g.stroke();
+    lineas.forEach((l, i) => { g.fillStyle = i ? '#dfe5f2' : col; g.fillText(l, x0, y - h / 2 + 7 + i * 13); });
+  };
+  rotulo(['Selva'], X(10.4), Y(5.5), true, cssHex(C.selva), X(10), Y(5.5));
+  rotulo(['Templo', 'Rey Gloomcrown'], X(10.4), Y(2), true, cssHex(C.selva), X(10), Y(2));
+  rotulo(['Nieve'], X(6.6), Y(6.2), false, cssHex(C.nieve), X(5.5), Y(7));
+  rotulo(['Castillo', 'Oso'], X(3.6), Y(6.2), false, cssHex(C.nieve), X(2), Y(7));
+  rotulo(['Desierto'], X(10.2), Y(10.9), true, cssHex(C.desierto), X(11.5), Y(10));
+  rotulo(['Pirámide', 'Escorpión'], X(13), Y(12.9), true, cssHex(C.desierto), X(14.5), Y(10));
+  rotulo(['Costa'], X(6.6), Y(11.5), false, cssHex(C.costa), X(7), Y(11.5));
+  rotulo(['Fortaleza', 'Cangrejo'], X(6.6), Y(14.5), false, cssHex(C.costa), X(7), Y(14.5));
+  const fs = clamp(c * 0.72, 9, 12);   // rótulo del centro, dentro del bloque central
+  g.fillStyle = 'rgba(13,16,28,.88)'; g.fillRect(X(7) + 2, Y(8.5) - fs - 5, 3 * c - 4, 2 * fs + 10);
+  g.font = 'bold ' + fs + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffd23c'; g.fillText('Centro', X(8.5), Y(8.5) - fs / 2 - 1); g.fillStyle = '#fff'; g.fillText('Aldea', X(8.5), Y(8.5) + fs / 2 + 1);
+  [[8.5, 7, 'selva'], [10, 8.5, 'desierto'], [7, 8.5, 'nieve'], [8.5, 10, 'costa']].forEach(([px, py, k]) => {   // portales, en el borde del centro
+    const abierto = !juego || portalAbierto(PORTALES_CENTRO[k]);   // en el juego: solo los abiertos; en la galería, el del norte
+    g.beginPath(); g.arc(X(px), Y(py), c * 0.5, 0, TAU); g.fillStyle = abierto ? cssHex(C[k]) : cssHex(GEM_OFF); g.fill();
+    g.lineWidth = 2; g.strokeStyle = abierto ? '#fff' : '#8a90a8'; g.stroke();
+  });
+  if (juego) {   // la región actual resaltada y las gemas (encendidas las de los jefes ya vencidos), en el hueco de arriba a la izquierda
+    for (const [x, y, w, h] of (REGION_BLOQUES[S.region ? S.region.id : 'centro'] || [])) { g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(x), Y(y), w * c, h * c); }
+    g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));
+    const enc = gemasEncendidas();
+    REGION_ORDER.forEach((k, i) => { g.beginPath(); g.arc(X(0.55 + i * 0.8), Y(2.4), c * 0.3, 0, TAU); g.fillStyle = enc.includes(k) ? cssHex(C[k]) : cssHex(GEM_OFF); g.fill(); g.lineWidth = 1.5; g.strokeStyle = enc.includes(k) ? '#fff' : '#8a90a8'; g.stroke(); });
+  }
+}
+
+// ---- el minimapa y el mapa grande en el juego ----
+let mmModo = 'off', mmCanvas = null, mmCtx = null, mmTerr = document.createElement('canvas'), mmTerrKey = '';
+function mmSet(modo) {   // 'off' (nada), 'mini' (el minimapa chico) o 'mapa' (el panel del mapa grande)
+  if (mmModo === modo) return;
+  mmModo = modo;
+  const d = $('mm');
+  d.classList.toggle('hidden', modo === 'off');
+  d.classList.toggle('panel', modo === 'mapa');
+  d.innerHTML = modo === 'mapa' ? '<div><b>Tocá para cerrar</b><canvas></canvas></div>' : '<canvas></canvas>';
+  mmCanvas = d.querySelector('canvas'); mmCtx = mmCanvas.getContext('2d');
+  mmTerrKey = '';
+  mmDibujar();
+}
+function mmDibujar() {
+  if (!mmCanvas || mmModo === 'off' || !S.region) return;
+  const w = mmCanvas.clientWidth, h = mmCanvas.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2), pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+  if (mmCanvas.width !== pw || mmCanvas.height !== ph) { mmCanvas.width = pw; mmCanvas.height = ph; }
+  mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (mmModo === 'mapa') { drawPlanoMundo(mmCtx, w, h, 10, 10, true); return; }
+  // el terreno se dibuja una sola vez (por región y visitadas); cada frame solo Pip y los portales
+  const key = S.region.id + '|' + S.visited.join(',') + '|' + S.screen.id + '|' + w + 'x' + h;
+  if (key !== mmTerrKey) {
+    mmTerrKey = key;
+    mmTerr.width = pw; mmTerr.height = ph;
+    const tg = mmTerr.getContext('2d'); tg.setTransform(dpr, 0, 0, dpr, 0, 0); tg.clearRect(0, 0, w, h);
+    minimapaTerreno(tg, w, h);
+  }
+  mmCtx.clearRect(0, 0, w, h);
+  mmCtx.drawImage(mmTerr, 0, 0, w, h);
+  minimapaMarcas(mmCtx, w, h);
+}
+function mapaAbrir() {   // el mapa grande: el juego queda quieto detrás
+  if (MUESTRA_ON || S.mode !== 'play') return;
+  S.mode = 'map';
+  keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;
+  mmSet('mapa');
+}
+function mapaCerrar() {
+  if (S.mode !== 'map') return;
+  S.mode = 'play';
+  mmSet('mini');
+}
+function mapaAlternar() { if (S.mode === 'map') mapaCerrar(); else mapaAbrir(); }
+function minimapaUpdate() {   // cada frame: qué se ve en la esquina y si el minimapa se redibuja
+  if (MUESTRA_ON) return;   // la galería dibuja su propio minimapa
+  const jugando = S.mode === 'play' || S.mode === 'dialog' || S.mode === 'map';
+  $('mmmenu').classList.toggle('hidden', !jugando);
+  const modo = S.mode === 'map' ? 'mapa' : jugando ? 'mini' : 'off';
+  if (modo !== mmModo) { mmSet(modo); return; }
+  if (modo === 'mini') mmDibujar();   // Pip se mueve: el minimapa cambia
+}
+function minimapaInit() {
+  const d = document.createElement('div'); d.id = 'mm'; d.classList.add('hidden');
+  stage.appendChild(d);
+  const menu = $('mmmenu');
+  $('mmbtn').addEventListener('click', () => menu.classList.toggle('open'));
+  menu.addEventListener('click', (e) => { if (!e.target.closest('#mmbtn')) menu.classList.remove('open'); }, true);   // elegir uno cierra
+  addEventListener('pointerdown', (e) => { if (!menu.contains(e.target)) menu.classList.remove('open'); });   // tocar afuera cierra
+  d.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (MUESTRA_ON) return; if (mmModo === 'mapa') mapaCerrar(); else mapaAbrir(); });
+}
+minimapaInit();// ---- keyboard ----
 const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: false }, tj = { x: 0, z: 0, b: false };
 const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact' };
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE']);
@@ -4266,8 +4456,8 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   keys.add(e.code);
   const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn && S.mode !== 'title') pressed.add(a);   // the key that starts the game is not an attack
-  if (e.code === 'KeyM') toggleMute();
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'shop') closeShop(); return; }
+  if (e.code === 'KeyM') mapaAlternar();   // el mapa grande: M ya no silencia
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'map') mapaCerrar(); else if (S.mode === 'shop') closeShop(); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
   else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });
@@ -4451,6 +4641,7 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
   S.dead = [...ids(d.dead)].filter(id => known.has(id.split(':')[0]));   // old saves without the field, or junk in it: everybody alive
   S.visited = [...ids(d.visited)].filter(id => known.has(id));   // the screens already visited
+  if (!S.visited.length) { S.visited = [d.screen.id]; const hm = homeScreen(); if (hm && !S.visited.includes(hm.id)) S.visited.push(hm.id); }   // an old save with no visited list: the current screen and the village
   const def = home ? null : SCREENS.find(s => s.id === d.screen.id), rid = def ? def.region : 'centro';
   S.regionState = {};   // el estado viejo se descarta: abajo va el del guardado
   if (S.region.id !== rid) armRegion(rid);   // la partida puede estar en otra región: se arma esa y el resto queda para cuando se cruce
@@ -4659,6 +4850,7 @@ function resize() {
   const pw = Math.round(w * pr), ph = Math.round(h * pr);
   rt.setSize(pw, ph); postMat.uniforms.uPx.value.set(1 / pw, 1 / ph); postMat.uniforms.uMax.value = ph * 0.011;
   layoutTouch(vw, w, portrait);
+  mmDibujar();   // el minimapa y el mapa grande se redibujan al cambiar el tamaño
 }
 // Touch controls: centred in the free strip beside the stage when they fit, otherwise pinned to the edge over the game, faded.
 function layoutTouch(vw, w, portrait) {
@@ -4674,9 +4866,10 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   readInput();
   if (S.mode !== 'play') hidePrompt();   // end screens, pause and dialogue: no prompt left over from the last frame in play
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
-  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop');   // the box is at the bottom: keep the pads out of the way while it is open
+  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop' || S.mode === 'map');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
   if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
+  else if (S.mode === 'map') { if (S.fade) stepFade(dt); }   // el mapa grande está abierto: Pip no se mueve, el mundo sigue vivo
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
     S.endT -= dt;
@@ -4689,6 +4882,7 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   updateCamera(dt);
   if (S.toastT > 0 && (S.toastT -= dt) <= 0) toastEl.classList.remove('on');
   updateHUD();
+  minimapaUpdate();
   pressed.clear();
 }
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
@@ -5039,24 +5233,9 @@ function startMuestra() {
     'body.muestra #title,body.muestra:not(.juego) #touch,body.muestra:not(.juego) #mute,body.muestra:not(.juego) #full{display:none!important}' +
     '#muestra.juego #muestrainfo{display:none}' +
     '#muestrajuego{display:none;font-weight:800;font-size:14px;max-width:38%}' + '#muestra.juego #muestrajuego{display:block}' +
-    'body.muestra{--mm:calc(var(--u)*13);--mmr:calc(var(--u)*2);--mmt:calc(var(--u)*1.6);--b:calc(var(--u)*4.4)}' +
-    'body.muestra:has(#touch:not(.hidden)){--mm:calc(var(--px)*16);--mmr:calc(var(--px)*1);--mmt:calc(var(--px)*1);--b:calc(var(--px)*5.5)}' +
     'body.muestra #pads{height:calc(var(--px)*37)}' +   // el grupo de botones crece para que quepa el de cambio de arma
     '#bW{right:calc(var(--px)*3);bottom:calc(var(--px)*26.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}' +
-    '#mm{position:absolute;right:var(--mmr);top:var(--mmt);width:var(--mm);height:var(--mm);background:rgba(13,16,28,.6);border:calc(var(--u)*.25) solid rgba(255,255,255,.6);border-radius:calc(var(--u)*1);pointer-events:auto;overflow:hidden}' +
-    '#mm:not(.panel){opacity:.8}' +
-    'body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);border-radius:calc(var(--px)*1)}' +
     'body.muestra:not(.juego) #mmmenu{display:none}' +
-    '#mmmenu{position:absolute;right:calc(var(--mmr) + var(--mm) + var(--b)*.15);top:var(--mmt);display:flex;flex-direction:column;gap:calc(var(--b)*.15);z-index:6}' +
-    '#mmbtn{width:var(--b);height:var(--b);border-radius:50%;border:0;background:#1b2033cc;display:grid;place-items:center;padding:0}' +
-    '#mmbtn svg{width:55%;height:55%}' +
-    '#mmdrop{display:none;flex-direction:column;gap:calc(var(--b)*.15)}' +
-    '#mmmenu.open #mmdrop{display:flex}' +
-    '#mmdrop button{position:static}' +
-    '#mm.panel{inset:0;width:auto;height:auto;border:0;border-radius:0;background:rgba(13,16,28,.82);display:grid;place-items:center}' +
-    '#mm.panel>div{width:min(92cqw,150cqh);height:80cqh;display:flex;flex-direction:column;background:#141826;border-radius:calc(var(--u)*1.6);overflow:hidden}' +
-    '#mm canvas{width:100%;flex:1;min-height:0}' +
-    '#mm b{display:block;padding:6px 0 8px;text-align:center;font-size:max(13px,calc(var(--px)*2.4));color:#ffd23c}' +
     '#muestra2d{position:absolute;inset:0;width:100%;height:100%;background:#141826}' +
     '#muestrainfo{position:absolute;left:0;right:0;top:0;padding:8px 12px 14px;background:linear-gradient(#0d101cee,#0d101c00);color:#fff;text-align:center}' +
     '#muestrafila{display:flex;justify-content:center;align-items:baseline;gap:10px}' +
@@ -5072,13 +5251,6 @@ function startMuestra() {
     '<div id="muestrainfo"><div id="muestrafila"><b id="muestranom"></b><i id="muestranum"></i></div><span id="muestratxt"></span></div>' +
     '<div id="muestrabot"><button id="muestraant">Anterior</button><button id="muestramenos" aria-label="Alejar">&#8722;</button><button id="muestramas" aria-label="Acercar">+</button><button id="muestraatk">Ver ataque</button><button id="muestrasig">Siguiente</button><span id="muestrajuego"></span></div>';
   document.body.appendChild(ui);
-  // Menú desplegable de las piezas sobre el juego: un solo botón a la izquierda del minimapa, con los botones reales del HUD (pausa, pantalla completa y música) adentro.
-  const menu = document.createElement('div'); menu.id = 'mmmenu';
-  menu.innerHTML = '<button id="mmbtn" aria-label="Menú"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.4" fill="#fff"/><circle cx="12" cy="12" r="2.4" fill="#fff"/><circle cx="19" cy="12" r="2.4" fill="#fff"/></svg></button><div id="mmdrop"></div>';
-  stage.appendChild(menu); $('mmdrop').append($('pbtn'), $('full'), $('mute'));
-  $('mmbtn').addEventListener('click', () => menu.classList.toggle('open'));
-  menu.addEventListener('click', (e) => { if (!e.target.closest('#mmbtn')) menu.classList.remove('open'); }, true);   // elegir uno cierra
-  addEventListener('pointerdown', (e) => { if (!menu.contains(e.target)) menu.classList.remove('open'); });   // tocar afuera cierra
 
   muestraScene = new THREE.Scene(); muestraScene.background = new THREE.Color(0x1c2032);   // sin el entorno del juego: luz más baja, ninguna pieza se lava
   muestraCam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
@@ -5159,17 +5331,17 @@ function muestraFitDiorama(bb) {
   muestraFit = hi * 1.05;
 }
 function muestraZoomSet(z) { muestraZoom = clamp(z, 0.6, 3); if (muestraPlano) drawPlano(); }
-function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); if (muestraJuego) muestraOverlay(MUESTRA[muestraIdx].mapa); else if (muestraDiorama && muestraPieza) muestraFitDiorama(new THREE.Box3().setFromObject(muestraPieza)); }
+function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); if (muestraJuego) mmDibujar(); else if (muestraDiorama && muestraPieza) muestraFitDiorama(new THREE.Box3().setFromObject(muestraPieza)); }
 // Piezas sobre el juego real: el mundo de newGame() con Pip en la plaza, el HUD y los botones visibles, y encima el minimapa o el mapa grande dentro del escenario.
 function muestraJuegoSet(on, mapa, arma) {
   muestraJuego = on;
   $('muestra').classList.toggle('juego', on); document.body.classList.toggle('juego', on);
   $('hud').classList.toggle('hidden', !on); $('pbtn').classList.toggle('hidden', !on);
-  $('mm')?.remove();
   if (muestraBotonArma) muestraBotonArma.classList.toggle('hidden', !arma);   // el botón de arma solo aparece en su pieza
-  if (!on) { stage.append($('mute'), $('pbtn'), $('full')); return; }   // fuera del juego los botones vuelven a su lugar
-  $('mmdrop').append($('pbtn'), $('full'), $('mute'));
+  if (!on) { mmSet('off'); return; }   // fuera del juego no hay minimapa
   newGame(); S.mode = 'muestra';
+  S.visited = ['V', 'F1', 'F3', 'F4'];   // las pantallas visitadas de la maqueta
+  const pf = S.screens.find((s) => s.id === 'F1'); if (pf) setPortal(pf, true);   // el portal norte, como en la maqueta
   const v = S.screens.find((s) => s.id === 'V');
   Object.assign(S.p, { x: v.ox + 10.5, z: v.oz + 9.5, coins: 12, acorns: 2 });   // Pip al pie de la fuente, en la plaza
   S.p.root.position.set(S.p.x, 0, S.p.z); S.cam.snap = true;
@@ -5178,16 +5350,7 @@ function muestraJuegoSet(on, mapa, arma) {
   muestraOverlay(mapa);
   if (arma) { muestraArmaBoton(); muestraArmaSet(false); }   // Pip arranca con la espada
 }
-function muestraOverlay(mapa) {   // el minimapa o el panel, como HTML dentro de #stage, con las medidas del HUD (--u / --px)
-  $('mm')?.remove();
-  const d = document.createElement('div'); d.id = 'mm'; if (mapa) d.className = 'panel';
-  d.innerHTML = mapa ? '<div><b>Tocá para cerrar</b><canvas></canvas></div>' : '<canvas></canvas>';   // el aviso va arriba: abajo lo tapa la barra de la galería
-  stage.appendChild(d);
-  const c = d.querySelector('canvas'), w = c.clientWidth, h = c.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (mapa) drawPlanoMundo(g, w, h, 10, 10, true); else drawMinimapa(g, w, h);
-}
+function muestraOverlay(mapa) { mmSet(mapa ? 'mapa' : 'mini'); }   // el minimapa o el panel del mapa grande: los del juego (16b-minimapa.js)
 function stepMuestra(dt) {   // un paso de la galería: gira la pieza, la anima y dibuja su escena
   if (muestraJuego) {   // el juego real: el mundo se anima y se dibuja como en la partida
     tick(dt);
@@ -5213,54 +5376,6 @@ function drawPlano() {
   g.translate(W / 2, H / 2); g.scale(muestraZoom, muestraZoom); g.translate(-W / 2, -H / 2);
   muestraPlano(g, W, H);
 }
-// Plano del mundo: 17×17 pantallas. Centro 3×3 en el medio; en cada lado la región (3×3) y su mazmorra, con un hueco entre ambas.
-// Los rótulos van por fuera de los bloques, con una línea guía; el del centro va dentro del bloque central.
-function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
-  const n = 17, c = Math.min((W - 24) / n, (H - top - bot) / n), ox = (W - c * n) / 2, oy = top + (H - top - bot - c * n) / 2;
-  const C = REGION_COLORS, X = (v) => ox + v * c, Y = (v) => oy + v * c;
-  for (const [x, y, w, h, col, osc] of [   // [x, y, ancho, alto, color, color alternado]
-    [7, 7, 3, 3, '#8a8f9c', '#6b7080'],
-    [7, 4, 3, 3, cssHex(C.selva), '#3d9a39'], [7, 0, 3, 4, '#2f7a34', '#245c28'],
-    [10, 7, 3, 3, cssHex(C.desierto), '#c9832c'], [13, 7, 4, 3, '#a86a22', '#8a5519'],
-    [4, 7, 3, 3, cssHex(C.nieve), '#6fbfe6'], [0, 7, 4, 3, '#4f8fb0', '#3d7392'],
-    [7, 10, 3, 3, cssHex(C.costa), '#2768bd'], [7, 13, 3, 4, '#1f4f9a', '#183e7c'],
-  ]) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { g.fillStyle = (i + j) % 2 ? col : osc; g.fillRect(X(x + i) + 1, Y(y + j) + 1, c - 2, c - 2); }   // cada pantalla es un cuadradito
-  const hueco = Math.max(3, c * 0.45);   // separación entre cada región y su mazmorra
-  g.fillStyle = '#141826';
-  g.fillRect(X(7), Y(4) - hueco / 2, 3 * c, hueco); g.fillRect(X(7), Y(13) - hueco / 2, 3 * c, hueco);
-  g.fillRect(X(4) - hueco / 2, Y(7), hueco, 3 * c); g.fillRect(X(13) - hueco / 2, Y(7), hueco, 3 * c);
-  const rotulo = (lineas, x, y, izq, col, bx, by) => {   // texto fuera del bloque, con línea guía hasta el bloque
-    g.font = 'bold 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    const w = Math.max(...lineas.map((l) => g.measureText(l).width)), x0 = izq ? x : x - w, h = lineas.length * 13;
-    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(izq ? x0 - 4 : x0 + w + 4, y); g.stroke();
-    lineas.forEach((l, i) => { g.fillStyle = i ? '#dfe5f2' : col; g.fillText(l, x0, y - h / 2 + 7 + i * 13); });
-  };
-  rotulo(['Selva'], X(10.4), Y(5.5), true, cssHex(C.selva), X(10), Y(5.5));
-  rotulo(['Templo', 'Rey Gloomcrown'], X(10.4), Y(2), true, cssHex(C.selva), X(10), Y(2));
-  rotulo(['Nieve'], X(6.6), Y(6.2), false, cssHex(C.nieve), X(5.5), Y(7));
-  rotulo(['Castillo', 'Oso'], X(3.6), Y(6.2), false, cssHex(C.nieve), X(2), Y(7));
-  rotulo(['Desierto'], X(10.2), Y(10.9), true, cssHex(C.desierto), X(11.5), Y(10));
-  rotulo(['Pirámide', 'Escorpión'], X(13), Y(12.9), true, cssHex(C.desierto), X(14.5), Y(10));
-  rotulo(['Costa'], X(6.6), Y(11.5), false, cssHex(C.costa), X(7), Y(11.5));
-  rotulo(['Fortaleza', 'Cangrejo'], X(6.6), Y(14.5), false, cssHex(C.costa), X(7), Y(14.5));
-  const fs = clamp(c * 0.72, 9, 12);   // rótulo del centro, dentro del bloque central
-  g.fillStyle = 'rgba(13,16,28,.88)'; g.fillRect(X(7) + 2, Y(8.5) - fs - 5, 3 * c - 4, 2 * fs + 10);
-  g.font = 'bold ' + fs + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffd23c'; g.fillText('Centro', X(8.5), Y(8.5) - fs / 2 - 1); g.fillStyle = '#fff'; g.fillText('Aldea', X(8.5), Y(8.5) + fs / 2 + 1);
-  [[8.5, 7, 'selva'], [10, 8.5, 'desierto'], [7, 8.5, 'nieve'], [8.5, 10, 'costa']].forEach(([px, py, k], i) => {   // portales, en el borde del centro
-    const abierto = !juego || i === 0;   // en el juego: el norte abierto y los otros tres cerrados
-    g.beginPath(); g.arc(X(px), Y(py), c * 0.5, 0, TAU); g.fillStyle = abierto ? cssHex(C[k]) : cssHex(GEM_OFF); g.fill();
-    g.lineWidth = 2; g.strokeStyle = abierto ? '#fff' : '#8a90a8'; g.stroke();
-  });
-  if (juego) {   // la región actual resaltada y las 4 gemas vacías, en el hueco de arriba a la izquierda
-    g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(7), Y(7), 3 * c, 3 * c);
-    g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));
-    REGION_ORDER.forEach((k, i) => { g.beginPath(); g.arc(X(0.55 + i * 0.8), Y(2.4), c * 0.3, 0, TAU); g.fillStyle = cssHex(GEM_OFF); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#8a90a8'; g.stroke(); });
-  }
-}
-// Colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
-const mapaFilas = (s) => s.map;
 // Plano del centro: las 9 pantallas con sus portales y, a la derecha, la aldea V casilla por casilla (mapa real de SCREENS).
 function drawPlanoCentro(g, W, H) {
   const V = mapaFilas(SCREENS.find((s) => s.id === 'V')), top = 70, bot = 74, avail = H - top - bot;
@@ -5293,24 +5408,6 @@ function drawPlanoCentro(g, W, H) {
   const lx = gx + lado + 16, ly = gy + 8, it = [[col.h, 'Casa'], [col[','], 'Camino'], [col['.'], 'Pasto'], [col.u, 'Fuente'], ['#ff8a00', 'NPC'], ['#8a5a2b', 'Tablón'], ['#4fc34a', 'Mojón'], ['#fff', 'Lote libre']];
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'bold 12px system-ui, sans-serif';
   it.forEach(([cc, txt], i) => { const y = ly + i * 20; g.fillStyle = cc; g.fillRect(lx, y - 6, 12, 12); g.fillStyle = '#fff'; g.fillText(txt, lx + 18, y); });
-}
-// ---- minimapa de la región del centro ----
-// Las 9 pantallas en 3×3 con el terreno simplificado (los colores del plano del centro, sin detalles): visitadas dibujadas, el resto oscuro; la actual con borde;
-// el portal norte de F1 con su color porque ya se vio; Pip en su posición real dentro de la pantalla actual.
-const MINIMAPA_IDS = [['F3', 'F1', 'F2'], ['F4', 'V', 'F5'], ['F6', 'F7', 'F8']], MINIMAPA_VISTAS = ['V', 'F1', 'F3', 'F4'];
-function drawMinimapa(g, W, H) {
-  const scr = S.screen, p = W * 0.05, c = (Math.min(W, H) - p * 2) / 3, punto = (cx, cy, r, color, borde) => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = color; g.fill(); g.lineWidth = Math.max(1, c * 0.07); g.strokeStyle = borde; g.stroke(); };
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
-    const id = MINIMAPA_IDS[j][i], x = p + i * c, y = p + j * c, vista = MINIMAPA_VISTAS.includes(id);
-    if (vista) {
-      const m = mapaFilas(S.screens.find((s) => s.id === id)), tw = c / SW, th = c / SH;   // una casilla es un rectángulo de color plano
-      for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) { g.fillStyle = MAPA_COL[m[r][k]] || MAPA_COL['.']; g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5); }
-    } else { g.fillStyle = '#1b2030'; g.fillRect(x + 1, y + 1, c - 2, c - 2); }
-    g.lineWidth = 1; g.strokeStyle = vista ? '#e6ebf7' : '#454d66'; g.strokeRect(x + 1.5, y + 1.5, c - 3, c - 3);
-    if (id === scr.id) { g.lineWidth = Math.max(2, c * 0.1); g.strokeStyle = '#ffd23c'; g.strokeRect(x + 1, y + 1, c - 2, c - 2); }
-  }
-  punto(p + 1.5 * c, p, c * 0.2, cssHex(REGION_COLORS.selva), '#fff');   // portal norte de F1
-  punto(p + c + clamp((S.p.x - scr.ox) / SW, 0, 1) * c, p + c + clamp((S.p.z - scr.oz) / SH, 0, 1) * c, Math.max(3, c * 0.18), '#ffd23c', '#fff');   // Pip
 }
 window.__muestra = { show: (i) => muestraShow(i), atk: (v) => muestraAtkSet(v), idx: () => muestraIdx, rot: (a) => { if (muestraPieza) muestraPieza.rotation.y = a; }, conSapo: () => { const t = buildToad().root; t.position.set(1.3, 0.2, 0); muestraScene.add(t); } };   // para las capturas
 if (MUESTRA_ON) startMuestra();

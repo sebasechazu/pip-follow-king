@@ -72,7 +72,7 @@ En cada una, "afuera" son 9 pantallas y la mazmorra 12.
 | 0b ✔ | Regiones: `SCREENS` por región, armar y soltar una sola, validación por región. | Se pasa entre centro-bosque y templo con fundido; tiempo de armado visible en la pausa. |
 | 0c ✔ | Guardado v3 con migración, `.bak`, estado por región, banderas de jefes. | Una partida v2 real continúa donde estaba. |
 | 1a ✔ | Centro 3×3 (`F6`–`F8`, aldea sin muro sur) y portal norte en `F1`. | Se camina por las 9 pantallas; el portal norte lleva al templo. |
-| 1b | Minimapa, mapa grande, menú •••, pantallas visitadas guardadas. | Igual a la maqueta en 844×390; nada se pisa con los táctiles. |
+| 1b ✔ | Minimapa, mapa grande, menú •••, pantallas visitadas guardadas. | Igual a la maqueta en 844×390; nada se pisa con los táctiles. |
 | 2a | Vencer o calmar al Rey ya no termina el juego: gema en la fuente, vuelta al pueblo, dash. | Se sigue jugando después del Rey y el dash anda. |
 | 2b | Tienda con candados y precios nuevos, Bruna, objetivo "Quedan N guardianes". | Los precios son los de la tabla del plan; lo comprado antes se conserva. |
 | 3 | Casa de Pip, nota, escena que se puede saltear, textos nuevos, título "Pip y los 4 Guardianes". | Solo aparece en "Nueva partida"; al continuar no. |
@@ -94,4 +94,10 @@ Cada etapa se publica y se juega, así que:
 
 ## Decisiones tomadas durante la corrida
 
-Ninguna todavía.
+Corrida frenada después de la 1b (2026-12-10, pedido del dueño). Sigue la 2a.
+
+- El portal norte está en `F1` (10,1), una casilla al sur del acantilado, para que el aro se lea entero.
+- Este y oeste miran a la cámara, no al costado.
+- Las monedas y corazones sueltos se conservan al cruzar de región.
+- Desde la 0c `saveGame()` guarda también con el Rey vencido: en la 2a revisar el cierre del juego durante `winwait`.
+- Falta probar en el teléfono las etapas 0 y 1.

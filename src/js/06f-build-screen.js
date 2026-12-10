@@ -7,7 +7,7 @@ function buildScreen(def, idx) {
   scr.group.position.set(scr.ox, 0, scr.oz);
   const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
-  const pRow = def.map.findIndex(r => r.includes('O')), pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla
+  const pRow = def.portal ? def.map.findIndex(r => r.includes('O')) : -1, pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla (solo en las pantallas con portal)
   const nearPortal = (x, z) => pCol >= 0 && ((x === pCol && Math.abs(z - pRow) <= 3) || (z === pRow && Math.abs(x - pCol) <= 3));   // alrededor del portal no hay ni árboles ni arbustos
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
@@ -82,10 +82,6 @@ function buildScreen(def, idx) {
         const d = { kind: 'door', gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeTempleDoor()), label: 'Examinar' };
         scr.doors.push(d); scr.interact.push(d); break;
       }
-      case 'O': {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia adentro de la pantalla
-        const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
-        pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
-      }
       case 'j': put(buildMojon(REGION_COLORS[z === 0 ? 'selva' : x === 0 ? 'nieve' : x === SW - 1 ? 'desierto' : 'costa'])); break;   // mojón del color del portal de ese lado
       case 'c': { const c = { kind: 'chest', x: wx, z: wz, hx: 0.38, hz: 0.3, open: false, mesh: put(makeChest()), label: 'Abrir', content: def.chest || 'coins' }; scr.chests.push(c); scr.interact.push(c); break; }
       case 's': { const s = { kind: 'sign', x: wx, z: wz, hx: 0.3, hz: 0.2, mesh: put(makeSign()), label: 'Leer', text: def.sign }; scr.signs.push(s); scr.interact.push(s); break; }
@@ -94,7 +90,11 @@ function buildScreen(def, idx) {
       case 'm': addCrates(B, lx, lz, rnd); break;
       case 'l': addLamp(B, lx, lz); break;
       case 'o': addStump(B, lx, lz, rnd); break;
-      case 'M': case 'N': case 'O': case 'T': case 'L': {
+      case 'M': case 'N': case 'O': case 'T': case 'L': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
+        if (ch === 'O' && def.portal) {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia dentro de la pantalla
+          const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
+          pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
+        }
         const def2 = NPCS[ch], m = buildPerson(def2), n = { ...m, kind: 'npc', id: ch, name: def2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: def2.after,
           home: { x: wx, z: wz }, roam: def2.roam, st: 'idle', t: rnd() * 2, ph: 0, wave: 0, tx: wx, tz: wz };
         put(n.root); scr.npcs.push(n); scr.interact.push(n); break;
@@ -165,7 +165,13 @@ function buildOutskirts() {
     }
     else for (let z = sz === 4 ? 1.5 : 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // forest side: pines only: cheap, and they read as thick forest from a distance
       const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
-      if (PORTAL_TILES.some(t => Math.abs(t.x - (sx * SW + px)) < 5 && Math.abs(t.z - (sz * SH + pz)) < 5)) continue;   // los pinos de afuera no tapan los portales
+      if (PORTAL_TILES.some(t => Math.abs(t.x - (sx * SW + px)) < 3.5 && Math.abs(t.z - (sz * SH + pz)) < 3.5)) {   // los pinos de afuera no tapan los portales, pero el terreno no queda una franja lisa: matas, arbustos y piedras
+        const k = rnd();
+        if (k < 0.6) { const s = 0.9 + rnd() * 0.9; for (const [dx, dz] of [[0, 0], [0.3, 0.14], [-0.24, 0.2], [0.12, -0.26]]) B.add(GEO.pyr, GREENS[(rnd() * GREENS.length) | 0], px + dx * s, 0.22 * s, pz + dz * s, 0.1 * s, 0.55 * s, 0.1 * s, rnd() * 3, 0.3); }   // matas de pasto
+        else if (k < 0.88) { const s = 0.5 + rnd() * 0.45; B.add(GEO.lump, GREENS[(rnd() * GREENS.length) | 0], px, s * 0.25, pz, s, s * 0.55, s, rnd() * 3); }   // arbustos
+        else { const s = 0.35 + rnd() * 0.3; B.add(GEO.lump, STONE[(rnd() * 4) | 0], px, s * 0.2, pz, s, s * 0.5, s * 0.8, rnd() * 3); }   // piedras
+        continue;
+      }
       B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
       for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
     }
