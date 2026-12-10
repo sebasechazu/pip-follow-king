@@ -46,7 +46,7 @@ const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías
   return false;
 };
 function regionState() {   // lo que se conserva de la región armada al soltarla (lo mismo que guarda el guardado, más bloques, arbustos e ítems sueltos)
-  const st = { chests: [], doors: [], gates: [], seal: false, blocks: {}, bushes: [], items: [] };
+  const st = { chests: [], doors: [], gates: [], seal: false, blocks: {}, bushes: [], items: [], pacified: [], dead: [], ofrenda: false };
   for (const s of S.screens) {
     for (const c of s.chests) if (c.open) st.chests.push(tileId(s, c.x, c.z));
     if (s.doors.some(d => d.open)) st.doors.push(s.id);
@@ -56,6 +56,7 @@ function regionState() {   // lo que se conserva de la región armada al soltarl
     for (const b of s.bushes.values()) st.bushes.push(tileId(s, b.x, b.z));
     for (const it of s.items) if (!it.perm) st.items.push([s.id, it.kind, it.x, it.z]);   // monedas y corazones sueltos: no se pierden al cruzar
   }
+  st.dead = S.dead.filter(id => regionOf(id.split(':')[0]) === S.region.id);   // los enemigos muertos en esta región
   return st;
 }
 function dropRegion() {   // saca de la escena la región armada y libera sus geometrías, materiales y texturas propias
@@ -94,7 +95,7 @@ function newGame() {
     });
     world.clear();
   }
-  S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {},
+  S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [],
         shake: 0, hitstop: 0, grace: 0, fade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
   armRegion('centro');
   const h = buildHero();

@@ -63,17 +63,21 @@ Con `S.flags.encargoDone` (encargo de Bruna) y el jefe vivo en D5, `updateIntera
 
 ## Datos guardados en el dispositivo
 
-La partida se guarda en `localStorage`, en una sola clave con número de versión (`pip-hollow-king.save`, `SAVE_V`), desde `src/js/17b-save.js`.
+La partida se guarda en `localStorage`, en una sola clave con número de versión (`pip-hollow-king.save`, `SAVE_V` = 3), desde `src/js/17b-save.js`. La v3 guarda el estado de cada región y migra las partidas v2.
 
 | Se guarda | No se guarda |
 |---|---|
-| `flags` (menos `bossDead`), vida y vida máxima, monedas, bellotas, llave, nivel de espada, tiempo de juego | enemigos vivos, arbustos cortados, corazones y monedas sueltos, el jefe (vuelve entero) |
+| `flags` (también las de los jefes: `bossDead`, `ramDead`), vida y vida máxima, monedas, bellotas, llave, nivel de espada, tiempo de juego | enemigos vivos, el jefe (vuelve entero si no está vencido) |
 | enemigos muertos (`dead`: id de pantalla + casilla de origen), que no vuelven en esa partida | |
 | pantalla actual y casilla de entrada | |
-| cofres abiertos, ítems permanentes ya recogidos (bellotas y llave), puerta abierta, sello roto, rejas resueltas | |
-| ropa comprada (`owned`) y puesta (`wear`) | |
+| ítems permanentes ya recogidos (bellotas y llave), ropa comprada (`owned`) y puesta (`wear`) | |
+| `visited`: las pantallas ya visitadas (el minimapa) | |
+| por región (`regions`): cofres, puertas, rejas, sello, bloques, arbustos en pie, ítems sueltos, `pacified`, `dead` y `ofrenda` | |
 
 - **Guardado automático** (`saveGame()`) al cambiar de pantalla y en cada hito: ítem, cofre, puerta, sello, reja resuelta, charla con recompensa y compra. Si `localStorage` no está disponible o está lleno, el juego sigue igual, sin guardar.
+- **Estado por región:** `snapshot()` arma el guardado a partir del anterior (`prevSave()`) y solo pisa la región en la que está Pip; las demás siguen como estaban. Cada región lleva `chests`, `doors`, `gates`, `seal`, `blocks`, `bushes`, `items`, `pacified`, `dead` y `ofrenda`: `pacified` y `ofrenda` quedan listos para la ruta pacífica y usan los mismos ids que `dead` (pantalla + casilla).
+- **Migración v2 → v3:** al leer una partida v2 (con `regions` o sin ellos) el juego copia primero el guardado original en `pip-hollow-king.save.bak` y lo migra: el estado de cada región, las banderas de los jefes y `visited` (vacía en las partidas viejas). Una v2 sin `regions` reparte los cofres, puertas y rejas por la región de su pantalla y deja el sello en el centro. Una partida con basura o de otra versión se ignora y no pisa el `.bak`.
+- **Banderas de los jefes:** `flags` se guarda entero. `saveGame()` ya no se saltea cuando el rey está muerto: el final del juego sigue borrando la partida (`clearSave()`), así que ganar termina igual que antes.
 - **Continuar / Nueva partida:** con partida guardada el título muestra dos botones `<button>` (Enter = Continuar, y una tecla cualquiera no pisa la partida); sin partida, el título queda como antes y arranca con cualquier tecla o toque. "Nueva partida" pide confirmación dentro de la página antes de borrar.
 - **Al morir**, "otra vez" vuelve a la aldea con la vida llena y conserva monedas, bellotas, llave, mejoras, corazones, cofres abiertos y progreso (`respawn()`). **Al ganar**, la partida guardada se borra.
 - **Ids estables:** cofres, ítems y enemigos se identifican por id de pantalla + casilla (`tileId`), no por índice del array, así que agregar pantallas no invalida los guardados.
@@ -247,7 +251,7 @@ Con `?muestra` en la URL el juego no muestra el título: abre una galería de pi
 - `GW` y `GH` (`01-constants.js`) son de la región armada. `armRegion(id)` (en `07-game-state.js`) suelta la anterior (`dropRegion()`: saca de la escena y libera geometrías, materiales y texturas que no son compartidas), recalcula `S.map` / `S.solid` y los campos de tierra/agua/orilla (`resetFields()`), arma solo las pantallas de esa región y su decorado (`buildOutskirts()` arma nada más la zona que la región tiene: la cueva del centro no tiene zona de adentro y el templo no tiene afuera).
 - Lo compartido no se libera: `sharedRes()` (`07-game-state.js`) consulta en vivo `GEO`, `PART_GEOS`, `pmats`, `BUSH_GEOS`, `GRASS_GEO`, `FLOWER_GEO`, los anillos y los materiales de agua, humo y chorro (algunos de ellos se crean después de arrancar, por eso no se puede usar una lista fija).
 - **Estado por región:** al soltar una región, `regionState()` guarda en `S.regionState` lo que se conserva de ella: cofres abiertos, puertas abiertas, sello roto, rejas resueltas, posición de los bloques, los arbustos que quedan en pie e ítems sueltos (monedas y corazones). `applyRegionState()` lo vuelve a aplicar al armarla de nuevo. Los enemigos muertos (`S.dead`) y los ítems permanentes (`S.taken`) son globales y no se tocan. Si el guardado no trae la lista de arbustos (guardado viejo), no se tocan: la lista vacía significa "no quedó ninguno en pie".
-- **Guardado:** sigue siendo la v2, pero ahora trae un campo opcional `regions` con el estado completo de cada región (armada y no armada). Un guardado v2 viejo (sin `regions`) se reparte por región: los cofres, puertas y rejas van a la región de su pantalla y el sello al centro. Al cargar, la partida puede estar en otra región: `applySave()` arma esa y deja el estado de las otras listo para cuando se cruce.
+- **Guardado:** la v3 (ver "Datos guardados en el dispositivo") trae el estado completo de cada región (armada y no armada) en `regions`; la v2 se migra al leerla. Un guardado v2 viejo (sin `regions`) se reparte por región: los cofres, puertas y rejas van a la región de su pantalla y el sello al centro. Al cargar, la partida puede estar en otra región: `applySave()` arma esa y deja el estado de las otras listo para cuando se cruce.
 - **Cruce:** entre el centro y el templo está la boca de la cueva de F3 (el sello `X` de (10,1), con la boca libre en (10,0)) y la entrada de D1 (10,14). En `update()` se mira la celda hacia la que apunta Pip: si es de otra región y su casilla de borde está libre, arranca el fundido a negro; en `stepFade()` se suelta la región anterior, se arma la otra con la pantalla en negro y Pip aparece 0,9 casillas adentro del otro lado. Con el sello cerrado no se cruza.
 - `validateScreens()` valida cada región en su grilla; la `P` y el sello tienen que estar en el centro.
 - La pausa muestra el tiempo de armado de la región (`regionMs`, también `__game.regionMs()`): "Región centro: armada en 265 ms".

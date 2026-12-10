@@ -1,37 +1,87 @@
 // ============================================================
 //  SAVE GAME: one localStorage key with a version number; anything unreadable is ignored
 // ============================================================
-const SAVE_KEY = 'pip-hollow-king.save', SAVE_V = 2;
+const SAVE_KEY = 'pip-hollow-king.save', SAVE_V = 3, BAK_KEY = 'pip-hollow-king.save.bak';
 const tileId = (scr, x, z) => scr.id + ':' + Math.floor(x - scr.ox) + ',' + Math.floor(z - scr.oz);   // stable id: screen + tile
 const homeScreen = () => S.screens.find(s => s.map.some(r => r.includes('P')));
+const regionOf = (sid) => (SCREENS.find(s => s.id === sid) || { region: 'centro' }).region;   // the region a screen belongs to
+const strList = (a) => Array.isArray(a) ? a.filter(x => typeof x === 'string') : [];   // a list from the save: only the strings survive
+let bakDone = false;   // the copy of the original save is written once
 
+function rawSave() {   // the save in the device, parsed; null if there is none or it is broken
+  try { const raw = localStorage.getItem(SAVE_KEY); if (!raw) return null; const d = JSON.parse(raw); return (d && typeof d === 'object') ? { raw, d } : null; } catch (e) { return null; }
+}
+function okSave(d, v) {   // the shape every save has to have
+  if (!d || d.v !== v || !d.flags || typeof d.flags !== 'object' || !d.screen || typeof d.screen.id !== 'string') return false;
+  for (const k of ['hp', 'maxHp', 'coins', 'acorns', 'lvl', 'time']) if (typeof d[k] !== 'number' || !isFinite(d[k])) return false;
+  return typeof d.hasKey === 'boolean';
+}
+function emptyRegion() {   // the state of a region with nothing done (without bushes: if the save doesn't bring them, the bushes are not touched)
+  return { chests: [], doors: [], gates: [], seal: false, blocks: {}, items: [], pacified: [], dead: [], ofrenda: false };
+}
+function cleanRegion(st) {   // the state of a region from the save, with the junk left out
+  if (!st || typeof st !== 'object') return {};
+  const out = {};
+  for (const k of ['chests', 'doors', 'gates', 'bushes', 'pacified', 'dead']) if (Array.isArray(st[k])) out[k] = st[k].filter(x => typeof x === 'string');
+  if (typeof st.seal === 'boolean') out.seal = st.seal;
+  if (typeof st.ofrenda === 'boolean') out.ofrenda = st.ofrenda;
+  if (st.blocks && typeof st.blocks === 'object') out.blocks = st.blocks;
+  if (Array.isArray(st.items)) out.items = st.items.filter(it => Array.isArray(it) && it.length === 4);
+  return out;
+}
+function backupSave(raw) {   // the original save, before migrating it
+  if (bakDone) return; bakDone = true;
+  try { localStorage.setItem(BAK_KEY, raw); } catch (e) { /* no storage: nothing to copy */ }
+}
+function migrateV2(d) {   // v2 -> v3: the state of each region, the visited screens and the flags of the bosses
+  const out = { v: SAVE_V, flags: { ...d.flags }, hp: d.hp, maxHp: d.maxHp, coins: d.coins, acorns: d.acorns, hasKey: d.hasKey, lvl: d.lvl, time: d.time,
+    screen: { id: d.screen.id, tx: typeof d.screen.tx === 'number' ? d.screen.tx : 0, tz: typeof d.screen.tz === 'number' ? d.screen.tz : 0 },
+    taken: strList(d.taken), dead: strList(d.dead), owned: strList(d.owned), wear: (d.wear && typeof d.wear === 'object') ? d.wear : {},
+    visited: strList(d.visited), regions: {} };
+  delete out.flags.bossDead;   // in the v2 the king ended the game: that flag was never saved
+  const byReg = {};
+  for (const r of Object.values(REGIONS)) byReg[r.id] = emptyRegion();
+  if (d.regions && typeof d.regions === 'object') {   // v2 with regions: the state of each one is kept
+    for (const id in d.regions) if (byReg[id]) byReg[id] = { ...byReg[id], ...cleanRegion(d.regions[id]) };
+  } else {   // v2 old: the chests, doors and gates go to the region of their screen, and the seal to the center
+    for (const id of strList(d.chests)) byReg[regionOf(id.split(':')[0])].chests.push(id);
+    for (const id of strList(d.doors)) byReg[regionOf(id)].doors.push(id);
+    for (const id of strList(d.gates)) byReg[regionOf(id)].gates.push(id);
+    byReg.centro.seal = d.seal === true;
+  }
+  for (const id in byReg) byReg[id].dead = out.dead.filter(x => regionOf(x.split(':')[0]) === id);   // the enemies killed in each region
+  out.regions = byReg;
+  return out;
+}
+function asV3(d) {   // the save in the current format; a v2 one is migrated
+  if (!d) return null;
+  if (d.v === 2) { if (!okSave(d, 2)) return null; const m = migrateV2(d); return okSave(m, 3) ? m : null; }
+  return okSave(d, 3) ? d : null;
+}
 function readSave() {   // null when there is nothing usable: missing, corrupt, another version or wrong types
-  try {
-    const d = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!d || d.v !== SAVE_V || !d.flags || typeof d.flags !== 'object' || !d.screen || typeof d.screen.id !== 'string') return null;
-    for (const k of ['hp', 'maxHp', 'coins', 'acorns', 'lvl', 'time']) if (typeof d[k] !== 'number' || !isFinite(d[k])) return null;
-    return typeof d.hasKey === 'boolean' ? d : null;
-  } catch (e) { return null; }
+  const r = rawSave(); if (!r) return null;
+  if (r.d.v === 2 && okSave(r.d, 2)) backupSave(r.raw);   // the original is copied before migrating
+  return asV3(r.d);
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* no storage: nothing to clear */ } }
 function hasSave() { return !!readSave(); }
 
+function prevSave() { const r = rawSave(); return r ? asV3(r.d) : null; }   // the save that is in the device right now
 function snapshot() {
   const p = S.p, scr = S.screen; if (!scr || !S.region) return null;
-  const st = regionState(), others = S.regionState;   // el estado de cada región va al guardado
-  const regions = { [S.region.id]: st };
-  for (const id in others) regions[id] = others[id];
+  const st = regionState(), prev = prevSave();
+  const regions = {};   // the state of every region goes in the save
+  if (prev && prev.regions) for (const id in prev.regions) regions[id] = prev.regions[id];   // the save starts from the previous one
+  for (const id in S.regionState) regions[id] = S.regionState[id];   // the regions that were left in this session
+  regions[S.region.id] = st;   // only the current region is written again
   return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
-    taken: [...S.taken], dead: [...S.dead], owned: [...p.owned], wear: { ...p.wear },                                                          // permanent items already picked up
-    chests: [...st.chests, ...Object.values(others).flatMap(r => r.chests || [])],
-    doors: [...st.doors, ...Object.values(others).flatMap(r => r.doors || [])],
-    seal: st.seal || Object.values(others).some(r => r.seal),
-    gates: [...st.gates, ...Object.values(others).flatMap(r => r.gates || [])],
-    regions };   // el estado completo de cada región: cofres, rejas, bloques, arbustos e ítems sueltos
+    taken: [...S.taken], dead: [...S.dead], owned: [...p.owned], wear: { ...p.wear },
+    visited: [...S.visited],                       // the screens already visited (the minimap)
+    regions };
 }
-function saveGame() {   // every milestone calls this; without storage, or once the king is dead, it does nothing
-  if (!S || S.mode === 'title' || S.flags.bossDead) return;
+function saveGame() {   // every milestone calls this; without storage it does nothing
+  if (!S || S.mode === 'title') return;
   const d = snapshot(); if (!d) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* storage missing or full: the game goes on without saving */ }
 }
@@ -75,8 +125,8 @@ function applyRegionState(st) {   // aplica a la región armada lo que se conser
 }
 
 function applySave(d, home) {   // put a save into the freshly built world; home = back to the village with full life (after dying)
-  const p = S.p, ids = (a) => new Set(Array.isArray(a) ? a.filter(x => typeof x === 'string') : []);
-  for (const k in d.flags) if (typeof d.flags[k] === 'boolean' && k !== 'bossDead') S.flags[k] = d.flags[k];
+  const p = S.p, ids = (a) => new Set(strList(a)), known = new Set(SCREENS.map(x => x.id));
+  for (const k in d.flags) if (typeof d.flags[k] === 'boolean') S.flags[k] = d.flags[k];   // the flags of the bosses included
   p.maxHp = clamp(Math.round(d.maxHp), 2, 40); p.hp = clamp(Math.round(d.hp), 1, p.maxHp);
   p.coins = clamp(Math.round(d.coins), 0, 99999); p.acorns = clamp(Math.round(d.acorns), 0, 99);
   p.lvl = d.lvl >= 2 ? 2 : 1; if (p.lvl > 1) p.blade.color.set(0x9fe8ff);
@@ -85,21 +135,15 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   for (const c of SHOP) { const w = d.wear && d.wear[c.key]; p.wear[c.key] = c.items.some(i => i.id === w && (i.free || p.owned.includes(w))) ? w : c.items[0].id; }   // worn = the original
   applyOutfit();
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
-  const known = new Set(SCREENS.map(x => x.id));
   S.dead = [...ids(d.dead)].filter(id => known.has(id.split(':')[0]));   // old saves without the field, or junk in it: everybody alive
+  S.visited = [...ids(d.visited)].filter(id => known.has(id));   // the screens already visited
   const def = home ? null : SCREENS.find(s => s.id === d.screen.id), rid = def ? def.region : 'centro';
   S.regionState = {};   // el estado viejo se descarta: abajo va el del guardado
   if (S.region.id !== rid) armRegion(rid);   // la partida puede estar en otra región: se arma esa y el resto queda para cuando se cruce
   const byReg = {};
-  for (const r of Object.values(REGIONS)) byReg[r.id] = { chests: [], doors: [], gates: [], seal: false, blocks: {}, items: [] };   // sin bushes: si el guardado no los trae, no se tocan los arbustos
+  for (const r of Object.values(REGIONS)) byReg[r.id] = emptyRegion();   // sin bushes: si el guardado no los trae, no se tocan los arbustos
   if (d.regions && typeof d.regions === 'object') {   // guardado con regiones: cada una con su estado
-    for (const id in d.regions) if (byReg[id]) byReg[id] = { ...byReg[id], ...d.regions[id] };
-  } else {   // guardado viejo (v2): lo que hay se reparte por región
-    const regOf = (sid) => (SCREENS.find(s => s.id === sid) || { region: 'centro' }).region;
-    for (const id of ids(d.chests)) byReg[regOf(id.split(':')[0])].chests.push(id);
-    for (const id of ids(d.doors)) byReg[regOf(id)].doors.push(id);
-    for (const id of ids(d.gates)) byReg[regOf(id)].gates.push(id);
-    byReg.centro.seal = d.seal === true;
+    for (const id in d.regions) if (byReg[id]) byReg[id] = { ...byReg[id], ...cleanRegion(d.regions[id]) };
   }
   for (const r of Object.values(REGIONS)) if (r.id !== rid) S.regionState[r.id] = byReg[r.id];   // el estado de las regiones no armadas no se pierde
   for (const s of S.screens) if (s.populated) depopulate(s);   // newGame already filled the screens around the village; enterScreen fills them again without the dead
