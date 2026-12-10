@@ -2,7 +2,7 @@
 
 Cerrado con el dueño el 2026-12-09. Todavía no hay nada implementado salvo la muestra. La grilla de 3×6 que describe [tecnico.md](tecnico.md) es la del juego actual.
 
-Los textos del 2026-12-09 están aprobados; los de la historia nueva (2026-12-10), todavía no.
+Los textos del 2026-12-09 están aprobados; los nuevos, en textos.md, se aprobaron el 2026-12-10.
 
 El detalle para delegar cada etapa (qué reusar, números, controles y criterios) está en [etapas.md](etapas.md).
 
@@ -111,7 +111,7 @@ Título: **Pip y los 4 Guardianes**. Va en la pantalla de título, en el `<title
 
 **Pistas del papá.** El personaje de cada región lo vio pasar y le entrega algo suyo (un pañuelo, una brújula, una página de la nota y su silbato: una por región).
 
-Hace falta el interior de la casa de Pip (una habitación) y una cámara guiada. Los textos nuevos todavía no están aprobados.
+Hace falta el interior de la casa de Pip (una habitación) y una cámara guiada. Los textos están en textos.md (aprobados).
 
 **Personajes de cada portal.** Esperan del otro lado del portal y, después del jefe, se mudan a la aldea.
 

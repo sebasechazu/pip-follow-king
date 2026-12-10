@@ -1,6 +1,6 @@
 # Textos del juego
 
-Público: **de 5 a 12 años**. Estado: **borrador, falta que el dueño lo apruebe**.
+Público: **de 5 a 12 años**. Estado: **aprobados por el dueño el 2026-12-10**.
 
 Reglas: voseo (es-AR), frases cortas, palabras de todos los días, una idea por cuadro (hasta unos 90 caracteres). Nunca "matar", "morir" ni "sangre": los enemigos se **vencen**, se **duermen** o se **hacen amigos**. Cada `/` es un cuadro de diálogo nuevo. `{n}` es un número. Lo que no figure acá se redacta con estas reglas y se anota en este archivo.
 
