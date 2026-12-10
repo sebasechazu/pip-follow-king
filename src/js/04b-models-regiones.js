@@ -9,8 +9,8 @@ const cssHex = (n) => '#' + n.toString(16).padStart(6, '0');
 
 // Gema: un rombo con material propio, para poder prenderla y apagarla por instancia.
 function gemGeo() { return partGeo('region-gem', () => new Builder().add(GEO.cone, 0xffffff, 0, 0.07, 0, 0.1, 0.14, 0.1).add(GEO.cone, 0xffffff, 0, -0.07, 0, 0.1, 0.14, 0.1, 0, Math.PI)); }
-function gem(color) {
-  const c = color ?? GEM_OFF, m = new THREE.Mesh(gemGeo(), new THREE.MeshStandardMaterial({ color: c, roughness: color ? 0.15 : 0.5, emissive: color ? c : 0x000000, emissiveIntensity: color ? 1.6 : 0 }));
+function gem(color, ei = 1.6) {
+  const c = color ?? GEM_OFF, m = new THREE.Mesh(gemGeo(), new THREE.MeshStandardMaterial({ color: c, roughness: color ? 0.15 : 0.5, emissive: color ? c : 0x000000, emissiveIntensity: color ? ei : 0 }));
   m.castShadow = true; return m;
 }
 // Remolino de luz: textura dibujada una vez por color, con el centro más claro y los brazos en el color de la región.
@@ -49,15 +49,37 @@ function buildPortal(color) {
   return root;
 }
 
-// Fuente del Cruce: la fuente de la aldea (misma geometría y misma animación) con 4 gemas alrededor.
+// Fuente de la galería: piedra cálida en vez de blanca, el agua hundida dentro del pretil, la columna central y las 4 gemas.
+// El juego usa su propia fuente (fountainGeo en 06-world.js): esta es solo para las piezas de la muestra.
+function fuenteMuestraGeo() {
+  return partGeo('fuente-muestra', () => {
+    const B = new Builder(), piedra = 0x8f8878, clara = 0xb4ac96, oscura = 0x6b6659;
+    B.add(GEO.cyl, oscura, 0, 0.06, 0, 0.96, 0.12, 0.96)                       // zócalo
+      .add(GEO.cyl, piedra, 0, 0.2, 0, 0.85, 0.24, 0.85)                        // cuerpo del pretil
+      .add(GEO.tor, clara, 0, 0.4, 0, 0.74, 0.74, 0.56, 0, Math.PI / 2)         // el borde de piedra
+      .add(GEO.tor, oscura, 0, 0.29, 0, 0.545, 0.545, 0.45, 0, Math.PI / 2);    // la pared interior, en sombra
+    // la columna central: base, fuste, collar, cuenco con agua y el surtidor
+    B.add(GEO.cyl, piedra, 0, 0.39, 0, 0.24, 0.1, 0.24)
+      .add(GEO.cyl, 0xa39b87, 0, 0.62, 0, 0.13, 0.42, 0.13)
+      .add(GEO.cyl, oscura, 0, 0.85, 0, 0.17, 0.07, 0.17)
+      .add(GEO.cyl, clara, 0, 0.9, 0, 0.3, 0.1, 0.3)
+      .add(GEO.cyl, 0x4f9fd0, 0, 0.955, 0, 0.25, 0.02, 0.25)
+      .add(GEO.cyl, piedra, 0, 0.97, 0, 0.06, 0.08, 0.06)
+      .add(GEO.sph, 0xbfeaff, 0, 1.02, 0, 0.09);
+    return B;
+  });
+}
 function buildFuenteCruce(encendidas = ['selva', 'desierto']) {
   const root = new THREE.Group(), g = new THREE.Group(); g.scale.setScalar(1.425); root.add(g);   // como en el juego: el bloque de 3×3 casillas
-  const m = new THREE.Mesh(fountainGeo(), MAT.static); m.castShadow = m.receiveShadow = true; g.add(m);
-  const jet = new THREE.Mesh(GEO.cyl, JET_MAT); g.add(jet);
-  const drops = [0, 1, 2, 3].map(() => { const d = new THREE.Mesh(GEO.sph, JET_MAT); d.scale.setScalar(0.065); g.add(d); return d; });
+  const m = new THREE.Mesh(fuenteMuestraGeo(), MAT.static); m.castShadow = m.receiveShadow = true; g.add(m);
+  const agua = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.03, 24), new THREE.MeshStandardMaterial({ color: 0x2f7fb5, roughness: 0.12, metalness: 0.25, envMapIntensity: 0.9 }));
+  agua.position.y = 0.325; agua.receiveShadow = true; g.add(agua);
+  const chorroMat = new THREE.MeshStandardMaterial({ color: 0xa8dcf2, roughness: 0.25, metalness: 0.1, envMapIntensity: 0.7 });
+  const jet = new THREE.Mesh(GEO.cyl, chorroMat); jet.position.set(0, 1.275, 0); jet.scale.set(0.08, 0.55, 0.08); g.add(jet);
+  const drops = [0, 1, 2, 3].map(() => { const d = new THREE.Mesh(GEO.sph, chorroMat); d.scale.setScalar(0.065); d.position.set(0, 1.2, 0); g.add(d); return d; });
   root.userData.update = (t) => animateFountain({ jet, drops, x: 0, z: 0 }, t);
-  const pos = [[0, -0.78], [0.78, 0], [-0.78, 0], [0, 0.78]];   // norte, este, oeste, sur, en unidades de la pieza
-  REGION_ORDER.forEach((n, i) => { const gm = gem(encendidas.includes(n) ? REGION_COLORS[n] : null); gm.position.set(pos[i][0], 0.42, pos[i][1]); gm.scale.setScalar(1.7); g.add(gm); });
+  const pos = [[0, -0.74], [0.74, 0], [-0.74, 0], [0, 0.74]];   // norte, este, oeste, sur, en unidades de la pieza
+  REGION_ORDER.forEach((n, i) => { const gm = gem(encendidas.includes(n) ? REGION_COLORS[n] : null, 0.9); gm.position.set(pos[i][0], 0.58, pos[i][1]); gm.scale.setScalar(2.2); g.add(gm); });
   return root;
 }
 
@@ -750,14 +772,28 @@ function buildCasaPip() {
   B.add(GEO.box, woodD, 0, 0.75, -D / 2 + 0.02, 1.26, 0.12, 0.18).add(GEO.box, woodD, 0, 1.4, -D / 2 + 0.02, 1.26, 0.12, 0.18)
     .add(GEO.box, woodD, -0.62, 1.07, -D / 2 + 0.02, 0.12, 0.74, 0.18).add(GEO.box, woodD, 0.62, 1.07, -D / 2 + 0.02, 0.12, 0.74, 0.18)
     .add(GEO.box, woodD, 0, 1.07, -D / 2 + 0.03, 0.07, 0.66, 0.12);
-  // las dos camas: la de Pip ordenada y la del papá vacía y deshecha
+  // las dos camas: la de Pip ordenada y la del papá deshecha
   const cama = (x, rev) => {
     B.add(GEO.box, woodD, x, 0.2, -1.05, 1.05, 0.22, 2.0).add(GEO.box, wood, x, 0.52, -2.0, 1.05, 0.66, 0.1)
-      .add(GEO.box, cream, x, 0.4, -1.05, 0.95, 0.2, 1.9);
-    if (!rev) B.add(GEO.box, cloth, x, 0.53, -0.5, 1.0, 0.12, 1.2).add(GEO.box, 0xfaf6ea, x, 0.56, -1.68, 0.52, 0.16, 0.32);
-    else B.add(GEO.box, cloth, x + 0.14, 0.5, -0.42, 1.0, 0.12, 1.15, 0.24, 0, 0.34)
-      .add(GEO.box, cloth, x + 0.62, 0.22, -0.05, 0.8, 0.1, 1.0, 0.5, 0, 0.95)
-      .add(GEO.box, 0xfaf6ea, x - 0.82, 0.12, -1.55, 0.5, 0.16, 0.32, 0.7, 1.2, 0.35);
+      .add(GEO.box, cream, x, 0.4, -1.05, 0.95, 0.2, 1.9);   // el colchón: su superficie queda en 0,5
+    if (!rev) {   // la de Pip: manta estirada y almohada en su lugar
+      B.add(GEO.box, cloth, x, 0.55, -0.5, 1.0, 0.1, 1.2).add(GEO.box, 0x3f5f92, x, 0.61, -0.55, 0.88, 0.04, 0.14, 0.04, 0, 0.05)
+        .add(GEO.box, 0xfaf6ea, x, 0.58, -1.68, 0.52, 0.16, 0.32);
+      return;
+    }
+    // la del papá: la manta corrida y arrugada, apoyada en el colchón y cayendo por un costado hasta el piso
+    B.add(GEO.box, cloth, x + 0.02, 0.55, -0.68, 0.98, 0.1, 1.16)                      // el paño sobre el colchón
+      .add(GEO.box, 0x3f5f92, x - 0.06, 0.62, -0.85, 0.86, 0.05, 0.16, 0.05, 0, 0.06)  // un pliegue
+      .add(GEO.box, 0x3f5f92, x + 0.12, 0.61, -0.35, 0.8, 0.04, 0.12, -0.04, 0, -0.05) // otro
+      .add(GEO.cyl, 0x36568a, x + 0.02, 0.57, -0.13, 0.06, 0.96, 0.06, 0, 0, Math.PI / 2)     // el borde enrollado al pie
+      .add(GEO.cyl, 0x36568a, x + 0.49, 0.53, -0.68, 0.07, 1.12, 0.07, 0, Math.PI / 2, 0)    // el rollo sobre el canto
+      .add(GEO.box, cloth, x + 0.545, 0.4, -0.66, 0.07, 0.32, 1.06, 0, 0, 0.04)       // la caída por el costado
+      .add(GEO.box, cloth, x + 0.6, 0.13, -0.66, 0.07, 0.3, 1.06, 0, 0, 0.22)              // y abajo, abierta
+      .add(GEO.box, 0x3f5f92, x + 0.585, 0.27, -0.66, 0.04, 0.5, 0.9, 0, 0, 0.12)         // un pliegue en la caída
+      .add(GEO.box, cloth, x + 0.68, 0.05, -0.66, 0.36, 0.08, 0.9, 0, 0, 0.08);           // el bolllo en el piso
+    // la almohada, ladeada sobre el colchón
+    B.add(GEO.sph, 0xfaf6ea, x - 0.14, 0.59, -1.6, 0.28, 0.11, 0.2, 0.4, 0.12)
+      .add(GEO.sph, 0xf0e8d6, x - 0.02, 0.56, -1.72, 0.18, 0.09, 0.15, 0.4, 0.12);
   };
   cama(-2.2, true); cama(2.2, false);
   // la mesa
@@ -805,14 +841,40 @@ function buildPapaPip() {
   return p;
 }
 
+// Tela plana con color por vértice: un paño doblado, con pliegue (dos aguas) y las caras mirando para arriba.
+function geoTela(pts, tris, col) {
+  const g = fanGeo(pts, tris), n = g.attributes.normal, c = new Float32Array(g.attributes.position.count * 3), t = new THREE.Color(col);
+  for (let i = 0; i < c.length / 3; i++) {
+    if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+    c[i * 3] = t.r; c[i * 3 + 1] = t.g; c[i * 3 + 2] = t.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+}
 // Las pistas del papá: un pañuelo, una brújula y una página de la nota, del mismo tamaño para que se reconozcan.
 function buildPistasPapa() {
   const root = new THREE.Group(), M = enemyMat();
-  const panuelo = new THREE.Group(); panuelo.position.set(-0.95, 0, 0);
-  panuelo.add(piece(partGeo('m5-panuelo', () => new Builder()
-    .add(GEO.box, 0xb8453f, 0, 0.05, 0, 0.62, 0.1, 0.62)
-    .add(GEO.box, 0xd45f52, 0.06, 0.11, -0.04, 0.5, 0.08, 0.5, 0.3, 0, 0.12)
-    .add(GEO.sph, 0xb8453f, -0.03, 0.16, 0.02, 0.11)), M));
+  const panuelo = new THREE.Group(); panuelo.position.set(-0.95, 0, 0); panuelo.rotation.y = -0.7;   // de costado, para que se lea la tela y no una punta
+  panuelo.add(piece(partGeo('m5-panuelo', () => {
+    const B = new Builder(), rojo = 0xbe4a42, rojoOsc = 0xa33b35, crema = 0xefe2c6;
+    // el paño: un triángulo de tela casi plano, con el pliegue marcado y el nudo en la punta de atrás
+    const K = [0, 0.022, -0.26], L = [-0.33, 0.016, 0.17], M = [0, 0.014, 0.23], R = [0.33, 0.016, 0.17], Q = [0, 0.032, 0];
+    B.raw(geoTela([K, L, Q, M], [[0, 1, 2], [3, 1, 2]], rojoOsc)).raw(geoTela([K, Q, R, M], [[0, 1, 2], [2, 3, 1]], rojo));
+    // el borde claro en los dos tramos del borde de adelante, el rolled edge of the back y el pliegue del medio
+    B.add(GEO.box, crema, -0.165, 0.02, 0.2, 0.34, 0.025, 0.05, -0.18)
+      .add(GEO.box, crema, 0.165, 0.02, 0.2, 0.34, 0.025, 0.05, 0.18)
+      .add(GEO.cyl, rojoOsc, 0.165, 0.018, -0.045, 0.016, 0.55, 0.016, 2.225, 0, 1.534)
+      .add(GEO.cyl, rojoOsc, -0.165, 0.018, -0.045, 0.016, 0.55, 0.016, 0.917, 0, 1.534)
+      .add(GEO.cyl, rojo, 0, 0.026, -0.13, 0.014, 0.27, 0.014, Math.PI / 2, -0.04, Math.PI / 2);
+    // el nudo atrás y las dos puntas de tela que salen de él
+    B.add(GEO.sph, rojoOsc, 0, 0.036, -0.25, 0.08, 0.028, 0.07).add(GEO.cyl, rojo, 0, 0.038, -0.25, 0.026, 0.14, 0.026, 0, 0, Math.PI / 2)
+      .add(GEO.box, rojo, -0.09, 0.04, -0.16, 0.09, 0.014, 0.2, -0.5)
+      .add(GEO.box, rojoOsc, 0.09, 0.04, -0.16, 0.09, 0.014, 0.2, 0.5);
+    // los lunares
+    for (const [x, y, z] of [[-0.09, 0.028, -0.03], [-0.09, 0.021, 0.11], [0.09, 0.028, -0.03], [0.09, 0.021, 0.11], [0, 0.027, 0.1], [0, 0.03, -0.12]])
+      B.add(GEO.cyl, crema, x, y, z, 0.032, 0.012, 0.032);
+    return B;
+  }), M));
   root.add(panuelo);
   const brujula = new THREE.Group(); brujula.position.set(0, 0, 0);
   brujula.add(piece(partGeo('m5-brujula', () => new Builder()

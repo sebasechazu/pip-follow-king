@@ -2,7 +2,7 @@
 
 Cerrado con el dueño el 2026-12-09. Todavía no hay nada implementado salvo la muestra. La grilla de 3×6 que describe [tecnico.md](tecnico.md) es la del juego actual.
 
-Los textos de la historia están aprobados. Solo falta lo que diga la muestra.
+Los textos del 2026-12-09 están aprobados; los de la historia nueva (2026-12-10), todavía no.
 
 ## Mundo
 
@@ -58,7 +58,7 @@ Cada jefe usa el dash de una forma distinta.
   - No atraviesa sólidos ni empuja bloques.
   - En el táctil es un cuarto botón al lado de la espada; en el teclado, la tecla `I`.
   - No hay salto.
-- **Ropa por jefe:** se compra en la tienda una vez que se destraba. Lo comprado antes del cambio se conserva.
+- **Ropa por jefe:** se compra en la tienda una vez que se destraba. Antes de eso se ve con candado y dice a quién hay que vencer. Lo comprado antes del cambio se conserva (la corona y la capa roja pasan a destrabarse con el Rey).
 
   | Cuándo | Ropa |
   |---|---|
@@ -68,15 +68,29 @@ Cada jefe usa el dash de una forma distinta.
   | Nieve | Gorro de piel y capa blanca |
   | Costa | Sombrero de capitán y capa azul |
 
-- **Segunda mejora de Bruna:** filo de nivel 3, con un fragmento de ámbar de la pirámide más 40 monedas.
-- **Monedas:** cada región da al menos 60. Se cuentan al cerrar cada una.
+- **Segunda mejora de Bruna:** filo de nivel 3, con un fragmento de ámbar de la pirámide más 60 monedas.
+
+### Economía (aprobada el 2026-12-10; se ajusta probando la primera región)
+
+| Gasto | Monedas |
+|---|---|
+| Colores | 5 cada uno |
+| Gorra y capucha | 10 cada una |
+| Sombrero de cada jefe | 20 |
+| Capa de cada jefe | 30 |
+| Afilado nivel 2 / nivel 3 (más el ámbar) | 25 / 60 |
+| Encargo del corazón | 30 |
+| Pienso | 2 |
+| Ofrenda para perdonar | 40 |
+
+Ingresos: unas 120 monedas por región (cofres, arbustos, enemigos y tablón) y unas 80 en el centro. Los árboles dan parte del pienso gratis. Se cuentan al cerrar cada región.
 
 ## Minimapa
 
 - Va chico y semitransparente en la esquina de arriba a la derecha, sin tapar la vista hacia la derecha. Muestra la región actual con el terreno simplificado (pocos colores planos, como el plano del centro de la muestra) y Pip como un punto.
 - Los botones de pausa, pantalla completa y música (hoy sueltos arriba a la derecha) pasan a un solo botón de menú desplegable, a la izquierda del minimapa (pedido del dueño, 2026-12-10).
 - Solo se ven las pantallas visitadas; el resto queda oscuro. Los portales y la sala del jefe aparecen recién cuando se los ve.
-- Tocándolo, o con la tecla `M`, se abre el mapa grande: las 5 regiones, los portales abiertos y las gemas. Reusa el plano del mundo de la muestra. Silenciar queda solo en el botón ♫ del HUD.
+- Tocándolo, o con la tecla `M`, se abre el mapa grande: las 5 regiones, los portales abiertos y las gemas. Reusa el plano del mundo de la muestra. Silenciar queda en el botón ♫, dentro del menú desplegable.
 - El guardado suma la lista de pantallas visitadas, dentro de la migración v3.
 
 ## Historia (aprobada el 2026-12-09)
@@ -91,7 +105,7 @@ Título: **Pip y los 4 Guardianes**. Va en la pantalla de título, en el `<title
 - Sobre la mesa le dejó la espada, el escudo y una nota: "Cuidá del pueblo. No me busques hasta que la fuente esté entera."
 - Pip sale al pueblo y empieza el juego. La Anciana Marla le cuenta que los cuatro portales se apagaron y que los guardianes despertaron de mal humor, y lo manda primero al norte.
 
-**Pistas del papá.** El personaje de cada región lo vio pasar y le entrega algo suyo (un pañuelo, una brújula, una página de la nota).
+**Pistas del papá.** El personaje de cada región lo vio pasar y le entrega algo suyo (un pañuelo, una brújula, una página de la nota y su silbato: una por región).
 
 Hace falta el interior de la casa de Pip (una habitación) y una cámara guiada. Los textos nuevos todavía no están aprobados.
 
@@ -104,7 +118,7 @@ Hace falta el interior de la casa de Pip (una habitación) y una cámara guiada.
 | Nieve | Ivo, pastor | El oso bajó de la montaña. Con cada rugido se caen las estalactitas del castillo. |
 | Costa | Marina, pescadora | La marea no baja nunca. El cangrejo de la fortaleza tiene el mar agarrado de las pinzas. |
 
-**Final.** Con las 4 gemas se abre un portal en el medio del pueblo. Pip pasa y descubre que vino de ahí y que su papá cruzó para averiguar por qué. "Continuará". El texto exacto se escribe en la última etapa.
+**Final.** Con las 4 gemas se abre un portal desde la misma fuente, en el medio del pueblo. Pip pasa y descubre que vino de ahí y que su papá cruzó para averiguar por qué. "Continuará". El texto exacto se escribe en la última etapa.
 
 Marla y los demás NPC actuales se reescriben para hablar de portales y guardianes, en lugar de la cueva del cerro.
 
@@ -118,7 +132,13 @@ Vale en las 4 regiones y reemplaza a la actual del Rey (encargo de 30 monedas y 
 - **Pacificado:** al comer queda con aureola verde y no ataca más. Cuenta como superado (no traba puertas ni misiones) y suelta las mismas monedas.
 - **Jefe:** no se lo puede dormir. Si Pip no mató a nadie en la región y pacificó al menos la mitad de sus enemigos, el jefe ofrece hablar: pedirle la gema o invitarlo a pelear con la espada. Ese duelo no rompe la ruta pacífica, y el Rey da el dash igual.
 - **Ofrenda:** si mató por error, puede dejar una ofrenda paga en la fuente, una vez por región, que perdona lo que mató ahí.
-- El guardado suma, por región: pacificados, muertos y ofrenda usada.
+- **Ofrenda, efecto:** los enemigos que mató en esa región vuelven, para poder pacificarlos (sirve también para las partidas viejas, que ya tienen muertos).
+- **Premio (decidido):** cada región cerrada por la vía pacífica destraba una prenda exclusiva, que no se consigue de otra forma.
+- **Final pacífico (decidido):** con los 4 guardianes pacificados hay una escena extra: aparecen en la fuente y dan una pista más del papá antes del "Continuará".
+- **Pienso sin trabas:** los árboles de pienso vuelven a dar al salir y entrar a la región.
+- **Barón:** no se lo puede dormir y vencerlo no cuenta como muerte.
+- **Garrote contra jefes:** pega como la espada sin afilar.
+- El guardado suma, por región: **cuáles** enemigos están pacificados (como ya se hace con los muertos), cuáles muertos y si usó la ofrenda.
 
 ## Técnica y fallas resueltas
 
@@ -128,7 +148,7 @@ Vale en las 4 regiones y reemplaza a la actual del Rey (encargo de 30 monedas y 
   - El estado de cada región se guarda aparte: el guardado parte del anterior y solo pisa la región actual.
   - Se guardan las banderas de todos los jefes; hoy `bossDead` no se guarda.
   - Antes de migrar se copia la partida a `pip-hollow-king.save.bak`.
-- **Final:** solo con las 4 gemas se termina el juego y se borra la partida. Calmar al Rey por la vía pacífica cuenta como vencerlo.
+- **Final:** solo con las 4 gemas se termina el juego. La partida **no** se borra: después del "Continuará" se puede seguir explorando. Calmar al Rey por la vía pacífica cuenta como vencerlo.
 - **Validación:** `validateScreens()` valida por región. La `P` va solo en el centro, y el sello pasa a ser el portal norte.
 - **Misiones:** hay una lista por región. En el centro, el objetivo del HUD dice "Quedan N guardianes".
 - **Pantallas visitadas:** se guardan para el minimapa.
@@ -152,9 +172,12 @@ Con `?muestra` en la URL, el juego abre una galería en lugar del título. Sin e
 
 0. **Base sin cambios visibles:** regiones separadas, guardado v3 con migración y `.bak`, validación por región, tiempo en la pausa y partir `06-world.js`.
 1. **Centro de 3×3, portales y minimapa.** El portal norte reemplaza a la cueva y, por ahora, lleva al bosque actual con el templo.
-2. **Campaña:** el Rey da el dash, la ropa y la gema, y abre los portales. Misiones por región.
-3. **Historia y título,** con los textos aprobados.
-4. **Selva.**
-5. **Desierto completo,** con la segunda mejora de Bruna. Se prueba en el teléfono y se cierra la receta.
-6. **Nieve y costa,** de a una.
-7. **Pueblo vivo** (personajes y tablón) **y final.** Revelación y balance de monedas.
+2. **Campaña:** el Rey da el dash, la ropa y la gema, y abre los portales. Misiones por región, y la tienda con candados y precios nuevos.
+3. **Historia y título:** la casa de Pip, la nota, el papá y sus pistas (con los textos aprobados).
+4. **Garrote y ruta pacífica:** dormir, pienso, aureola, ofrenda y la charla con el jefe.
+5. **Selva.**
+6. **Desierto completo,** con la segunda mejora de Bruna. Se prueba en el teléfono y se cierra la receta.
+7. **Nieve y costa,** de a una.
+8. **Pueblo vivo** (personajes y tablón) **y final.** Revelación y balance de monedas.
+
+Al terminar cada etapa se prueba en el teléfono antes de seguir.
