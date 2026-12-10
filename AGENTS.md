@@ -40,4 +40,5 @@ El dueño prueba el juego en el teléfono desde <https://pip-follow-king.pages.d
 ## Detalle
 
 - `docs/tecnico.md`: estructura del código y cómo probar.
+- `docs/plan-regiones.md` y `docs/etapas.md`: la ampliación en curso (4 regiones) y cómo se delega cada etapa.
 - `docs/mejoras.md`: pendientes, decisiones del dueño y qué está hecho. Leerlo antes de arrancar una mejora y actualizarlo al terminarla.

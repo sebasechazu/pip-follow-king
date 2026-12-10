@@ -4,6 +4,8 @@ Cerrado con el dueño el 2026-12-09. Todavía no hay nada implementado salvo la 
 
 Los textos del 2026-12-09 están aprobados; los de la historia nueva (2026-12-10), todavía no.
 
+El detalle para delegar cada etapa (qué reusar, números, controles y criterios) está en [etapas.md](etapas.md).
+
 ## Mundo
 
 El mundo son 5 regiones separadas. Los portales llevan de una a otra con el fundido a negro que ya existe, y solo se construye la región en la que está Pip.
@@ -28,7 +30,7 @@ Cada jefe usa el dash de una forma distinta.
 
 ### Orden y progreso
 
-- Al principio solo está abierto el portal norte.
+- Al principio solo se puede abrir el portal norte: se abre al hablar con Marla (reemplaza al sello).
 - Vencer o calmar al Rey da el dash y abre los otros tres portales, que se pueden hacer en cualquier orden.
 - Cada jefe enciende su gema en la fuente y destraba ropa nueva en la tienda.
 - Con las 4 gemas llega el final.
@@ -172,7 +174,7 @@ Con `?muestra` en la URL, el juego abre una galería en lugar del título. Sin e
 ## Etapas del juego, después de la muestra
 
 0. **Base sin cambios visibles:** regiones separadas, guardado v3 con migración y `.bak`, validación por región, tiempo en la pausa y partir `06-world.js`.
-1. **Centro de 3×3, portales y minimapa.** El portal norte reemplaza a la cueva y, por ahora, lleva al bosque actual con el templo.
+1. **Centro de 3×3, portales y minimapa.** El portal norte reemplaza a la cueva y, hasta la etapa de la selva, lleva directo al templo.
 2. **Campaña:** el Rey da el dash, la ropa y la gema, y abre los portales. Misiones por región, y la tienda con candados y precios nuevos.
 3. **Historia y título:** la casa de Pip, la nota, el papá y sus pistas (con los textos aprobados).
 4. **Garrote y ruta pacífica:** dormir, pienso, aureola, ofrenda y la charla con el jefe.
