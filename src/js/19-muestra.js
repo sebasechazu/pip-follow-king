@@ -72,7 +72,7 @@ MUESTRA.push(...DIORAMAS_MUESTRA);
 const M5_PIEZAS = [
   { nombre: 'La casa de Pip, el despertar', texto: 'Sobre la mesa, la espada, el escudo y la nota: "Cuidá del pueblo. No me busques hasta que la fuente esté entera."', diorama: true, build: () => buildCasaPip() },
   { nombre: 'El papá de Pip', texto: 'El que lo encontró de bebé junto a la fuente y lo crió. De dónde vino Pip sigue siendo un misterio.', build: () => buildPapaPip().root },
-  { nombre: 'Las pistas del papá', texto: 'Un pañuelo, una brújula y una página de la nota: cada personaje de una región le deja algo suyo.', diorama: true, build: () => buildPistasPapa() },
+  { nombre: 'Las pistas del papá', texto: 'Un pañuelo, una brújula, una página de la nota y su silbato: cada personaje de una región le deja algo suyo.', diorama: true, build: () => buildPistasPapa() },
   { nombre: 'Pip con el garrote', texto: 'El garrote se lo regala un aldeano al principio: con él el enemigo se duerme en vez de morir.', build: () => { const h = buildPipGarrote(); h.root.userData.update = (t) => { idlePose(h, t); h.club.userData.swing.rotation.x = h.sword.rotation.x; }; return h.root; } },
   { nombre: 'Cambio de arma, en juego', texto: 'El botón chico alterna espada y garrote sin tapar los otros controles. Arriba del grupo queda libre el lugar del dash.', juego: true, arma: true },
   { nombre: 'Ruta pacífica', texto: 'El garrote lo duerme; con pienso se calma y queda con aureola verde; así el enemigo cuenta como superado.', diorama: true, build: () => buildRutaPacifica() },
@@ -80,6 +80,19 @@ const M5_PIEZAS = [
   { nombre: 'El portal del centro', texto: 'Con las 4 gemas se abre el portal del centro. Continuará.', diorama: true, build: () => buildPlazaCentro() },
 ];
 MUESTRA.push(...M5_PIEZAS);
+
+// ---- M6: ropa exclusiva de la ruta pacífica: una prenda por región, que no sale de la tienda ----
+const M6_ROPA = [
+  ['corona-hojas', 'capa-hojas', 'selva', 'Corona de hojas y flores y capa verde de hojas'],
+  ['tocado-plumas', 'capa-bordada', 'desierto', 'Tocado de plumas con detalle dorado y capa bordada'],
+  ['capucha-astas', 'capa-celeste', 'nieve', 'Capucha con astas chicas y capa celeste con borde de piel'],
+  ['diadema-coral', 'capa-agua', 'costa', 'Diadema de coral y perlas y capa verde agua'],
+].map(([hat, cape, region, prenda]) => ({
+  nombre: 'Pip · ruta pacífica · ' + region,
+  texto: prenda + '. Ropa exclusiva de la ruta pacífica: se gana cerrando la ' + region + ' sin matar a nadie.',
+  build: () => { const h = buildHero({ ...defaultWear(), hat, cape }); h.root.userData.update = (t) => idlePose(h, t); return h.root; },
+}));
+MUESTRA.push(...M6_ROPA);
 
 // La "Z" flotante del enemigo dormido: un sprite, que siempre mira a la cámara.
 function spriteZ() {

@@ -44,12 +44,12 @@ function buildPerson(o) {
 }
 
 // Cape: a thin two-sided sheet of cloth hanging from an arc over the shoulders, flaring out to the ankles, with folds and a wavy hem. Origin at the nape, where it swings from.
-function capeGeo(out, inn) {
-  const A = 1.2, rows = 6, cols = 14, pos = [], col = [], idx = [], c1 = new THREE.Color(out), c2 = new THREE.Color(inn);
+function capeGeo(out, inn, trim) {
+  const A = 1.2, rows = 6, cols = 14, pos = [], col = [], idx = [], c1 = new THREE.Color(out), c2 = new THREE.Color(inn), c3 = trim ? new THREE.Color(trim) : null;
   const pt = (i, j) => { const t = j / rows, a = -A + 2 * A * i / cols, r = 0.27 + 0.17 * t ** 1.3 + 0.02 * t * Math.sin(a * 7); return [Math.sin(a) * r, -(0.56 + 0.035 * Math.sin(a * 5)) * t, 0.24 - Math.cos(a) * r]; };
   for (const side of [1, -1]) {   // outside in the cape's colour, inside darker
     const base = pos.length / 3;
-    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const p = pt(i, j), c = side > 0 ? c1 : c2; pos.push(p[0], p[1], p[2]); col.push(c.r, c.g, c.b); }
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const p = pt(i, j), borde = c3 && (j === rows || i === 0 || i === cols), c = borde ? c3 : (side > 0 ? c1 : c2); pos.push(p[0], p[1], p[2]); col.push(c.r, c.g, c.b); }
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = base + j * (cols + 1) + i, b = a + 1, d = a + cols + 1, e = d + 1; side > 0 ? idx.push(a, b, d, b, e, d) : idx.push(a, d, b, b, d, e); }
   }
   const g = new THREE.BufferGeometry();
@@ -111,6 +111,33 @@ function buildHero(wear = defaultWear()) {
     if (c.hat === 'turbante') return b.add(GEO.sph, 0xf6eedc, 0, 0.2, -0.03, 0.34, 0.22, 0.34).add(GEO.tor, 0xe2cfa2, 0, 0.16, -0.03, 0.3, 0.3, 0.42, 0, Math.PI / 2).add(GEO.sph, 0xe5484d, 0, 0.27, 0.27, 0.05);
     if (c.hat === 'gorro-piel') return b.add(GEO.hemi, 0x8a6a4a, 0, 0.12, -0.03, 0.31, 0.28, 0.31).add(GEO.tor, 0xf1ede4, 0, 0.15, -0.03, 0.3, 0.3, 0.4, 0, Math.PI / 2).add(GEO.box, 0x8a6a4a, -0.3, 0.0, -0.05, 0.07, 0.26, 0.2).add(GEO.box, 0x8a6a4a, 0.3, 0.0, -0.05, 0.07, 0.26, 0.2);
     if (c.hat === 'sombrero-capitan') return b.add(GEO.cyl, 0x1f4fa8, 0, 0.2, -0.03, 0.3, 0.1, 0.3).add(GEO.cyl, 0xffffff, 0, 0.3, -0.03, 0.37, 0.1, 0.37).add(GEO.cyl, 0x1d2430, 0, 0.16, 0.2, 0.24, 0.03, 0.2).add(GEO.sph, gold, 0, 0.24, 0.27, 0.06);
+    // ropa exclusiva de la ruta pacífica (muestra M6): una prenda por región, que no sale de la tienda
+    if (c.hat === 'corona-hojas') {   // selva: corona de hojas y flores
+      const b = new Builder().add(GEO.tor, 0x2f6b2a, 0, 0.15, -0.04, 0.31, 0.31, 0.31, 0, Math.PI / 2);   // el aro de hojas
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = Math.sin(a) * 0.28, z = -0.04 + Math.cos(a) * 0.28;
+        b.add(GEO.cone, i % 2 ? 0x4f9e3a : 0x3f8a3a, x, 0.28, z, 0.07, 0.32, 0.026, 0, 0, -x * 1.6); }   // las hojas, abiertas para los costados
+      return b.add(GEO.sph, 0xffd23c, 0, 0.33, 0.25, 0.085).add(GEO.sph, 0xff6b9d, -0.25, 0.29, 0.13, 0.07).add(GEO.sph, 0xf1ede4, 0.25, 0.3, 0.11, 0.06);   // las flores
+    }
+    if (c.hat === 'tocado-plumas') {   // desierto: tocado de plumas con detalle dorado
+      const b = new Builder().add(GEO.tor, 0xf5c542, 0, 0.14, -0.03, 0.31, 0.31, 0.31, 0, Math.PI / 2);   // la base dorada
+      for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.32, col = [0xf5c542, 0xe5484d, 0x2f6fd6, 0xf1ede4][i % 4];
+        b.add(GEO.cone, col, Math.sin(a) * 0.26, 0.36, -0.03 + Math.cos(a) * 0.14, 0.045, 0.42, 0.018, 0, 0, -a * 1.3); }   // el abanico de plumas
+      return b.add(GEO.sph, 0xf5c542, 0, 0.16, 0.28, 0.055);   // la gema dorada de adelante
+    }
+    if (c.hat === 'capucha-astas') {   // nieve: capucha con astas chicas
+      const b = new Builder().add(hoodShell(false), 0x8a6a4a, 0, 0.03, -0.04, 0.335, 0.315, 0.315).add(hoodShell(true), 0x6b5238, 0, 0.03, -0.04, 0.325, 0.305, 0.305)
+        .add(GEO.tor, 0xf1ede4, 0, 0.1, -0.04, 0.335, 0.335, 0.4, 0, Math.PI / 2);   // la capucha de piel, con su borde de pelo
+      for (const s of [-1, 1]) b.add(GEO.cyl, 0x6b4a2e, s * 0.15, 0.42, -0.06, 0.022, 0.3, 0.022, 0, 0, s * 0.4)   // las astas chicas
+        .add(GEO.cyl, 0x6b4a2e, s * 0.23, 0.54, -0.06, 0.016, 0.16, 0.016, 0, 0, s * 0.85)
+        .add(GEO.cyl, 0x6b4a2e, s * 0.1, 0.5, -0.06, 0.014, 0.13, 0.014, 0, 0, -s * 0.5);
+      return b;
+    }
+    if (c.hat === 'diadema-coral') {   // costa: diadema de coral y perlas
+      const b = new Builder().add(GEO.tor, 0xe8dcc0, 0, 0.19, -0.04, 0.3, 0.3, 0.3, 0, Math.PI / 2);   // la diadema de nacar
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++)   // las ramas de coral
+        b.add(GEO.cyl, 0xff8a70, s * (0.1 + i * 0.08), 0.27 + i * 0.045, -0.04 + (i - 1) * 0.13, 0.016, 0.17, 0.016, 0, 0, s * (0.35 + i * 0.25));
+      return b.add(GEO.sph, 0xf6f1e4, 0, 0.23, 0.27, 0.055).add(GEO.sph, 0xf6f1e4, -0.21, 0.25, 0.14, 0.042).add(GEO.sph, 0xf6f1e4, 0.21, 0.25, 0.14, 0.042).add(GEO.sph, 0xf6f1e4, 0, 0.27, -0.27, 0.045);   // las perlas
+    }
     return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6);
   }, head);
   const eyes = new THREE.Group(); head.add(eyes);   // one group so the blink squashes both eyes

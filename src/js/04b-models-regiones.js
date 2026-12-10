@@ -425,7 +425,9 @@ function buildMarina() {   // Marina, pescadora de la costa: sombrero de lluvia 
 }
 
 // Color de la capa de Pip según la ropa: [afuera, adentro]. La roja es la de siempre.
-const CAPE_COLORS = { 'capa-roja': [0xd64545, 0x9c2f2f], 'capa-arena': [0xe3bd74, 0xb98d45], 'capa-blanca': [0xf4f6fa, 0xc3cbd8], 'capa-azul': [0x2f6fd6, 0x1f4fa8] };
+const CAPE_COLORS = { 'capa-roja': [0xd64545, 0x9c2f2f], 'capa-arena': [0xe3bd74, 0xb98d45], 'capa-blanca': [0xf4f6fa, 0xc3cbd8], 'capa-azul': [0x2f6fd6, 0x1f4fa8],
+  // ropa exclusiva de la ruta pacífica (muestra M6): [afuera, adentro, borde]; no sale de la tienda
+  'capa-hojas': [0x3f8a3a, 0x27601f, 0x8ad35c], 'capa-bordada': [0x9e3350, 0x6b1f36, 0xf0c14b], 'capa-celeste': [0x8fc7e8, 0x5d9dc4, 0xf1ede4], 'capa-agua': [0x35bfa6, 0x1f8874, 0xf6f1dc] };
 
 // ============================================================
 //  DECORADO DE LAS REGIONES (muestra M4): el piso de cada región y sus piezas.
@@ -851,10 +853,25 @@ function geoTela(pts, tris, col) {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
 }
-// Las pistas del papá: un pañuelo, una brújula y una página de la nota, del mismo tamaño para que se reconozcan.
+// El silbato del papá: uno de metal con su cordón de cuero, tirado en el piso.
+function buildSilbato() {
+  const root = new THREE.Group(), M = enemyMat({ rough: 0.25, metal: 0.55 });
+  const brass = 0xc9a03d, brassD = 0xa8812e, hole = 0x1d2430, leather = 0x6b4a2e;
+  root.add(piece(partGeo('m5-silbato', () => new Builder()
+    .add(GEO.cyl, brass, 0, 0.075, 0, 0.065, 0.42, 0.065, 0, 0, Math.PI / 2)        // el cuerpo
+    .add(GEO.cone, brassD, -0.28, 0.075, 0, 0.055, 0.16, 0.055, 0, 0, Math.PI / 2)  // la boquilla
+    .add(GEO.sph, hole, 0.05, 0.13, 0, 0.022)                                       // el holesito
+    .add(GEO.tor, brass, 0.24, 0.075, 0, 0.045, 0.045, 0.014, 0, Math.PI / 2)        // la anilla
+    .add(GEO.cyl, leather, 0.2, 0.05, -0.14, 0.016, 0.3, 0.016, 0, Math.PI / 2, 0)), M));   // el cordón, atado a la anilla
+  const cord = new Builder();   // el lazo del cordón, tirado en el piso detrás del silbato
+  for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; cord.add(GEO.sph, leather, 0.15 + Math.cos(a) * 0.2, 0.02, -0.4 + Math.sin(a) * 0.14, 0.018); }
+  root.add(piece(partGeo('m5-silbato-cord', () => cord), M));
+  return root;
+}
+// Las pistas del papá: un pañuelo, una brújula, una página de la nota y su silbato, del mismo tamaño para que se reconozcan.
 function buildPistasPapa() {
   const root = new THREE.Group(), M = enemyMat();
-  const panuelo = new THREE.Group(); panuelo.position.set(-0.95, 0, 0); panuelo.rotation.y = -0.7;   // de costado, para que se lea la tela y no una punta
+  const panuelo = new THREE.Group(); panuelo.position.set(-1.35, 0, 0); panuelo.rotation.y = -0.7;   // de costado, para que se lea la tela y no una punta
   panuelo.add(piece(partGeo('m5-panuelo', () => {
     const B = new Builder(), rojo = 0xbe4a42, rojoOsc = 0xa33b35, crema = 0xefe2c6;
     // el paño: un triángulo de tela casi plano, con el pliegue marcado y el nudo en la punta de atrás
@@ -876,18 +893,19 @@ function buildPistasPapa() {
     return B;
   }), M));
   root.add(panuelo);
-  const brujula = new THREE.Group(); brujula.position.set(0, 0, 0);
+  const brujula = new THREE.Group(); brujula.position.set(-0.45, 0, 0);
   brujula.add(piece(partGeo('m5-brujula', () => new Builder()
     .add(GEO.cyl, 0xc9a03d, 0, 0.07, 0, 0.29, 0.14, 0.29)
     .add(GEO.cyl, 0xf4ecd8, 0, 0.15, 0, 0.23, 0.03, 0.23)
     .add(GEO.box, 0xd63b3b, 0, 0.175, 0, 0.34, 0.02, 0.04, 0, 0, 0.7)
     .add(GEO.tor, 0xc9a03d, 0, 0.2, -0.24, 0.08, 0.08, 0.05, 0, Math.PI / 2)), M));
   root.add(brujula);
-  const pagina = new THREE.Group(); pagina.position.set(0.95, 0, 0);
+  const pagina = new THREE.Group(); pagina.position.set(1.35, 0, 0);
   const hoja = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.66), new THREE.MeshStandardMaterial({ map: texNota(), roughness: 0.9 }));
   hoja.rotation.set(-Math.PI / 2, 0, -0.22); hoja.position.y = 0.021; pagina.add(hoja);
   pagina.add(piece(partGeo('m5-pagina', () => new Builder().add(GEO.box, 0xf4ecd8, 0, 0.01, 0, 0.5, 0.02, 0.66)), M));
   root.add(pagina);
+  const silbato = buildSilbato(); silbato.position.set(0.45, 0, 0); silbato.rotation.y = 0.3; root.add(silbato);   // el silbato, con su cordón
   return root;
 }
 

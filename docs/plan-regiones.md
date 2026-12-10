@@ -167,6 +167,7 @@ Con `?muestra` en la URL, el juego abre una galería en lugar del título. Sin e
 | M3 | Los 3 jefes nuevos, los 4 personajes y Pip con la ropa nueva. |
 | M4 | Un diorama de 6×6 casillas por región (selva, desierto, nieve y costa): piso, decorado y luz de su tema. |
 | M5 | La casa de Pip con la nota, el papá y sus pistas, el garrote y el cambio de arma, el pienso y los tres estados de la ruta pacífica, y el portal del centro. |
+| M6 | El silbato del papá, como cuarta pista, y la ropa exclusiva de la ruta pacífica: una prenda por región (sombrero y capa). |
 
 ## Etapas del juego, después de la muestra
 
