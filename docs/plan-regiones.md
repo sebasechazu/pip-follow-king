@@ -6,6 +6,8 @@ Los textos del 2026-12-09 están aprobados; los de la historia nueva (2026-12-10
 
 El detalle para delegar cada etapa (qué reusar, números, controles y criterios) está en [etapas.md](etapas.md).
 
+Público: de 5 a 12 años. Todos los textos están en [textos.md](textos.md).
+
 ## Mundo
 
 El mundo son 5 regiones separadas. Los portales llevan de una a otra con el fundido a negro que ya existe, y solo se construye la región en la que está Pip.

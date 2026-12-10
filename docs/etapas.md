@@ -1,6 +1,14 @@
 # Etapas: cómo delegar la implementación
 
-Complemento de [plan-regiones.md](plan-regiones.md): el plan dice **qué**; esto dice **cómo se le pasa a Mavis**. Escrito el 2026-12-10, antes de empezar a implementar. Lo marcado como *(propuesto)* lo definió Claude sin consultarlo con el dueño: sirve de valor inicial y se ajusta jugando.
+Complemento de [plan-regiones.md](plan-regiones.md): el plan dice **qué**; esto dice **cómo se le pasa a Mavis**. Escrito el 2026-12-10, antes de empezar a implementar. Los textos están en [textos.md](textos.md).
+
+## Corrida única (decidido por el dueño el 2026-12-10)
+
+- Se implementa **todo seguido**, de la 0a a la 8, sin frenar a esperar pruebas ni aprobaciones entre subetapas.
+- Cada subetapa que cumple sus criterios se commitea y pushea **directo a `master`**. La que no los cumple no se sube: se corrige antes de seguir.
+- Las dudas menores las decide Claude y las anota al final de este archivo. Solo se frena si hay riesgo de perder la partida guardada o si algo del plan resulta imposible.
+- Al terminar cada subetapa se marca en la tabla (✔), para poder retomar en otra conversación.
+- Público de 5 a 12 años. Dificultad **media, como hoy** (decidido).
 
 ## Reglas de cada tarea
 
@@ -9,8 +17,8 @@ Complemento de [plan-regiones.md](plan-regiones.md): el plan dice **qué**; esto
 - Mavis lee `AGENTS.md` y `docs/tecnico.md`, y mantiene `tecnico.md`. No commitea ni pushea.
 - Criterios comunes, además de los propios: `node build.mjs` sin errores; consola limpia jugando y con `?muestra`; `CACHE` de `pwa/sw.js` una versión arriba; nada de `import`/`export` ni nombres de nivel superior repetidos; textos en español.
 - Si toca el guardado: probar partida nueva y una partida v2 guardada antes del cambio.
-- Claude revisa, commitea, pushea a `master` y verifica `CACHE` con `curl`. El dueño prueba en el teléfono antes de la etapa siguiente.
-- Los textos de diálogos de cada etapa los redacta Claude y los aprueba el dueño **antes** de delegarla. Mavis no inventa historia.
+- Claude revisa, commitea, pushea a `master` y verifica `CACHE` con `curl`.
+- Los diálogos salen de `textos.md`, tal cual. Mavis no inventa historia.
 - Los mapas de pantallas nuevas (15 filas × 20, ver `tecnico.md`) los diseña Mavis y entrega una captura del plano de cada una.
 
 ## Qué reusar de la muestra
@@ -41,7 +49,7 @@ Lo que está en `19-muestra.js` y el juego vaya a usar se muda a un archivo del 
 | Mapa grande | tocar el minimapa | `M` |
 | Silenciar | menú ••• | deja de usar `M`; queda solo el botón |
 
-## Números iniciales *(propuestos)*
+## Números iniciales (aprobados el 2026-12-10)
 
 - **Dash:** 3 casillas en 0,2 s; recarga 0,8 s (plan).
 - **Vida de enemigos** (golpes de espada sin afilar): serpiente y gaviota 1; mono, pingüino, lobo y pulpo 2; escarabajo y momia 3. Daño: medio corazón (1), como hoy.
@@ -69,7 +77,7 @@ En cada una, "afuera" son 9 pantallas y la mazmorra 12.
 | 2b | Tienda con candados y precios nuevos, Bruna, objetivo "Quedan N guardianes". | Los precios son los de la tabla del plan; lo comprado antes se conserva. |
 | 3 | Casa de Pip, nota, escena que se puede saltear, textos nuevos, título "Pip y los 4 Guardianes". | Solo aparece en "Nueva partida"; al continuar no. |
 | 4a | Garrote, cambio de arma, dormir, pienso, aureola. | Los tres estados se ven como en la muestra y sobreviven a recargar. |
-| 4b | Charla con el jefe, duelo, ofrenda, prenda pacífica de la selva. Quita el encargo de 30 monedas como vía pacífica. | Con las condiciones del plan aparece "Hablar"; sin ellas, no. |
+| 4b | Charla con el jefe con **dos botones de opción** (hoy el diálogo no tiene), duelo, ofrenda, prenda pacífica de la selva. Quita el encargo de 30 monedas como vía pacífica. | Con las condiciones del plan aparece "Hablar"; sin ellas, no. |
 | 5a/5b | Selva: afuera; mono, serpiente, Tula, pista, tablón. | La región se completa de punta a punta. |
 | 6a–6d | Desierto: afuera; enemigos y placas con tiempo; pirámide; Escorpión y ámbar. | Se completa por las dos vías (pelea y pacífica). |
 | 7a–7d | Nieve (hielo, pingüino, lobos, Oso). | Ídem. |
@@ -83,3 +91,7 @@ Cada etapa se publica y se juega, así que:
 - **Norte, etapas 1 a 4:** la región es solo el templo; el portal llega a la puerta de `D1`. La cueva de `F3` desaparece. La selva de afuera llega en la 5.
 - **Portales sin región:** desde que se abren (etapa 2) hasta que su región exista, no se cruzan y dicen "Todavía no se puede pasar".
 - **Pistas y personajes:** se suman con cada región.
+
+## Decisiones tomadas durante la corrida
+
+Ninguna todavía.
