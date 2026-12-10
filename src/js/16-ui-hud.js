@@ -58,6 +58,7 @@ function setPause(on) {   // only from play; while paused tick() does nothing, s
   S.mode = on ? 'pause' : 'play';
   keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the pause
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  if (on) $('pausems').textContent = 'Región ' + S.region.id + ': armada en ' + regionMs.toFixed(0) + ' ms';
   $('pausebox').classList.toggle('hidden', !on);
   $('pbtn').classList.toggle('hidden', on);
 }

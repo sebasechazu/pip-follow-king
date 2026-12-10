@@ -16,7 +16,7 @@ let LAND = null, LAND_TEX = null;
 function landField() {
   if (LAND) return LAND;
   const R = 8, W = GW * R, H = GH * R, a = new Float32Array(W * H).fill(1), b = new Float32Array(W * H), rad = 1;   // 0.25 tiles of blur: the shore stays on the collision edge and only the corners round off
-  for (const d of SCREENS) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+  for (const d of S.region.screens) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
     const v = d.map[z][x] === '~' ? 0 : 1, gx = (d.sx * SW + x) * R, gz = (d.sz * SH + z) * R;
     for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) a[(gz + j) * W + gx + i] = v;
   }
@@ -52,7 +52,7 @@ function shoreField() {
   }
   return SHORE = { R, W, H, a };
 }
-const waterAt = (gx, gz) => { const d = SCREENS.find(s => gx >= s.sx * SW && gx < (s.sx + 1) * SW && gz >= s.sz * SH && gz < (s.sz + 1) * SH); return !!d && d.map[gz - d.sz * SH][gx - d.sx * SW] === '~'; };
+const waterAt = (gx, gz) => { const d = S.region.screens.find(s => gx >= s.sx * SW && gx < (s.sx + 1) * SW && gz >= s.sz * SH && gz < (s.sz + 1) * SH); return !!d && d.map[gz - d.sz * SH][gx - d.sx * SW] === '~'; };
 // Beach: sand from the water's edge out to ~0.3 tiles, with a slightly uneven, soft border against the grass.
 // The sand never reaches further than 0.4 tiles from the water, so only the tiles that touch water are painted (the rest of the loop is skipped whole).
 function drawShore(g, scr, px) {
@@ -102,6 +102,11 @@ const waterMat = (cut) => new THREE.ShaderMaterial({   // cut = 1: ponds, shaped
   side: THREE.DoubleSide,
 });
 const WATER_MAT = waterMat(1), WATER_FULL_MAT = waterMat(0);
+function resetFields() {   // los campos de tierra/agua/orilla son de la región armada: se recalculan al armarla
+  LAND = null; SHORE = null;
+  if (LAND_TEX) { LAND_TEX.dispose(); LAND_TEX = null; }
+  WATER_MAT.uniforms.uLand.value = null; WATER_MAT.uniforms.uWorld.value.set(GW, GH); WATER_FULL_MAT.uniforms.uWorld.value.set(GW, GH);
+}
 function makeWater(scr, tiles, full) {
   const pos = [], y = 0.06, seen = new Set();
   const quad = (x, z) => {

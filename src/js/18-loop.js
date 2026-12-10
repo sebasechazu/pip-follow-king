@@ -243,6 +243,9 @@ function update(dt) {
     if (ns && zoneOf(ns) !== zoneOf(scr)) S.fade = { t: 0, to: ns, done: false };   // into the cave or out of it: black out first
     else if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
   }
+  // Cruce de región: la celda hacia la que mira Pip es de otra región y su casilla de borde está libre: fundido a negro y se arma la otra.
+  const qx = p.x + Math.sin(p.dir) * 0.5, qz = p.z + Math.cos(p.dir) * 0.5, other = SCREENS.find(d => d.region !== S.region.id && d.sx === Math.floor(qx / SW) && d.sz === Math.floor(qz / SH));
+  if (other) { const tx = Math.floor(qx - other.sx * SW), tz = Math.floor(qz - other.sz * SH); if (tx >= 0 && tx < SW && tz >= 0 && tz < SH && !SOLID_CH.has(other.map[tz][tx])) S.fade = { t: 0, to: other, done: false }; }
 }
 // Crossing between zones: Pip freezes, the screen goes black, the zone changes behind the black, and he comes out just inside the other side.
 const FADE_T = 0.35;
@@ -250,7 +253,8 @@ function stepFade(dt) {
   const f = S.fade, p = S.p; f.t += dt;
   if (!f.done && f.t >= FADE_T) {
     f.done = true;
-    const from = S.screen, ns = f.to;
+    const from = S.screen; let ns = f.to;
+    if (!ns.group) { armRegion(ns.region); ns = S.screens.find(s => s.id === ns.id); }   // cruce de región: se suelta una y se arma la otra con la pantalla en negro
     enterScreen(ns, true);   // light, background, music and camera change while nothing is visible
     p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9; p.kx = p.kz = 0;
     p.root.position.set(p.x, 0, p.z);
@@ -311,6 +315,7 @@ window.__game = {
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
   look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
   newGameMs: () => +newGameMs.toFixed(1),
-  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
-  tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
+  regionMs: () => +regionMs.toFixed(1),
+  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
+  tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const d = SCREENS.find(x => x.id === id); if (d.region !== S.region.id) armRegion(d.region); const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };

@@ -36,6 +36,55 @@ function updateFx(dt) {
   }
 }
 
+// ---- regiones: solo se arma la región en la que está Pip; al salir se suelta y se guarda su estado ----
+let regionMs = 0;   // cuánto tardó en armarse la región actual (se muestra en la pausa)
+const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT]);   // lo cacheado y compartido: no se libera al soltar una región
+const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías y materiales que se crean después de arrancar
+  if (SHARED_RES.has(r) || r === GLINT_MAT) return true;
+  for (const g of PART_GEOS.values()) if (g === r) return true;
+  for (const m of pmats.values()) if (m === r) return true;
+  return false;
+};
+function regionState() {   // lo que se conserva de la región armada al soltarla (lo mismo que guarda el guardado, más bloques, arbustos e ítems sueltos)
+  const st = { chests: [], doors: [], gates: [], seal: false, blocks: {}, bushes: [], items: [] };
+  for (const s of S.screens) {
+    for (const c of s.chests) if (c.open) st.chests.push(tileId(s, c.x, c.z));
+    if (s.doors.some(d => d.open)) st.doors.push(s.id);
+    if (s.seal && s.seal.open) st.seal = true;
+    if (s.solved) st.gates.push(s.id);
+    if (s.blocks.length) st.blocks[s.id] = s.blocks.map(b => [b.x, b.z]);
+    for (const b of s.bushes.values()) st.bushes.push(tileId(s, b.x, b.z));
+    for (const it of s.items) if (!it.perm) st.items.push([s.id, it.kind, it.x, it.z]);   // monedas y corazones sueltos: no se pierden al cruzar
+  }
+  return st;
+}
+function dropRegion() {   // saca de la escena la región armada y libera sus geometrías, materiales y texturas propias
+  const free = (o) => {
+    if (o.isInstancedMesh) o.dispose();   // libera los buffers de las instancias (pasto, flores)
+    if (o.geometry && !sharedRes(o.geometry)) o.geometry.dispose();
+    for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) if (!sharedRes(m)) { if (m.map && !sharedRes(m.map)) m.map.dispose(); m.dispose(); }
+  };
+  for (const s of S.screens) { s.group.traverse(free); world.remove(s.group); }
+  if (S.scenery) for (const g of [S.scenery.in, S.scenery.out]) { g.traverse(free); world.remove(g); }
+  for (const f of S.fx) world.remove(f.m);
+  for (const f of S.rings) { world.remove(f.m); f.m.material.dispose(); }
+  for (const q of S.proj) { q.mesh.traverse(free); world.remove(q.mesh); }
+  S.fx.length = S.rings.length = S.proj.length = 0; S.screens = []; S.solids = []; S.scenery = null; S.screen = null;
+}
+function armRegion(id) {   // arma una región: su grilla, sus campos y sus pantallas; antes suelta la anterior y guarda su estado
+  const t0 = performance.now();
+  if (S.region) { S.regionState[S.region.id] = regionState(); dropRegion(); }
+  const reg = REGIONS[id], saved = S.regionState[id] || {};   // lo que se conservó de esta región cuando se soltó
+  S.region = reg; delete S.regionState[id];
+  GW = reg.cols * SW; GH = (reg.z0 + reg.rows) * SH;
+  S.map = new Array(GW * GH).fill('#'); S.solid = new Uint8Array(GW * GH).fill(1);
+  resetFields();
+  S.screens = reg.screens.map(d => buildScreen(d, SCREENS.indexOf(d)));
+  buildOutskirts();
+  applyRegionState(saved);
+  regionMs = performance.now() - t0;
+}
+
 function newGame() {
   validateScreens();
   if (S) {   // free GPU resources of the previous run (shared geometry/materials simply re-upload)
@@ -45,10 +94,9 @@ function newGame() {
     });
     world.clear();
   }
-  S = { mode: 'title', flags: {}, map: new Array(GW * GH).fill('#'), solid: new Uint8Array(GW * GH).fill(1), screens: [], screen: null, solids: [], proj: [], fx: [], rings: [],
+  S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {},
         shake: 0, hitstop: 0, grace: 0, fade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
-  S.screens = SCREENS.map(buildScreen);
-  buildOutskirts();
+  armRegion('centro');
   const h = buildHero();
   S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
           atk: 0, atkHit: false, atkCd: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };

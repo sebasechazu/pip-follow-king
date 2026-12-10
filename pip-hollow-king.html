@@ -189,7 +189,7 @@ body:has(#dlg:not(.hidden)) #upd{display:none}
     <a class="btn alt" id="muestralink" href="?muestra">Ver muestra</a>
     <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> silenciar</div>
   </div>
-  <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
+  <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><div id="pausems"></div><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
   <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button class="btn" id="again">Jugar de nuevo</button></div>
 </div>
 <div id="touch" class="hidden">
@@ -232,7 +232,8 @@ if (!THREE) {
 // ============================================================
 //  CONSTANTS & HELPERS
 // ============================================================
-const SW = 20, SH = 15, GW = 3 * SW, GH = 6 * SH;      // one screen = 20x15 tiles; world = 3x6 screens
+const SW = 20, SH = 15;                          // one screen = 20x15 tiles
+let GW = 3 * SW, GH = 6 * SH;                      // grilla de la región armada (se recalcula al armarla: las grillas son por región)
 const TILT = 56 * Math.PI / 180, FOV = 28;     // fixed tilted camera
 const ZOOM_PLAY = 0.55, ZOOM_TALK = 0.68;     // how much closer the camera sits than the whole-screen fit (0 = none): in play, in a conversation
 const EDGE = 0.8;                              // how far into a screen Pip walks before it becomes the current one (hysteresis)
@@ -2239,6 +2240,17 @@ const SCREENS = [
     '.....5...........c.#', '#..##..........##..#', '#..................#', '#....#........#....#', '#....##......##....#', '#..3.......6.......#', '#..................#',
     '####################'] },
 ];
+// Regiones: cada pantalla pertenece a una. El orden del array no cambia: el índice es la semilla del aspecto de cada pantalla.
+// Cada región tiene su propia grilla (celdas sx/sz desde z0, cols × rows); las de mazmorra pueden tener zona de afuera y zona de adentro.
+const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12'] };
+const REGIONS = {};
+for (const d of SCREENS) {
+  const rid = Object.keys(REGION_SCREENS).find(k => REGION_SCREENS[k].includes(d.id));
+  if (!rid) throw new Error(`Pantalla ${d.id}: no está en ninguna región`);
+  d.region = rid;
+  const r = REGIONS[rid] || (REGIONS[rid] = { id: rid, screens: [], cols: 0, rows: 0, z0: Infinity });
+  r.screens.push(d); r.z0 = Math.min(r.z0, d.sz); r.cols = Math.max(r.cols, d.sx + 1); r.rows = Math.max(r.rows, d.sz + 1 - r.z0);
+}
 const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmou'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
@@ -2303,42 +2315,45 @@ const TALK = {
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
 const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L']);
 const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
-// Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime.
+// Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime. Cada región se valida en su propia grilla.
 function validateScreens() {
   const fail = (m) => { throw new Error(m); };
   const at = (x, z) => `fila ${z + 1}, columna ${x + 1}`;
   const VALID_CH = new Set([...BASE_CH, ...ENEMY_CH]), PASS_CH = new Set([...BASE_PASS_CH, ...ENEMY_CH]);   // enemy characters come from the enemy table
-  const cell = new Map(), starts = [];
-  for (const d of SCREENS) {
-    if (d.sx < 0 || d.sz < 0 || d.sx * SW >= GW || d.sz * SH >= GH) fail(`Pantalla ${d.id}: la celda (${d.sx},${d.sz}) está fuera de la grilla de ${GW / SW}×${GH / SH} pantallas`);
-    const k = d.sx + ',' + d.sz;
-    if (cell.has(k)) fail(`Pantalla ${d.id}: la celda (${k}) ya la ocupa la pantalla ${cell.get(k)}`);
-    cell.set(k, d.id);
-    if (d.map.length !== SH) fail(`Pantalla ${d.id}: tiene ${d.map.length} filas (se esperaban ${SH})`);
-    d.map.forEach((row, z) => {
-      if (row.length !== SW) fail(`Pantalla ${d.id}: la fila ${z + 1} tiene ${row.length} columnas (se esperaban ${SW})`);
-      for (let x = 0; x < SW; x++) {
-        const ch = row[x];
-        if (!VALID_CH.has(ch)) fail(`Pantalla ${d.id}: carácter desconocido '${ch}' en ${at(x, z)}`);
-        if (ch === 's' && !d.sign) fail(`Pantalla ${d.id}: cartel sin texto en ${at(x, z)} (falta el campo sign)`);
-        if (NPC_CH.has(ch) && (!NPCS[ch] || !TALK[ch])) fail(`Pantalla ${d.id}: NPC '${ch}' en ${at(x, z)} sin entrada en NPCS o TALK`);
-        if (ch === 'P') starts.push(d.id);
+  const starts = [], sealed = [];
+  for (const r of Object.values(REGIONS)) {
+    const cell = new Map();
+    for (const d of r.screens) {
+      if (d.sx < 0 || d.sz < r.z0 || d.sx >= r.cols || d.sz >= r.z0 + r.rows) fail(`Pantalla ${d.id}: la celda (${d.sx},${d.sz}) está fuera de la grilla de ${r.cols}×${r.rows} de la región ${r.id}`);
+      const k = d.sx + ',' + d.sz;
+      if (cell.has(k)) fail(`Pantalla ${d.id}: la celda (${k}) ya la ocupa la pantalla ${cell.get(k)}`);
+      cell.set(k, d.id);
+      if (d.map.length !== SH) fail(`Pantalla ${d.id}: tiene ${d.map.length} filas (se esperaban ${SH})`);
+      d.map.forEach((row, z) => {
+        if (row.length !== SW) fail(`Pantalla ${d.id}: la fila ${z + 1} tiene ${row.length} columnas (se esperaban ${SW})`);
+        for (let x = 0; x < SW; x++) {
+          const ch = row[x];
+          if (!VALID_CH.has(ch)) fail(`Pantalla ${d.id}: carácter desconocido '${ch}' en ${at(x, z)}`);
+          if (ch === 's' && !d.sign) fail(`Pantalla ${d.id}: cartel sin texto en ${at(x, z)} (falta el campo sign)`);
+          if (NPC_CH.has(ch) && (!NPCS[ch] || !TALK[ch])) fail(`Pantalla ${d.id}: NPC '${ch}' en ${at(x, z)} sin entrada en NPCS o TALK`);
+          if (ch === 'P') starts.push(d.id + ' (' + r.id + ')');
+        }
+      });
+      if (d.hasSeal) sealed.push(d.id + ' (' + r.id + ')');
+    }
+    for (const d of r.screens) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {   // bordes: solo dentro de la región; el cruce a otra región va con fundido
+      if (!PASS_CH.has(d.map[z][x])) continue;
+      for (const [dx, dz, ox, oz] of [[-1, 0, SW - 1, z], [1, 0, 0, z], [0, -1, x, SH - 1], [0, 1, x, 0]]) {
+        if ((dx < 0 && x !== 0) || (dx > 0 && x !== SW - 1) || (dz < 0 && z !== 0) || (dz > 0 && z !== SH - 1)) continue;
+        const n = r.screens.find(s => s.sx === d.sx + dx && s.sz === d.sz + dz);
+        if (!n) continue;   // celda de otra región o fuera del mundo
+        if (!PASS_CH.has(n.map[oz][ox])) fail(`Pantalla ${d.id}: la casilla ${at(x, z)} da al sólido '${n.map[oz][ox]}' de ${n.id} en fila ${oz + 1}, columna ${ox + 1}`);
       }
-    });
-  }
-  const sealed = SCREENS.filter(d => d.hasSeal);
-  if (sealed.length !== 1) fail(`Tiene que haber exactamente una pantalla con hasSeal; hay ${sealed.length}`);
-  if (!sealed[0].map.some(r => r.includes('X'))) fail(`Pantalla ${sealed[0].id}: tiene hasSeal pero no tiene casilla X`);
-  if (starts.length !== 1) fail(`Tiene que haber exactamente una casilla P en todo el mundo; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
-  for (const d of SCREENS) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
-    if (!PASS_CH.has(d.map[z][x])) continue;
-    for (const [dx, dz, ox, oz] of [[-1, 0, SW - 1, z], [1, 0, 0, z], [0, -1, x, SH - 1], [0, 1, x, 0]]) {
-      if ((dx < 0 && x !== 0) || (dx > 0 && x !== SW - 1) || (dz < 0 && z !== 0) || (dz > 0 && z !== SH - 1)) continue;
-      const n = SCREENS.find(s => s.sx === d.sx + dx && s.sz === d.sz + dz);
-      if (!n) fail(`Pantalla ${d.id}: la casilla ${at(x, z)} da a la celda (${d.sx + dx},${d.sz + dz}) que no tiene pantalla`);
-      if (!PASS_CH.has(n.map[oz][ox])) fail(`Pantalla ${d.id}: la casilla ${at(x, z)} da al sólido '${n.map[oz][ox]}' de ${n.id} en fila ${oz + 1}, columna ${ox + 1}`);
     }
   }
+  if (sealed.length !== 1 || !sealed[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una pantalla con hasSeal, en el centro; hay ${sealed.length}${sealed.length ? ' (' + sealed.join(', ') + ')' : ''}`);
+  if (!SCREENS.find(d => d.hasSeal).map.some(r => r.includes('X'))) fail(`Pantalla ${SCREENS.find(d => d.hasSeal).id}: tiene hasSeal pero no tiene casilla X`);
+  if (starts.length !== 1 || !starts[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una casilla P en todo el mundo, en el centro; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
 }
 // ============================================================
 //  WORLD 2/6: terreno generico: arboles, acantilado, relieve y suelo
@@ -2661,7 +2676,7 @@ let LAND = null, LAND_TEX = null;
 function landField() {
   if (LAND) return LAND;
   const R = 8, W = GW * R, H = GH * R, a = new Float32Array(W * H).fill(1), b = new Float32Array(W * H), rad = 1;   // 0.25 tiles of blur: the shore stays on the collision edge and only the corners round off
-  for (const d of SCREENS) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+  for (const d of S.region.screens) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
     const v = d.map[z][x] === '~' ? 0 : 1, gx = (d.sx * SW + x) * R, gz = (d.sz * SH + z) * R;
     for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) a[(gz + j) * W + gx + i] = v;
   }
@@ -2697,7 +2712,7 @@ function shoreField() {
   }
   return SHORE = { R, W, H, a };
 }
-const waterAt = (gx, gz) => { const d = SCREENS.find(s => gx >= s.sx * SW && gx < (s.sx + 1) * SW && gz >= s.sz * SH && gz < (s.sz + 1) * SH); return !!d && d.map[gz - d.sz * SH][gx - d.sx * SW] === '~'; };
+const waterAt = (gx, gz) => { const d = S.region.screens.find(s => gx >= s.sx * SW && gx < (s.sx + 1) * SW && gz >= s.sz * SH && gz < (s.sz + 1) * SH); return !!d && d.map[gz - d.sz * SH][gx - d.sx * SW] === '~'; };
 // Beach: sand from the water's edge out to ~0.3 tiles, with a slightly uneven, soft border against the grass.
 // The sand never reaches further than 0.4 tiles from the water, so only the tiles that touch water are painted (the rest of the loop is skipped whole).
 function drawShore(g, scr, px) {
@@ -2747,6 +2762,11 @@ const waterMat = (cut) => new THREE.ShaderMaterial({   // cut = 1: ponds, shaped
   side: THREE.DoubleSide,
 });
 const WATER_MAT = waterMat(1), WATER_FULL_MAT = waterMat(0);
+function resetFields() {   // los campos de tierra/agua/orilla son de la región armada: se recalculan al armarla
+  LAND = null; SHORE = null;
+  if (LAND_TEX) { LAND_TEX.dispose(); LAND_TEX = null; }
+  WATER_MAT.uniforms.uLand.value = null; WATER_MAT.uniforms.uWorld.value.set(GW, GH); WATER_FULL_MAT.uniforms.uWorld.value.set(GW, GH);
+}
 function makeWater(scr, tiles, full) {
   const pos = [], y = 0.06, seen = new Set();
   const quad = (x, z) => {
@@ -3030,12 +3050,14 @@ function buildScreen(def, idx) {
 // Inside, the dungeon is walled in by solid rock, kept low to the south so it never hides Pip, and the way out to the forest glows with daylight.
 const zoneOf = (s) => s.kind === 'dungeon' ? 1 : 0;
 function buildOutskirts() {
+  // Solo se arma el decorado de la zona que la región tiene: roca y salida del templo si hay mazmorra, bosque y cerro si hay afuera.
+  const reg = S.region, wantIn = reg.screens.some(d => d.kind === 'dungeon'), wantOut = reg.screens.some(d => d.kind !== 'dungeon');
   const out = new THREE.Group(), inn = new THREE.Group();
   const SOIL = [0x2a211a, 0x3d3026, 0x221a14, 0x4a3a2c], SLAB = [0x7d7064, 0x8a7c6e, 0x6b5f53, 0x94867a];   // the rock the dungeon is dug into: dark warm earth in strata, lighter stones
   const rockH = (x, z) => 1.75 + 0.22 * Math.sin(x * 0.6 + z * 0.8) + 0.14 * Math.sin(x * 1.7 - z * 1.1 + 1.3) + 0.08 * Math.sin(x * 3.1 + z * 2.7);
   const rockC = (x, z, c) => { const b = Math.floor((z + 0.8 * Math.sin(x * 0.45) + 0.4 * Math.sin(x * 1.3 + 1)) * 0.9); c.setHex(SOIL[((b % 4) + 4) % 4]); };
   for (let sz = -1; sz <= GH / SH; sz++) for (let sx = -1; sx <= GW / SW; sx++) {   // one mesh per cell, so the off-screen ones are culled
-    if (SCREENS.some(d => d.sx === sx && d.sz === sz)) continue;
+    if (SCREENS.some(d => d.sx === sx && d.sz === sz) || (sz <= 3 ? !wantIn : !wantOut)) continue;   // shortcut: sz <= 3 es la zona de mazmorra de la grilla actual
     const B = new Builder(), rnd = rng(9001 + sx * 17 + (sz > 3 ? sz - 2 : sz) * 131);   // the outside rows moved 2 cells north: same seeds as before
     if (sz <= 3) {   // dungeon side: the same dark rock as the south, as one mass taller than the walls instead of blocks that look like floor tiles
       const wx = sx * SW, wz = sz * SH;
@@ -3050,6 +3072,7 @@ function buildOutskirts() {
     if (sz === 4) cliffWall(B, 0, SW, sx * SW, 0.5);   // the cliff goes on past the sides of the world, into the forest edge
     const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); (sz <= 3 ? inn : out).add(g);
   }
+  if (wantOut) {
   const H = new Builder(), hr = rng(5150);   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
   const CREST = [0x8a7a66, 0x7b6c5b];
   const hillH = (x, z) => { z -= 30; const d = 30.9 - z;   // the outside moved 30 tiles north: the hill keeps the shape and colours it had
@@ -3076,6 +3099,8 @@ function buildOutskirts() {
   for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; H.add(GEO.box, STONE[i % 4], 10.5 - Math.cos(a) * 1.62, 0.1 + Math.sin(a) * 2.3, 60.95, 0.58, 0.62, 1.15, 0, 0, Math.atan2(2.3 * Math.cos(a), 1.62 * Math.sin(a))); }
   for (const [sx, sz] of [[8.5, 61.3], [12.6, 61.25], [9.3, 61.45]]) H.add(GEO.sph, STONE[(sx * 7 | 0) % 4], sx, 0.2, sz, 0.34, 0.24, 0.3);   // stones fallen at the foot of the arch
   const hg = H.buildChunks(10); hg.traverse(o => { o.castShadow = false; }); out.add(hg);
+  }
+  if (wantIn) {
   const F = new Builder(), fr = rng(31337);   // south of the dungeon: the same dark rock, kept low so it never hides Pip
   const earthH = (x, z) => 0.36 + 0.13 * Math.sin(x * 0.7 + z * 0.9) + 0.08 * Math.sin(x * 1.9 - z * 1.3 + 1.1) + 0.06 * Math.sin(x * 0.31 + 2.2);
   for (let x = -20; x < GW + 20; x += 10) for (let z = 60; z < 78; z += 9) F.raw(relief(x, z, x + 10, z + 9, 0.5, earthH, rockC));
@@ -3099,6 +3124,7 @@ function buildOutskirts() {
   const spill = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   spill.rotation.x = -Math.PI / 2; spill.position.set(10.5, 0.03, 58.4);
   inn.add(glow, spill);
+  }
   S.scenery = { in: inn, out };
   world.add(inn, out);
 }
@@ -3140,6 +3166,55 @@ function updateFx(dt) {
   }
 }
 
+// ---- regiones: solo se arma la región en la que está Pip; al salir se suelta y se guarda su estado ----
+let regionMs = 0;   // cuánto tardó en armarse la región actual (se muestra en la pausa)
+const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT]);   // lo cacheado y compartido: no se libera al soltar una región
+const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías y materiales que se crean después de arrancar
+  if (SHARED_RES.has(r) || r === GLINT_MAT) return true;
+  for (const g of PART_GEOS.values()) if (g === r) return true;
+  for (const m of pmats.values()) if (m === r) return true;
+  return false;
+};
+function regionState() {   // lo que se conserva de la región armada al soltarla (lo mismo que guarda el guardado, más bloques, arbustos e ítems sueltos)
+  const st = { chests: [], doors: [], gates: [], seal: false, blocks: {}, bushes: [], items: [] };
+  for (const s of S.screens) {
+    for (const c of s.chests) if (c.open) st.chests.push(tileId(s, c.x, c.z));
+    if (s.doors.some(d => d.open)) st.doors.push(s.id);
+    if (s.seal && s.seal.open) st.seal = true;
+    if (s.solved) st.gates.push(s.id);
+    if (s.blocks.length) st.blocks[s.id] = s.blocks.map(b => [b.x, b.z]);
+    for (const b of s.bushes.values()) st.bushes.push(tileId(s, b.x, b.z));
+    for (const it of s.items) if (!it.perm) st.items.push([s.id, it.kind, it.x, it.z]);   // monedas y corazones sueltos: no se pierden al cruzar
+  }
+  return st;
+}
+function dropRegion() {   // saca de la escena la región armada y libera sus geometrías, materiales y texturas propias
+  const free = (o) => {
+    if (o.isInstancedMesh) o.dispose();   // libera los buffers de las instancias (pasto, flores)
+    if (o.geometry && !sharedRes(o.geometry)) o.geometry.dispose();
+    for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) if (!sharedRes(m)) { if (m.map && !sharedRes(m.map)) m.map.dispose(); m.dispose(); }
+  };
+  for (const s of S.screens) { s.group.traverse(free); world.remove(s.group); }
+  if (S.scenery) for (const g of [S.scenery.in, S.scenery.out]) { g.traverse(free); world.remove(g); }
+  for (const f of S.fx) world.remove(f.m);
+  for (const f of S.rings) { world.remove(f.m); f.m.material.dispose(); }
+  for (const q of S.proj) { q.mesh.traverse(free); world.remove(q.mesh); }
+  S.fx.length = S.rings.length = S.proj.length = 0; S.screens = []; S.solids = []; S.scenery = null; S.screen = null;
+}
+function armRegion(id) {   // arma una región: su grilla, sus campos y sus pantallas; antes suelta la anterior y guarda su estado
+  const t0 = performance.now();
+  if (S.region) { S.regionState[S.region.id] = regionState(); dropRegion(); }
+  const reg = REGIONS[id], saved = S.regionState[id] || {};   // lo que se conservó de esta región cuando se soltó
+  S.region = reg; delete S.regionState[id];
+  GW = reg.cols * SW; GH = (reg.z0 + reg.rows) * SH;
+  S.map = new Array(GW * GH).fill('#'); S.solid = new Uint8Array(GW * GH).fill(1);
+  resetFields();
+  S.screens = reg.screens.map(d => buildScreen(d, SCREENS.indexOf(d)));
+  buildOutskirts();
+  applyRegionState(saved);
+  regionMs = performance.now() - t0;
+}
+
 function newGame() {
   validateScreens();
   if (S) {   // free GPU resources of the previous run (shared geometry/materials simply re-upload)
@@ -3149,10 +3224,9 @@ function newGame() {
     });
     world.clear();
   }
-  S = { mode: 'title', flags: {}, map: new Array(GW * GH).fill('#'), solid: new Uint8Array(GW * GH).fill(1), screens: [], screen: null, solids: [], proj: [], fx: [], rings: [],
+  S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {},
         shake: 0, hitstop: 0, grace: 0, fade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
-  S.screens = SCREENS.map(buildScreen);
-  buildOutskirts();
+  armRegion('centro');
   const h = buildHero();
   S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
           atk: 0, atkHit: false, atkCd: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
@@ -4095,6 +4169,7 @@ function setPause(on) {   // only from play; while paused tick() does nothing, s
   S.mode = on ? 'pause' : 'play';
   keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the pause
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  if (on) $('pausems').textContent = 'Región ' + S.region.id + ': armada en ' + regionMs.toFixed(0) + ' ms';
   $('pausebox').classList.toggle('hidden', !on);
   $('pbtn').classList.toggle('hidden', on);
 }
@@ -4181,18 +4256,23 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /*
 function hasSave() { return !!readSave(); }
 
 function snapshot() {
-  const p = S.p, scr = S.screen;
+  const p = S.p, scr = S.screen; if (!scr || !S.region) return null;
+  const st = regionState(), others = S.regionState;   // el estado de cada región va al guardado
+  const regions = { [S.region.id]: st };
+  for (const id in others) regions[id] = others[id];
   return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
     taken: [...S.taken], dead: [...S.dead], owned: [...p.owned], wear: { ...p.wear },                                                          // permanent items already picked up
-    chests: S.screens.flatMap(s => s.chests.filter(c => c.open).map(c => tileId(s, c.x, c.z))),
-    doors: S.screens.filter(s => s.doors.some(d => d.open)).map(s => s.id),
-    seal: S.screens.some(s => s.seal && s.seal.open),
-    gates: S.screens.filter(s => s.solved).map(s => s.id) };
+    chests: [...st.chests, ...Object.values(others).flatMap(r => r.chests || [])],
+    doors: [...st.doors, ...Object.values(others).flatMap(r => r.doors || [])],
+    seal: st.seal || Object.values(others).some(r => r.seal),
+    gates: [...st.gates, ...Object.values(others).flatMap(r => r.gates || [])],
+    regions };   // el estado completo de cada región: cofres, rejas, bloques, arbustos e ítems sueltos
 }
 function saveGame() {   // every milestone calls this; without storage, or once the king is dead, it does nothing
   if (!S || S.mode === 'title' || S.flags.bossDead) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage missing or full: the game goes on without saving */ }
+  const d = snapshot(); if (!d) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* storage missing or full: the game goes on without saving */ }
 }
 
 function solvePuzzle(scr) {   // a solved puzzle comes back solved: blocks on the plates, plates green, gate open
@@ -4215,6 +4295,24 @@ function nearestFree(scr, x, z) {   // closest tile of the screen where Pip fits
   }
   return best;
 }
+function applyRegionState(st) {   // aplica a la región armada lo que se conservó de ella: cofres, puertas, sello, rejas, bloques, arbustos e ítems ya recogidos
+  const chests = new Set(st.chests || []), doors = new Set(st.doors || []), gates = new Set(st.gates || []), bushes = st.bushes ? new Set(st.bushes) : null;
+  for (const s of S.screens) {
+    s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
+    for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
+    for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
+    if (st.seal === true && s.seal) { s.seal.open = true; S.solid[s.seal.gi] = 0; }
+    if (gates.has(s.id)) solvePuzzle(s);
+    else {
+      if (s.clear) checkSwitches(s);   // a save with the room already cleared still opens the gate
+      const bl = st.blocks && st.blocks[s.id];
+      if (bl) bl.forEach(([x, z], i) => { const b = s.blocks[i]; if (!b) return; S.solid[Math.floor(b.z) * GW + Math.floor(b.x)] = 0; b.x = b.ax = x; b.z = b.az = z; b.at = 0; S.solid[Math.floor(z) * GW + Math.floor(x)] = 1; });
+    }
+    if (bushes) for (const [gi, b] of [...s.bushes]) if (!bushes.has(tileId(s, b.x, b.z))) { s.bushes.delete(gi); s.group.remove(b.mesh); S.solid[gi] = 0; }   // los arbustos cortados no vuelven
+    for (const [sid, kind, x, z] of (st.items || [])) if (sid === s.id) addItem(s, kind, x, z);   // las monedas y corazones sueltos vuelven donde estaban
+  }
+}
+
 function applySave(d, home) {   // put a save into the freshly built world; home = back to the village with full life (after dying)
   const p = S.p, ids = (a) => new Set(Array.isArray(a) ? a.filter(x => typeof x === 'string') : []);
   for (const k in d.flags) if (typeof d.flags[k] === 'boolean' && k !== 'bossDead') S.flags[k] = d.flags[k];
@@ -4226,18 +4324,25 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   for (const c of SHOP) { const w = d.wear && d.wear[c.key]; p.wear[c.key] = c.items.some(i => i.id === w && (i.free || p.owned.includes(w))) ? w : c.items[0].id; }   // worn = the original
   applyOutfit();
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
-  const spawnIds = new Set(S.screens.flatMap(s => s.spawns.map(sp => sp.id)));
-  S.dead = [...ids(d.dead)].filter(id => spawnIds.has(id));   // old saves without the field, or junk in it: everybody alive
-  for (const s of S.screens) if (s.populated) depopulate(s);   // newGame already filled the screens around the village; enterScreen fills them again without the dead
-  const chests = ids(d.chests), doors = ids(d.doors), gates = ids(d.gates);
-  for (const s of S.screens) {
-    s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
-    for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
-    for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
-    if (d.seal === true && s.seal) { s.seal.open = true; S.solid[s.seal.gi] = 0; }
-    if (gates.has(s.id)) solvePuzzle(s);
-    else if (s.clear) checkSwitches(s);   // a save with the room already cleared still opens the gate
+  const known = new Set(SCREENS.map(x => x.id));
+  S.dead = [...ids(d.dead)].filter(id => known.has(id.split(':')[0]));   // old saves without the field, or junk in it: everybody alive
+  const def = home ? null : SCREENS.find(s => s.id === d.screen.id), rid = def ? def.region : 'centro';
+  S.regionState = {};   // el estado viejo se descarta: abajo va el del guardado
+  if (S.region.id !== rid) armRegion(rid);   // la partida puede estar en otra región: se arma esa y el resto queda para cuando se cruce
+  const byReg = {};
+  for (const r of Object.values(REGIONS)) byReg[r.id] = { chests: [], doors: [], gates: [], seal: false, blocks: {}, items: [] };   // sin bushes: si el guardado no los trae, no se tocan los arbustos
+  if (d.regions && typeof d.regions === 'object') {   // guardado con regiones: cada una con su estado
+    for (const id in d.regions) if (byReg[id]) byReg[id] = { ...byReg[id], ...d.regions[id] };
+  } else {   // guardado viejo (v2): lo que hay se reparte por región
+    const regOf = (sid) => (SCREENS.find(s => s.id === sid) || { region: 'centro' }).region;
+    for (const id of ids(d.chests)) byReg[regOf(id.split(':')[0])].chests.push(id);
+    for (const id of ids(d.doors)) byReg[regOf(id)].doors.push(id);
+    for (const id of ids(d.gates)) byReg[regOf(id)].gates.push(id);
+    byReg.centro.seal = d.seal === true;
   }
+  for (const r of Object.values(REGIONS)) if (r.id !== rid) S.regionState[r.id] = byReg[r.id];   // el estado de las regiones no armadas no se pierde
+  for (const s of S.screens) if (s.populated) depopulate(s);   // newGame already filled the screens around the village; enterScreen fills them again without the dead
+  applyRegionState(byReg[rid]);
   const scr = home ? homeScreen() : S.screens.find(s => s.id === d.screen.id) || homeScreen();
   enterScreen(scr, true);
   let x = home ? S.start.x : scr.ox + clamp(Math.floor(d.screen.tx) || 0, 0, SW - 1) + 0.5, z = home ? S.start.z : scr.oz + clamp(Math.floor(d.screen.tz) || 0, 0, SH - 1) + 0.5;
@@ -4502,6 +4607,9 @@ function update(dt) {
     if (ns && zoneOf(ns) !== zoneOf(scr)) S.fade = { t: 0, to: ns, done: false };   // into the cave or out of it: black out first
     else if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
   }
+  // Cruce de región: la celda hacia la que mira Pip es de otra región y su casilla de borde está libre: fundido a negro y se arma la otra.
+  const qx = p.x + Math.sin(p.dir) * 0.5, qz = p.z + Math.cos(p.dir) * 0.5, other = SCREENS.find(d => d.region !== S.region.id && d.sx === Math.floor(qx / SW) && d.sz === Math.floor(qz / SH));
+  if (other) { const tx = Math.floor(qx - other.sx * SW), tz = Math.floor(qz - other.sz * SH); if (tx >= 0 && tx < SW && tz >= 0 && tz < SH && !SOLID_CH.has(other.map[tz][tx])) S.fade = { t: 0, to: other, done: false }; }
 }
 // Crossing between zones: Pip freezes, the screen goes black, the zone changes behind the black, and he comes out just inside the other side.
 const FADE_T = 0.35;
@@ -4509,7 +4617,8 @@ function stepFade(dt) {
   const f = S.fade, p = S.p; f.t += dt;
   if (!f.done && f.t >= FADE_T) {
     f.done = true;
-    const from = S.screen, ns = f.to;
+    const from = S.screen; let ns = f.to;
+    if (!ns.group) { armRegion(ns.region); ns = S.screens.find(s => s.id === ns.id); }   // cruce de región: se suelta una y se arma la otra con la pantalla en negro
     enterScreen(ns, true);   // light, background, music and camera change while nothing is visible
     p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9; p.kx = p.kz = 0;
     p.root.position.set(p.x, 0, p.z);
@@ -4570,8 +4679,9 @@ window.__game = {
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
   look: () => ({ k: S.look.k, bg: scene.background.getHexString(), hi: +hemi.intensity.toFixed(3), si: +sun.intensity.toFixed(3) }),
   newGameMs: () => +newGameMs.toFixed(1),
-  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
-  tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
+  regionMs: () => +regionMs.toFixed(1),
+  info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
+  tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const d = SCREENS.find(x => x.id === id); if (d.region !== S.region.id) armRegion(d.region); const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };
 // ============================================================
 //  MUESTRA: galería de piezas. Se abre con ?muestra en la URL; sin el parámetro el juego no cambia.

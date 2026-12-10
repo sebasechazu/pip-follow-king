@@ -141,6 +141,17 @@ const SCREENS = [
     '.....5...........c.#', '#..##..........##..#', '#..................#', '#....#........#....#', '#....##......##....#', '#..3.......6.......#', '#..................#',
     '####################'] },
 ];
+// Regiones: cada pantalla pertenece a una. El orden del array no cambia: el índice es la semilla del aspecto de cada pantalla.
+// Cada región tiene su propia grilla (celdas sx/sz desde z0, cols × rows); las de mazmorra pueden tener zona de afuera y zona de adentro.
+const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12'] };
+const REGIONS = {};
+for (const d of SCREENS) {
+  const rid = Object.keys(REGION_SCREENS).find(k => REGION_SCREENS[k].includes(d.id));
+  if (!rid) throw new Error(`Pantalla ${d.id}: no está en ninguna región`);
+  d.region = rid;
+  const r = REGIONS[rid] || (REGIONS[rid] = { id: rid, screens: [], cols: 0, rows: 0, z0: Infinity });
+  r.screens.push(d); r.z0 = Math.min(r.z0, d.sz); r.cols = Math.max(r.cols, d.sx + 1); r.rows = Math.max(r.rows, d.sz + 1 - r.z0);
+}
 const SOLID_CH = new Set('#~trhfbGDXcsBMNOTLwlmou'.split(''));
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
@@ -205,40 +216,43 @@ const TALK = {
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
 const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L']);
 const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
-// Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime.
+// Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime. Cada región se valida en su propia grilla.
 function validateScreens() {
   const fail = (m) => { throw new Error(m); };
   const at = (x, z) => `fila ${z + 1}, columna ${x + 1}`;
   const VALID_CH = new Set([...BASE_CH, ...ENEMY_CH]), PASS_CH = new Set([...BASE_PASS_CH, ...ENEMY_CH]);   // enemy characters come from the enemy table
-  const cell = new Map(), starts = [];
-  for (const d of SCREENS) {
-    if (d.sx < 0 || d.sz < 0 || d.sx * SW >= GW || d.sz * SH >= GH) fail(`Pantalla ${d.id}: la celda (${d.sx},${d.sz}) está fuera de la grilla de ${GW / SW}×${GH / SH} pantallas`);
-    const k = d.sx + ',' + d.sz;
-    if (cell.has(k)) fail(`Pantalla ${d.id}: la celda (${k}) ya la ocupa la pantalla ${cell.get(k)}`);
-    cell.set(k, d.id);
-    if (d.map.length !== SH) fail(`Pantalla ${d.id}: tiene ${d.map.length} filas (se esperaban ${SH})`);
-    d.map.forEach((row, z) => {
-      if (row.length !== SW) fail(`Pantalla ${d.id}: la fila ${z + 1} tiene ${row.length} columnas (se esperaban ${SW})`);
-      for (let x = 0; x < SW; x++) {
-        const ch = row[x];
-        if (!VALID_CH.has(ch)) fail(`Pantalla ${d.id}: carácter desconocido '${ch}' en ${at(x, z)}`);
-        if (ch === 's' && !d.sign) fail(`Pantalla ${d.id}: cartel sin texto en ${at(x, z)} (falta el campo sign)`);
-        if (NPC_CH.has(ch) && (!NPCS[ch] || !TALK[ch])) fail(`Pantalla ${d.id}: NPC '${ch}' en ${at(x, z)} sin entrada en NPCS o TALK`);
-        if (ch === 'P') starts.push(d.id);
+  const starts = [], sealed = [];
+  for (const r of Object.values(REGIONS)) {
+    const cell = new Map();
+    for (const d of r.screens) {
+      if (d.sx < 0 || d.sz < r.z0 || d.sx >= r.cols || d.sz >= r.z0 + r.rows) fail(`Pantalla ${d.id}: la celda (${d.sx},${d.sz}) está fuera de la grilla de ${r.cols}×${r.rows} de la región ${r.id}`);
+      const k = d.sx + ',' + d.sz;
+      if (cell.has(k)) fail(`Pantalla ${d.id}: la celda (${k}) ya la ocupa la pantalla ${cell.get(k)}`);
+      cell.set(k, d.id);
+      if (d.map.length !== SH) fail(`Pantalla ${d.id}: tiene ${d.map.length} filas (se esperaban ${SH})`);
+      d.map.forEach((row, z) => {
+        if (row.length !== SW) fail(`Pantalla ${d.id}: la fila ${z + 1} tiene ${row.length} columnas (se esperaban ${SW})`);
+        for (let x = 0; x < SW; x++) {
+          const ch = row[x];
+          if (!VALID_CH.has(ch)) fail(`Pantalla ${d.id}: carácter desconocido '${ch}' en ${at(x, z)}`);
+          if (ch === 's' && !d.sign) fail(`Pantalla ${d.id}: cartel sin texto en ${at(x, z)} (falta el campo sign)`);
+          if (NPC_CH.has(ch) && (!NPCS[ch] || !TALK[ch])) fail(`Pantalla ${d.id}: NPC '${ch}' en ${at(x, z)} sin entrada en NPCS o TALK`);
+          if (ch === 'P') starts.push(d.id + ' (' + r.id + ')');
+        }
+      });
+      if (d.hasSeal) sealed.push(d.id + ' (' + r.id + ')');
+    }
+    for (const d of r.screens) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {   // bordes: solo dentro de la región; el cruce a otra región va con fundido
+      if (!PASS_CH.has(d.map[z][x])) continue;
+      for (const [dx, dz, ox, oz] of [[-1, 0, SW - 1, z], [1, 0, 0, z], [0, -1, x, SH - 1], [0, 1, x, 0]]) {
+        if ((dx < 0 && x !== 0) || (dx > 0 && x !== SW - 1) || (dz < 0 && z !== 0) || (dz > 0 && z !== SH - 1)) continue;
+        const n = r.screens.find(s => s.sx === d.sx + dx && s.sz === d.sz + dz);
+        if (!n) continue;   // celda de otra región o fuera del mundo
+        if (!PASS_CH.has(n.map[oz][ox])) fail(`Pantalla ${d.id}: la casilla ${at(x, z)} da al sólido '${n.map[oz][ox]}' de ${n.id} en fila ${oz + 1}, columna ${ox + 1}`);
       }
-    });
-  }
-  const sealed = SCREENS.filter(d => d.hasSeal);
-  if (sealed.length !== 1) fail(`Tiene que haber exactamente una pantalla con hasSeal; hay ${sealed.length}`);
-  if (!sealed[0].map.some(r => r.includes('X'))) fail(`Pantalla ${sealed[0].id}: tiene hasSeal pero no tiene casilla X`);
-  if (starts.length !== 1) fail(`Tiene que haber exactamente una casilla P en todo el mundo; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
-  for (const d of SCREENS) for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
-    if (!PASS_CH.has(d.map[z][x])) continue;
-    for (const [dx, dz, ox, oz] of [[-1, 0, SW - 1, z], [1, 0, 0, z], [0, -1, x, SH - 1], [0, 1, x, 0]]) {
-      if ((dx < 0 && x !== 0) || (dx > 0 && x !== SW - 1) || (dz < 0 && z !== 0) || (dz > 0 && z !== SH - 1)) continue;
-      const n = SCREENS.find(s => s.sx === d.sx + dx && s.sz === d.sz + dz);
-      if (!n) fail(`Pantalla ${d.id}: la casilla ${at(x, z)} da a la celda (${d.sx + dx},${d.sz + dz}) que no tiene pantalla`);
-      if (!PASS_CH.has(n.map[oz][ox])) fail(`Pantalla ${d.id}: la casilla ${at(x, z)} da al sólido '${n.map[oz][ox]}' de ${n.id} en fila ${oz + 1}, columna ${ox + 1}`);
     }
   }
+  if (sealed.length !== 1 || !sealed[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una pantalla con hasSeal, en el centro; hay ${sealed.length}${sealed.length ? ' (' + sealed.join(', ') + ')' : ''}`);
+  if (!SCREENS.find(d => d.hasSeal).map.some(r => r.includes('X'))) fail(`Pantalla ${SCREENS.find(d => d.hasSeal).id}: tiene hasSeal pero no tiene casilla X`);
+  if (starts.length !== 1 || !starts[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una casilla P en todo el mundo, en el centro; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
 }

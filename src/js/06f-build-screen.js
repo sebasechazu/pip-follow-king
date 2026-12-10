@@ -143,12 +143,14 @@ function buildScreen(def, idx) {
 // Inside, the dungeon is walled in by solid rock, kept low to the south so it never hides Pip, and the way out to the forest glows with daylight.
 const zoneOf = (s) => s.kind === 'dungeon' ? 1 : 0;
 function buildOutskirts() {
+  // Solo se arma el decorado de la zona que la región tiene: roca y salida del templo si hay mazmorra, bosque y cerro si hay afuera.
+  const reg = S.region, wantIn = reg.screens.some(d => d.kind === 'dungeon'), wantOut = reg.screens.some(d => d.kind !== 'dungeon');
   const out = new THREE.Group(), inn = new THREE.Group();
   const SOIL = [0x2a211a, 0x3d3026, 0x221a14, 0x4a3a2c], SLAB = [0x7d7064, 0x8a7c6e, 0x6b5f53, 0x94867a];   // the rock the dungeon is dug into: dark warm earth in strata, lighter stones
   const rockH = (x, z) => 1.75 + 0.22 * Math.sin(x * 0.6 + z * 0.8) + 0.14 * Math.sin(x * 1.7 - z * 1.1 + 1.3) + 0.08 * Math.sin(x * 3.1 + z * 2.7);
   const rockC = (x, z, c) => { const b = Math.floor((z + 0.8 * Math.sin(x * 0.45) + 0.4 * Math.sin(x * 1.3 + 1)) * 0.9); c.setHex(SOIL[((b % 4) + 4) % 4]); };
   for (let sz = -1; sz <= GH / SH; sz++) for (let sx = -1; sx <= GW / SW; sx++) {   // one mesh per cell, so the off-screen ones are culled
-    if (SCREENS.some(d => d.sx === sx && d.sz === sz)) continue;
+    if (SCREENS.some(d => d.sx === sx && d.sz === sz) || (sz <= 3 ? !wantIn : !wantOut)) continue;   // shortcut: sz <= 3 es la zona de mazmorra de la grilla actual
     const B = new Builder(), rnd = rng(9001 + sx * 17 + (sz > 3 ? sz - 2 : sz) * 131);   // the outside rows moved 2 cells north: same seeds as before
     if (sz <= 3) {   // dungeon side: the same dark rock as the south, as one mass taller than the walls instead of blocks that look like floor tiles
       const wx = sx * SW, wz = sz * SH;
@@ -163,6 +165,7 @@ function buildOutskirts() {
     if (sz === 4) cliffWall(B, 0, SW, sx * SW, 0.5);   // the cliff goes on past the sides of the world, into the forest edge
     const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); (sz <= 3 ? inn : out).add(g);
   }
+  if (wantOut) {
   const H = new Builder(), hr = rng(5150);   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
   const CREST = [0x8a7a66, 0x7b6c5b];
   const hillH = (x, z) => { z -= 30; const d = 30.9 - z;   // the outside moved 30 tiles north: the hill keeps the shape and colours it had
@@ -189,6 +192,8 @@ function buildOutskirts() {
   for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; H.add(GEO.box, STONE[i % 4], 10.5 - Math.cos(a) * 1.62, 0.1 + Math.sin(a) * 2.3, 60.95, 0.58, 0.62, 1.15, 0, 0, Math.atan2(2.3 * Math.cos(a), 1.62 * Math.sin(a))); }
   for (const [sx, sz] of [[8.5, 61.3], [12.6, 61.25], [9.3, 61.45]]) H.add(GEO.sph, STONE[(sx * 7 | 0) % 4], sx, 0.2, sz, 0.34, 0.24, 0.3);   // stones fallen at the foot of the arch
   const hg = H.buildChunks(10); hg.traverse(o => { o.castShadow = false; }); out.add(hg);
+  }
+  if (wantIn) {
   const F = new Builder(), fr = rng(31337);   // south of the dungeon: the same dark rock, kept low so it never hides Pip
   const earthH = (x, z) => 0.36 + 0.13 * Math.sin(x * 0.7 + z * 0.9) + 0.08 * Math.sin(x * 1.9 - z * 1.3 + 1.1) + 0.06 * Math.sin(x * 0.31 + 2.2);
   for (let x = -20; x < GW + 20; x += 10) for (let z = 60; z < 78; z += 9) F.raw(relief(x, z, x + 10, z + 9, 0.5, earthH, rockC));
@@ -212,6 +217,7 @@ function buildOutskirts() {
   const spill = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   spill.rotation.x = -Math.PI / 2; spill.position.set(10.5, 0.03, 58.4);
   inn.add(glow, spill);
+  }
   S.scenery = { in: inn, out };
   world.add(inn, out);
 }
