@@ -4,7 +4,7 @@
 //  (opcionalmente con userData.update(t) para animarla) o una función (g, W, H) que dibuja un plano 2D.
 // ============================================================
 const MUESTRA = [
-  { nombre: 'Portal cerrado', texto: 'Arco de piedra con la gema gris y apagada.', build: () => buildPortal(null) },
+  { nombre: 'Portal cerrado', texto: 'Puerta redonda de piedra con la gema gris y apagada.', build: () => buildPortal(null) },
   { nombre: 'Portal abierto · selva', texto: 'Gema verde encendida y remolino de luz.', build: () => buildPortal(REGION_COLORS.selva) },
   { nombre: 'Portal abierto · desierto', texto: 'Gema ámbar encendida y remolino de luz.', build: () => buildPortal(REGION_COLORS.desierto) },
   { nombre: 'Portal abierto · nieve', texto: 'Gema celeste encendida y remolino de luz.', build: () => buildPortal(REGION_COLORS.nieve) },
@@ -18,10 +18,10 @@ const MUESTRA = [
   { nombre: 'Plano del mundo', texto: 'Las 5 regiones: el centro de 3×3 y, en cada lado, la región y su mazmorra.', build: () => drawPlanoMundo },
   { nombre: 'Plano del centro', texto: 'Las 9 pantallas, los 4 portales y la aldea V casilla por casilla.', build: () => drawPlanoCentro },
   { nombre: 'Sapo actual · referencia', texto: 'Enemigo del juego actual, para comparar el tamaño con los nuevos.', build: () => buildToad().root },
-  { nombre: 'Minimapa · en juego', texto: 'Recuadro chico arriba a la derecha: visitadas en claro, el resto oscuro.', build: () => drawMinimapa },
-  { nombre: 'Minimapa · mapa grande', texto: 'Con M (o tocándolo) se abre el mapa grande: las 5 regiones, los portales y las gemas.', build: () => drawMapaGrande },
+  { nombre: 'Minimapa · en juego', texto: 'Sobre el juego real: la región del centro en 3×3, visitadas en claro, el resto oscuro.', juego: true },
+  { nombre: 'Minimapa · mapa grande', texto: 'El mapa grande sobre el juego: las 5 regiones, el portal norte abierto y las 4 gemas vacías.', juego: true, mapa: true },
 ];
-// Los 8 enemigos nuevos: una pieza por enemigo, con su región y cómo se pelea. Alternan reposo y ataque cada 2 s o con el botón Atacar.
+// Los 8 enemigos nuevos: una pieza por enemigo, con su región y cómo se pelea. Quedan en reposo; el botón Ver ataque / Ver reposo muestra el ataque.
 const ENEMIGOS_MUESTRA = [
   ['Mono', 'Selva', 'Tira cocos en arco.', buildMono],
   ['Serpiente', 'Selva', 'Escondida en el pasto, muerde al pasar.', buildSerpiente],
@@ -31,12 +31,13 @@ const ENEMIGOS_MUESTRA = [
   ['Lobo de las nieves', 'Nieve', 'Atacan de a dos.', buildLobo],
   ['Gaviota', 'Costa', 'Cae en picada.', buildGaviota],
   ['Pulpo', 'Costa', 'Tira tinta y frena a Pip.', buildPulpo],
-].map(([nombre, region, texto, build]) => ({ nombre: nombre + ' · ' + region, texto, build: () => { const e = build(); e.root.userData.update = (t) => e.pose(t, { on: muestraAtk, t: muestraAtkT }); return e.root; } }));
+].map(([nombre, region, texto, build]) => ({ nombre: nombre + ' · ' + region, texto, atk: true, build: () => { const e = build(); e.root.userData.update = (t) => e.pose(t, { on: muestraAtk, t: muestraAtkT }); return e.root; } }));
 MUESTRA.splice(13, 0, ...ENEMIGOS_MUESTRA);   // después de los planos, antes del sapo de referencia
 
 let muestraScene = null, muestraCam = null, muestraPieza = null, muestraPlano = null, muestraIdx = 0, muestraZoom = 1, muestraT = 0, muestraFit = 6, muestraTy = 1.2;
-let muestraAtk = false, muestraAtkT = 0, muestraReloj = 0;   // ataque: lo alterna el reloj cada 2 s o el botón Atacar
-function muestraAtkSet(v) { muestraAtk = v ?? !muestraAtk; muestraAtkT = 0; muestraReloj = 0; $('muestraatk').textContent = muestraAtk ? 'Reposo' : 'Atacar'; }
+let muestraAtk = false, muestraAtkT = 0;   // ataque: solo lo alterna el botón, que dice Ver ataque o Ver reposo según lo que se esté viendo
+let muestraJuego = false;   // la pieza actual se dibuja sobre el juego real (mundo, HUD y minimapa)
+function muestraAtkSet(v) { muestraAtk = v ?? !muestraAtk; muestraAtkT = 0; $('muestraatk').textContent = muestraAtk ? 'Ver reposo' : 'Ver ataque'; }
 
 function startMuestra() {
   document.body.classList.add('muestra');
@@ -44,7 +45,15 @@ function startMuestra() {
   const ui = document.createElement('div'); ui.id = 'muestra';
   ui.innerHTML = '<style>' +
     '#muestra{position:fixed;inset:0;z-index:30;pointer-events:none}' +
-    'body.muestra #title,body.muestra #touch,body.muestra #mute,body.muestra #full{display:none!important}' +
+    'body.muestra #title,body.muestra:not(.juego) #touch,body.muestra:not(.juego) #mute,body.muestra:not(.juego) #full{display:none!important}' +
+    '#muestra.juego #muestrainfo{display:none}' +
+    '#muestrajuego{display:none;font-weight:800;font-size:14px;max-width:38%}' + '#muestra.juego #muestrajuego{display:block}' +
+    '#mm{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*17.6);width:calc(var(--u)*24);height:calc(var(--u)*24);background:rgba(13,16,28,.72);border:calc(var(--u)*.25) solid rgba(255,255,255,.6);border-radius:calc(var(--u)*1);pointer-events:auto;overflow:hidden}' +
+    'body:has(#touch:not(.hidden)) #mm:not(.panel){right:calc(var(--px)*1);top:calc(var(--px)*8);width:calc(var(--px)*22);height:calc(var(--px)*22);border-width:calc(var(--px)*.25);border-radius:calc(var(--px)*1)}' +
+    '#mm.panel{inset:0;width:auto;height:auto;border:0;border-radius:0;background:rgba(13,16,28,.82);display:grid;place-items:center}' +
+    '#mm.panel>div{width:min(92cqw,150cqh);height:80cqh;display:flex;flex-direction:column;background:#141826;border-radius:calc(var(--u)*1.6);overflow:hidden}' +
+    '#mm canvas{width:100%;flex:1;min-height:0}' +
+    '#mm b{display:block;padding:6px 0 8px;text-align:center;font-size:max(13px,calc(var(--px)*2.4));color:#ffd23c}' +
     '#muestra2d{position:absolute;inset:0;width:100%;height:100%;background:#141826}' +
     '#muestrainfo{position:absolute;left:0;right:0;top:0;padding:8px 12px 14px;background:linear-gradient(#0d101cee,#0d101c00);color:#fff;text-align:center}' +
     '#muestrafila{display:flex;justify-content:center;align-items:baseline;gap:10px}' +
@@ -57,7 +66,7 @@ function startMuestra() {
     '</style>' +
     '<canvas id="muestra2d" class="hidden"></canvas>' +
     '<div id="muestrainfo"><div id="muestrafila"><b id="muestranom"></b><i id="muestranum"></i></div><span id="muestratxt"></span></div>' +
-    '<div id="muestrabot"><button id="muestraant">Anterior</button><button id="muestramenos" aria-label="Alejar">&#8722;</button><button id="muestramas" aria-label="Acercar">+</button><button id="muestraatk">Atacar</button><button id="muestrasig">Siguiente</button></div>';
+    '<div id="muestrabot"><button id="muestraant">Anterior</button><button id="muestramenos" aria-label="Alejar">&#8722;</button><button id="muestramas" aria-label="Acercar">+</button><button id="muestraatk">Ver ataque</button><button id="muestrasig">Siguiente</button><span id="muestrajuego"></span></div>';
   document.body.appendChild(ui);
 
   muestraScene = new THREE.Scene(); muestraScene.background = new THREE.Color(0x1c2032);   // sin el entorno del juego: luz más baja, ninguna pieza se lava
@@ -82,11 +91,16 @@ function startMuestra() {
 
 function muestraShow(i) {
   muestraIdx = (i + MUESTRA.length) % MUESTRA.length;
-  const def = MUESTRA[muestraIdx], p = def.build();
-  if (typeof p !== 'function') muestraAtkSet(false);
+  const def = MUESTRA[muestraIdx], p = def.juego ? null : def.build();
+  $('muestrajuego').textContent = def.nombre + ' · ' + (muestraIdx + 1) + ' / ' + MUESTRA.length;
+  if (typeof p !== 'function') muestraAtkSet(false);   // cada pieza arranca en reposo
+  $('muestraatk').classList.toggle('hidden', !def.atk);   // en cada pieza, solo los botones que hacen algo: el ataque en los enemigos, el zoom fuera del juego
+  $('muestramas').classList.toggle('hidden', !!def.juego); $('muestramenos').classList.toggle('hidden', !!def.juego);
   $('muestranom').textContent = def.nombre; $('muestratxt').textContent = def.texto; $('muestranum').textContent = (muestraIdx + 1) + ' / ' + MUESTRA.length;
   if (muestraPieza) muestraScene.remove(muestraPieza);
   muestraPieza = muestraPlano = null;
+  muestraJuegoSet(!!def.juego, !!def.mapa);
+  if (def.juego) return;
   if (typeof p === 'function') { muestraPlano = p; $('muestra2d').classList.remove('hidden'); drawPlano(); return; }   // plano 2D
   $('muestra2d').classList.add('hidden');
   muestraPieza = p; p.position.y = 0.2; p.rotation.y = 0; muestraScene.add(p);
@@ -94,10 +108,36 @@ function muestraShow(i) {
   muestraFit = Math.max(s.x, s.y, s.z) * 1.9 + 2.2; muestraTy = (bb.min.y + bb.max.y) / 2;
 }
 function muestraZoomSet(z) { muestraZoom = clamp(z, 0.6, 3); if (muestraPlano) drawPlano(); }
-function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); }
+function muestraResize() { muestraCam.aspect = canvas.clientWidth / canvas.clientHeight; muestraCam.updateProjectionMatrix(); if (muestraPlano) drawPlano(); if (muestraJuego) muestraOverlay(MUESTRA[muestraIdx].mapa); }
+// Piezas sobre el juego real: el mundo de newGame() con Pip en la plaza, el HUD y los botones visibles, y encima el minimapa o el mapa grande dentro del escenario.
+function muestraJuegoSet(on, mapa) {
+  muestraJuego = on;
+  $('muestra').classList.toggle('juego', on); document.body.classList.toggle('juego', on);
+  $('hud').classList.toggle('hidden', !on); $('pbtn').classList.toggle('hidden', !on);
+  $('mm')?.remove();
+  if (!on) return;
+  newGame(); S.mode = 'muestra';
+  const v = S.screens.find((s) => s.id === 'V');
+  Object.assign(S.p, { x: v.ox + 10.5, z: v.oz + 9.5, coins: 12, acorns: 2 });   // Pip al pie de la fuente, en la plaza
+  S.p.root.position.set(S.p.x, 0, S.p.z); S.cam.snap = true;
+  setObjective(); updateHUD();
+  muestraOverlay(mapa);
+}
+function muestraOverlay(mapa) {   // el minimapa o el panel, como HTML dentro de #stage, con las medidas del HUD (--u / --px)
+  $('mm')?.remove();
+  const d = document.createElement('div'); d.id = 'mm'; if (mapa) d.className = 'panel';
+  d.innerHTML = mapa ? '<div><b>Tocá para cerrar</b><canvas></canvas></div>' : '<canvas></canvas>';   // el aviso va arriba: abajo lo tapa la barra de la galería
+  stage.appendChild(d);
+  const c = d.querySelector('canvas'), w = c.clientWidth, h = c.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (mapa) drawPlanoMundo(g, w, h, 10, 10, true); else drawMinimapa(g, w, h);
+}
 function stepMuestra(dt) {   // un paso de la galería: gira la pieza, la anima y dibuja su escena
-  muestraT += dt; muestraReloj += dt;
-  if (muestraReloj >= 2) muestraAtkSet();
+  if (muestraJuego) {   // el juego real: el mundo se anima y se dibuja como en la partida
+    tick(dt); renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam); return;
+  }
+  muestraT += dt;
   if (muestraAtk) muestraAtkT += dt;
   if (muestraPieza) { muestraPieza.rotation.y += dt * 0.6; if (muestraPieza.userData.update) muestraPieza.userData.update(muestraT); }
   const d = muestraFit / muestraZoom;
@@ -115,8 +155,8 @@ function drawPlano() {
 }
 // Plano del mundo: 17×17 pantallas. Centro 3×3 en el medio; en cada lado la región (3×3) y su mazmorra, con un hueco entre ambas.
 // Los rótulos van por fuera de los bloques, con una línea guía; el del centro va dentro del bloque central.
-function drawPlanoMundo(g, W, H) {
-  const n = 17, top = 70, bot = 74, c = Math.min((W - 24) / n, (H - top - bot) / n), ox = (W - c * n) / 2, oy = top + (H - top - bot - c * n) / 2;
+function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
+  const n = 17, c = Math.min((W - 24) / n, (H - top - bot) / n), ox = (W - c * n) / 2, oy = top + (H - top - bot - c * n) / 2;
   const C = REGION_COLORS, X = (v) => ox + v * c, Y = (v) => oy + v * c;
   for (const [x, y, w, h, col, osc] of [   // [x, y, ancho, alto, color, color alternado]
     [7, 7, 3, 3, '#8a8f9c', '#6b7080'],
@@ -147,9 +187,15 @@ function drawPlanoMundo(g, W, H) {
   g.fillStyle = 'rgba(13,16,28,.88)'; g.fillRect(X(7) + 2, Y(8.5) - fs - 5, 3 * c - 4, 2 * fs + 10);
   g.font = 'bold ' + fs + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#ffd23c'; g.fillText('Centro', X(8.5), Y(8.5) - fs / 2 - 1); g.fillStyle = '#fff'; g.fillText('Aldea', X(8.5), Y(8.5) + fs / 2 + 1);
-  for (const [px, py, col] of [[8.5, 7, C.selva], [10, 8.5, C.desierto], [7, 8.5, C.nieve], [8.5, 10, C.costa]]) {   // portales, en el borde del centro
-    g.beginPath(); g.arc(X(px), Y(py), c * 0.5, 0, TAU); g.fillStyle = cssHex(col); g.fill();
-    g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+  [[8.5, 7, 'selva'], [10, 8.5, 'desierto'], [7, 8.5, 'nieve'], [8.5, 10, 'costa']].forEach(([px, py, k], i) => {   // portales, en el borde del centro
+    const abierto = !juego || i === 0;   // en el juego: el norte abierto y los otros tres cerrados
+    g.beginPath(); g.arc(X(px), Y(py), c * 0.5, 0, TAU); g.fillStyle = abierto ? cssHex(C[k]) : cssHex(GEM_OFF); g.fill();
+    g.lineWidth = 2; g.strokeStyle = abierto ? '#fff' : '#8a90a8'; g.stroke();
+  });
+  if (juego) {   // la región actual resaltada y las 4 gemas vacías, en el hueco de arriba a la izquierda
+    g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(7), Y(7), 3 * c, 3 * c);
+    g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));
+    REGION_ORDER.forEach((k, i) => { g.beginPath(); g.arc(X(0.55 + i * 0.8), Y(2.4), c * 0.3, 0, TAU); g.fillStyle = cssHex(GEM_OFF); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#8a90a8'; g.stroke(); });
   }
 }
 // Plano del centro: las 9 pantallas con sus portales y, a la derecha, la aldea V casilla por casilla (mapa real de SCREENS).
@@ -185,43 +231,19 @@ function drawPlanoCentro(g, W, H) {
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = 'bold 12px system-ui, sans-serif';
   it.forEach(([cc, txt], i) => { const y = ly + i * 20; g.fillStyle = cc; g.fillRect(lx, y - 6, 12, 12); g.fillStyle = '#fff'; g.fillText(txt, lx + 18, y); });
 }
-// ---- minimapa de ejemplo ----
-// Fondo que simula una pantalla del juego: pasto, caminos, árboles, Pip y los corazones del HUD.
-function drawJuegoFondo(g, W, H) {
-  const c = Math.min(W / 20, H / 15), ox = (W - c * 20) / 2, oy = (H - c * 15) / 2;
-  for (let r = 0; r < 15; r++) for (let q = 0; q < 20; q++) { g.fillStyle = (r + q) % 2 ? '#5fae4a' : '#57a343'; g.fillRect(ox + q * c, oy + r * c, c + 1, c + 1); }
-  g.fillStyle = '#d9b779'; g.fillRect(ox + 9 * c, oy, 2 * c, 15 * c); g.fillRect(ox, oy + 7 * c, 20 * c, 1.6 * c);   // caminos
-  for (const [q, r] of [[3, 2], [4, 2], [15, 3], [16, 3], [3, 12], [16, 11], [13, 2], [6, 13], [17, 13], [2, 6]]) {
-    g.fillStyle = '#2f7a34'; g.beginPath(); g.arc(ox + (q + 0.5) * c, oy + (r + 0.5) * c, c * 0.55, 0, TAU); g.fill();
-    g.fillStyle = '#3d9a39'; g.beginPath(); g.arc(ox + (q + 0.35) * c, oy + (r + 0.35) * c, c * 0.32, 0, TAU); g.fill();
-  }
-  g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(ox + 10 * c, oy + 7.8 * c, c * 0.3, 0, TAU); g.fill();   // Pip
-  for (let i = 0; i < 3; i++) { g.fillStyle = '#ff3b5c'; g.beginPath(); g.arc(20 + i * 22, 22, 8, 0, TAU); g.fill(); }
-}
-// Minimapa chico, semitransparente, arriba a la derecha: la región (3×3) y su mazmorra (4×3), visitadas en claro y el resto oscuro.
+// ---- minimapa de la región del centro ----
+// Las 9 pantallas en 3×3: visitadas en claro, el resto oscuro; la actual con borde; el portal norte de F1 con su color porque ya se vio; Pip en su posición real dentro de V.
+const MINIMAPA_IDS = [['F3', 'F1', 'F2'], ['F4', 'V', 'F5'], ['F6', 'F7', 'F8']], MINIMAPA_VISTAS = ['V', 'F1', 'F3', 'F4'];
 function drawMinimapa(g, W, H) {
-  drawJuegoFondo(g, W, H);
-  const col = cssHex(REGION_COLORS.selva), c = 15, gap = 6, w = 7 * c + gap + 12, h = 3 * c + 12, x = W - w - 10, y = 8, dx = x + 6 + 3 * c + gap;
-  g.fillStyle = 'rgba(13,16,28,.72)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  const celda = (cx, cy, visitada) => { g.fillStyle = visitada ? col : '#1b2030'; g.fillRect(cx + 1, cy + 1, c - 2, c - 2); if (!visitada) { g.strokeStyle = '#454d66'; g.strokeRect(cx + 1.5, cy + 1.5, c - 3, c - 3); } };
-  const sinVer = ['2,0', '0,2', '2,2'], sinVerM = ['0,2', '1,2', '2,2', '3,2', '3,1', '1,1', '2,1'];   // de ejemplo: algunas visitadas y otras no
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) celda(x + 6 + i * c, y + 6 + j * c, !sinVer.includes(i + ',' + j));
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) celda(dx + i * c, y + 6 + j * c, !sinVerM.includes(i + ',' + j));
-  const punto = (cx, cy, r, color, borde) => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = color; g.fill(); if (borde) { g.lineWidth = 1.5; g.strokeStyle = borde; g.stroke(); } };
-  punto(x + 6 + 3 * c + gap / 2, y + 6 + 1.5 * c, 4, col, '#fff');   // portal
-  g.fillStyle = '#e5484d'; g.beginPath();   // sala del jefe
-  for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * TAU / 10, r = i % 2 ? 2 : 5; g.lineTo(dx + 3.5 * c + Math.cos(an) * r, y + 6 + 0.5 * c + Math.sin(an) * r); }
-  g.fill();
-  punto(x + 6 + 1.5 * c, y + 6 + 1.5 * c, 3.2, '#ffd23c', '#1d2430');   // Pip
-  const lx = 12, ly = H / 2 - 50;   // leyenda
-  g.fillStyle = 'rgba(13,16,28,.72)'; g.fillRect(lx, ly, 132, 104); g.font = 'bold 12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  [[col, 'Visitada', 0], ['#1b2030', 'Sin visitar', 0], ['#ffd23c', 'Pip', 1], [col, 'Portal', 1], ['#e5484d', 'Sala del jefe', 2]].forEach(([cc, txt, tipo], i) => {
-    const cy = ly + 14 + i * 19; g.fillStyle = cc;
-    if (tipo === 1) punto(lx + 16, cy, 4, cc, '#fff'); else if (tipo === 2) { g.beginPath(); g.arc(lx + 16, cy, 4.5, 0, TAU); g.fill(); } else { g.fillRect(lx + 10, cy - 6, 12, 12); g.strokeStyle = '#454d66'; g.strokeRect(lx + 10.5, cy - 5.5, 11, 11); }
-    g.fillStyle = '#fff'; g.fillText(txt, lx + 32, cy);
-  });
+  const scr = S.screen, p = W * 0.05, c = (Math.min(W, H) - p * 2) / 3, punto = (cx, cy, r, color, borde) => { g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = color; g.fill(); g.lineWidth = Math.max(1, c * 0.06); g.strokeStyle = borde; g.stroke(); };
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+    const id = MINIMAPA_IDS[j][i], x = p + i * c, y = p + j * c, vista = MINIMAPA_VISTAS.includes(id);
+    g.fillStyle = vista ? '#aab2c8' : '#1b2030'; g.fillRect(x + 1, y + 1, c - 2, c - 2);
+    g.lineWidth = 1; g.strokeStyle = vista ? '#e6ebf7' : '#454d66'; g.strokeRect(x + 1.5, y + 1.5, c - 3, c - 3);
+    if (id === scr.id) { g.lineWidth = Math.max(2, c * 0.1); g.strokeStyle = '#ffd23c'; g.strokeRect(x + 1, y + 1, c - 2, c - 2); }
+  }
+  punto(p + 1.5 * c, p, c * 0.2, cssHex(REGION_COLORS.selva), '#fff');   // portal norte de F1
+  punto(p + c + clamp((S.p.x - scr.ox) / SW, 0, 1) * c, p + c + clamp((S.p.z - scr.oz) / SH, 0, 1) * c, Math.max(2.5, c * 0.14), '#ffd23c', '#1d2430');   // Pip
 }
-// Mapa grande: el mismo plano del mundo de la muestra, sobre el juego darkened.
-function drawMapaGrande(g, W, H) { drawJuegoFondo(g, W, H); g.fillStyle = 'rgba(13,16,28,.82)'; g.fillRect(0, 0, W, H); drawPlanoMundo(g, W, H); }
 window.__muestra = { show: (i) => muestraShow(i), atk: (v) => muestraAtkSet(v), idx: () => muestraIdx, conSapo: () => { const t = buildToad().root; t.position.set(1.3, 0.2, 0); muestraScene.add(t); } };   // para las capturas
 if (MUESTRA_ON) startMuestra();

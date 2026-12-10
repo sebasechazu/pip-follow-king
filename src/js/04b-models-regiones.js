@@ -26,20 +26,22 @@ function swirlTex(color) {
   t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; SWIRL_TEX.set(color, t); return t;
 }
 
-// Portal: arco de piedra con la gema de su región en la clave. color = null lo deja cerrado (gema gris, sin remolino).
+// Portal: puerta redonda de piedra (anillo completo de dovelas sobre una base corta) con la gema de su región arriba.
+// color = null lo deja cerrado (gema gris, centro de piedra oscura, sin remolino).
+const PORTAL_CY = 1.32, PORTAL_RI = 0.74, PORTAL_RO = 1.06;   // centro del anillo y radios interior y exterior
 function buildPortal(color) {
   const root = new THREE.Group();
   root.add(piece(partGeo('portal', () => {
-    const b = new Builder(), a = 0x9aa0ad, c = 0x7f8592;
-    for (const s of [-1, 1]) b.add(GEO.box, c, s * 0.95, 0.1, 0, 0.56, 0.2, 0.62).add(GEO.box, a, s * 0.95, 0.85, 0, 0.4, 1.3, 0.48).add(GEO.box, c, s * 0.95, 1.56, 0, 0.5, 0.12, 0.58);
-    for (let i = 0; i < 9; i++) { const an = Math.PI * (i + 0.5) / 9; b.add(GEO.box, i % 2 ? a : c, Math.cos(an) * 0.95, 1.62 + Math.sin(an) * 0.72, 0, 0.36, 0.3, 0.48, 0, 0, an - Math.PI / 2); }   // dovelas
-    return b.add(GEO.box, 0x5c616d, 0, 0.02, 0, 2.5, 0.04, 0.9);   // umbral
+    const b = new Builder(), a = 0x9aa0ad, c = 0x7f8592, N = 24, rm = (PORTAL_RI + PORTAL_RO) / 2, w = 2.05 * PORTAL_RO * Math.tan(Math.PI / N);   // w: las dovelas se tocan por fuera y se pisan por dentro, así el anillo no deja huecos
+    for (let i = 0; i < N; i++) { const an = TAU * (i + 0.5) / N; b.add(GEO.box, i % 2 ? a : c, Math.cos(an) * rm, PORTAL_CY + Math.sin(an) * rm, 0, w, PORTAL_RO - PORTAL_RI, i % 2 ? 0.54 : 0.5, 0, 0, an - Math.PI / 2); }   // dovelas, 360°; el grosor alterna para que las caras que se pisan no queden en el mismo plano
+    return b.add(GEO.box, 0x5c616d, 0, 0.06, 0, 2.5, 0.12, 1).add(GEO.box, c, 0, 0.29, 0, 1.7, 0.34, 0.8);   // base: zócalo y bloque donde se apoya el anillo
   }), MAT.static));
-  for (const z of [0.3, -0.3]) { const g = gem(color); g.position.set(0, 2.4, z); g.scale.setScalar(1.5); root.add(g); }   // una gema por cara
+  if (!color) root.add(piece(partGeo('portal-cerrado', () => new Builder().add(GEO.cyl, 0x2b2f3a, 0, PORTAL_CY, 0, 0.8, 0.3, 0.8, 0, Math.PI / 2)), MAT.static));   // cerrado: el centro es piedra oscura
+  for (const z of [0.3, -0.3]) { const g = gem(color); g.position.set(0, PORTAL_CY + PORTAL_RO + 0.06, z); g.scale.setScalar(1.5); root.add(g); }   // una gema por cara, arriba del anillo
   if (color) {   // abierto: remolino de luz del color de su región, con el centro más claro y el borde saturado
-    const sw = new THREE.Group(); sw.position.set(0, 1.3, 0); root.add(sw);
+    const sw = new THREE.Group(); sw.position.set(0, PORTAL_CY, 0); root.add(sw);
     const mat = (o) => new THREE.MeshBasicMaterial({ map: swirlTex(color), transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
-    const a = new THREE.Mesh(new THREE.CircleGeometry(0.74, 40), mat(1)), b = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), mat(0.75));
+    const a = new THREE.Mesh(new THREE.CircleGeometry(PORTAL_RI + 0.02, 40), mat(1)), b = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), mat(0.75));   // el disco llega hasta la piedra
     b.position.z = 0.03; sw.add(a, b);
     const borde = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.78, 48), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })); borde.position.z = 0.04; sw.add(borde);
     root.userData.update = (t) => { a.rotation.z = t * 1.5; b.rotation.z = -t * 2.4; };
