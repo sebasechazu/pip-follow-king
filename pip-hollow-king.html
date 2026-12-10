@@ -531,7 +531,7 @@ function buildHero(wear = defaultWear()) {
   });
   // cape: hangs from the shoulders behind the scarf tails, and swings like them; the clasps hold it on the shoulders
   const cape = new THREE.Group(); cape.position.set(0, 0.68, -0.24); cape.rotation.x = 0.2; body.add(cape);
-  part('cape', () => new Builder().raw(capeGeo(0xd64545, 0x9c2f2f)), cape);
+  part('cape', (c) => new Builder().raw(capeGeo(...(CAPE_COLORS[c.cape] ?? CAPE_COLORS['capa-roja']))), cape);
   part('clasp', () => new Builder().add(GEO.sph, gold, -0.24, 0.675, -0.07, 0.055, 0.04, 0.055).add(GEO.sph, gold, 0.24, 0.675, -0.07, 0.055, 0.04, 0.055), body);
 
   const head = new THREE.Group(); head.position.set(0, 0.87, 0); body.add(head);
@@ -547,6 +547,9 @@ function buildHero(wear = defaultWear()) {
     if (c.hat === 'corona') { b.add(GEO.cyl, gold, 0, 0.27, -0.04, 0.235, 0.1, 0.235);
       for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(GEO.cone, gold, Math.sin(a) * 0.19, 0.36, -0.04 + Math.cos(a) * 0.19, 0.05, 0.12, 0.05); }
       return b.add(GEO.sph, red, 0, 0.27, 0.2, 0.04); }
+    if (c.hat === 'turbante') return b.add(GEO.sph, 0xf6eedc, 0, 0.2, -0.03, 0.34, 0.22, 0.34).add(GEO.tor, 0xe2cfa2, 0, 0.16, -0.03, 0.3, 0.3, 0.42, 0, Math.PI / 2).add(GEO.sph, 0xe5484d, 0, 0.27, 0.27, 0.05);
+    if (c.hat === 'gorro-piel') return b.add(GEO.hemi, 0x8a6a4a, 0, 0.12, -0.03, 0.31, 0.28, 0.31).add(GEO.tor, 0xf1ede4, 0, 0.15, -0.03, 0.3, 0.3, 0.4, 0, Math.PI / 2).add(GEO.box, 0x8a6a4a, -0.3, 0.0, -0.05, 0.07, 0.26, 0.2).add(GEO.box, 0x8a6a4a, 0.3, 0.0, -0.05, 0.07, 0.26, 0.2);
+    if (c.hat === 'sombrero-capitan') return b.add(GEO.cyl, 0x1f4fa8, 0, 0.2, -0.03, 0.3, 0.1, 0.3).add(GEO.cyl, 0xffffff, 0, 0.3, -0.03, 0.37, 0.1, 0.37).add(GEO.cyl, 0x1d2430, 0, 0.16, 0.2, 0.24, 0.03, 0.2).add(GEO.sph, gold, 0, 0.24, 0.27, 0.06);
     return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6);
   }, head);
   const eyes = new THREE.Group(); head.add(eyes);   // one group so the blink squashes both eyes
@@ -1266,6 +1269,123 @@ function buildPulpo() {   // pulpo violeta de ocho tentáculos y ojos grandes: l
   };
   return { root, g, eyes, mats, pose, color: skin };
 }
+// ============================================================
+//  JEFES DE LAS REGIONES (muestra): como los enemigos, devuelven { root, g, eyes, mats, pose }, del tamaño del Rey sapo.
+// ============================================================
+
+function buildEscorpion() {   // escorpión de arena y ocre: pinzas grandes, ocho patas y cola en arco con aguijón; en el ataque clava la cola en el piso y queda trabado, y el anillo del piso marca dónde va a salir cuando se entierra
+  const M = enemyMat({ rough: 0.45 }), mats = [M], arena = 0xdcb46a, ocre = 0xb5742a, sting = 0x3a2414, dark = EYE_DARK, white = EYE_WHITE;
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  g.add(piece(partGeo('escorpion', () => {
+    const b = new Builder().add(GEO.sph, arena, 0, 0.52, -0.6, 0.62, 0.36, 0.75).add(GEO.sph, ocre, 0, 0.48, 0.15, 0.52, 0.3, 0.45);   // abdomen y cabeza
+    for (let i = 0; i < 4; i++) { const z = -1.05 + i * 0.28, k = Math.sqrt(Math.max(0.15, 1 - ((z + 0.6) / 0.75) ** 2)); b.add(GEO.tor, ocre, 0, 0.52, z, 0.6 * k, 0.35 * k, 0.3); }   // franjas del abdomen
+    return b;
+  }), M));
+  const eyes = piece(partGeo('escorpOjos', () => { const b = new Builder(); for (const s of [-1, 1]) b.add(GEO.sph, dark, s * 0.17, 0.7, 0.42, 0.06).add(GEO.sph, white, s * 0.18, 0.73, 0.46, 0.025); return b; }), M);
+  g.add(eyes);
+  const legG = partGeo('escorpPata', () => new Builder().add(GEO.cap, ocre, 0.8, 0.5, 0, 0.07, 0.2, 0.07, 0, 0, -1.22).add(GEO.cap, arena, 1.18, 0.31, 0, 0.06, 0.24, 0.06, 0, 0, Math.PI + 0.42));   // pata derecha, desde la cadera
+  const legs = [[0.2, 0.45], [0, 0.15], [-0.25, -0.15], [-0.5, -0.45]].flatMap(([z, sw]) => [-1, 1].map((s) => { const o = new THREE.Group(); o.position.z = z; o.rotation.y = -s * sw; const m = piece(legG, M); m.scale.x = s; o.add(m); g.add(o); return o; }));
+  const clawG = partGeo('escorpPinza', () => new Builder().add(GEO.cap, ocre, 0.1, 0, 0.22, 0.1, 0.12, 0.1, 0, Math.PI / 2).add(GEO.sph, arena, 0.2, 0.02, 0.56, 0.28, 0.18, 0.3).add(GEO.cone, ocre, 0.32, 0.02, 0.9, 0.12, 0.44, 0.12, 0, Math.PI / 2, -0.28));
+  const fingerG = partGeo('escorpDedo', () => new Builder().add(GEO.cone, ocre, 0, 0, 0.2, 0.11, 0.42, 0.11, 0, Math.PI / 2));
+  const claws = [-1, 1].map((s) => { const o = new THREE.Group(); o.position.set(s * 0.45, 0.45, 0.45); o.scale.x = s; const h = new THREE.Group(); h.position.set(0.1, 0.02, 0.78); h.add(piece(fingerG, M)); o.add(piece(clawG, M), h); g.add(o); return { o, h, s }; });
+  const seg = (key, r, len) => partGeo(key, () => { const b = new Builder(); for (let i = 0; i < 3; i++) b.add(GEO.sph, i % 2 ? ocre : arena, 0, len * (i + 0.5) / 3, 0, r - i * 0.02); return b; });
+  const tA = new THREE.Group(), tB = new THREE.Group(), tC = new THREE.Group(); tA.position.set(0, 0.62, -1.15); tB.position.y = 0.9; tC.position.y = 0.9; g.add(tA); tA.add(tB); tB.add(tC);   // cola en tres tramos, cada uno gira sobre el anterior
+  tA.add(piece(seg('escorpColaA', 0.24, 0.9), M)); tB.add(piece(seg('escorpColaB', 0.19, 0.9), M));
+  tC.add(piece(partGeo('escorpAguijon', () => new Builder().add(GEO.sph, arena, 0, 0.15, 0, 0.16).add(GEO.sph, ocre, 0, 0.42, 0, 0.15).add(GEO.sph, sting, 0, 0.68, 0.02, 0.19, 0.19, 0.22).add(GEO.cone, sting, 0, 0.95, 0.14, 0.09, 0.42, 0.09, 0, 0.55)), M));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.48, 40), new THREE.MeshBasicMaterial({ color: 0xff5a2e, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.02, 1.4); ring.visible = false; root.add(ring);   // anillo de aviso en el piso
+  const pose = (t, a) => {
+    const w = a.on ? clamp(a.t / 0.2, 0, 1) : 0, s = a.on ? clamp((a.t - 0.25) / 0.18, 0, 1) : 0;   // levanta la cola y la clava
+    const ang = (r, up, dn) => lerp(lerp(r, up, w), dn, s);
+    tA.rotation.x = ang(-0.4, -0.75, 1.2) + (a.on ? 0 : Math.sin(t * 1.6) * 0.06); tB.rotation.x = ang(0.95, 0.75, 0.3); tC.rotation.x = ang(1.3, 1.2, 1.4);
+    claws.forEach(({ o, h, s: sd }, i) => { o.rotation.y = sd * (a.on ? lerp(0.3, 0.6, s) : 0.3 + Math.sin(t * 2.2 + i * 2) * 0.08); h.rotation.y = a.on ? -0.08 : -0.3 - Math.max(0, Math.sin(t * 2.2 + i * 2)) * 0.4; });
+    ring.visible = a.on; ring.scale.setScalar(lerp(0.3, 1, clamp(a.t / 0.45, 0, 1)));
+  };
+  return { root, g, eyes, mats, pose, color: arena };
+}
+
+function buildOso() {   // oso polar corpulento, en cuatro patas; en el ataque se para en dos patas y da un pisotón. Al lado cuelga una estalactita de hielo con su sombra redonda en el piso
+  const M = enemyMat({ rough: 0.7 }), mats = [M], fur = 0xf3f5f8, shade = 0xc7d0dc, dark = 0x2a2f3a, pad = 0x8d95a3;
+  const root = new THREE.Group(), pv = new THREE.Group(), g = new THREE.Group(); root.add(pv); pv.add(g);
+  pv.position.set(0, 0, -0.8); g.position.set(0, 0, 0.8);   // el pivote está en las patas traseras: al girar pv el oso se para
+  g.add(piece(partGeo('oso', () => new Builder().add(GEO.sph, fur, 0, 1.0, -0.1, 0.78, 0.68, 1.1).add(GEO.sph, fur, 0, 1.25, 0.5, 0.6, 0.5, 0.55).add(GEO.sph, fur, 0, 1.12, -1.2, 0.15)), M));
+  const head = new THREE.Group(); head.position.set(0, 1.2, 1.05); g.add(head);
+  head.add(piece(partGeo('osoCabeza', () => { const b = new Builder().add(GEO.sph, fur, 0, 0, 0.1, 0.42, 0.4, 0.42).add(GEO.sph, shade, 0, -0.12, 0.5, 0.2, 0.17, 0.22).add(GEO.sph, dark, 0, -0.06, 0.71, 0.075, 0.06, 0.06);
+    for (const s of [-1, 1]) b.add(GEO.sph, fur, s * 0.3, 0.33, 0.02, 0.13, 0.13, 0.08).add(GEO.sph, pad, s * 0.3, 0.33, 0.07, 0.07, 0.07, 0.04);
+    return b; }), M));
+  const eyes = piece(partGeo('osoOjos', () => { const b = new Builder(); for (const s of [-1, 1]) b.add(GEO.sph, dark, s * 0.17, 0.08, 0.45, 0.05, 0.055, 0.035); return b; }), M);
+  head.add(eyes);
+  const legG = partGeo('osoPata', () => { const b = new Builder().add(GEO.cap, fur, 0, -0.3, 0, 0.25, 0.18, 0.25).add(GEO.sph, shade, 0, -0.7, 0.1, 0.27, 0.15, 0.33);
+    for (const x of [-0.12, 0, 0.12]) b.add(GEO.cone, dark, x, -0.78, 0.42, 0.04, 0.14, 0.04, 0, Math.PI / 2); return b; });
+  const legs = [[0.55, 0.48], [0.55, -0.48], [-0.75, 0.5], [-0.75, -0.5]].map(([z, x]) => { const l = new THREE.Group(); l.position.set(x, 0.85, z); l.add(piece(legG, M)); g.add(l); return l; });   // delanteras, traseras
+  const ice = piece(partGeo('osoEstalactita', () => new Builder().add(GEO.cone, 0xbfe9ff, 0, 2.0, 0, 0.3, 1.1, 0.3, 0, Math.PI).add(GEO.cone, 0xe6f7ff, 0.14, 2.3, 0.1, 0.13, 0.5, 0.13, 0, Math.PI).add(GEO.cyl, 0x8fd8ff, 0, 2.58, 0, 0.46, 0.1, 0.46)), M, 1.4, 0, 0.3);
+  ice.castShadow = false; root.add(ice);   // su sombra es el círculo del piso, no la del sol
+  const sh = new THREE.Mesh(BAT_SHADOW_GEO, BAT_SHADOW_MAT); sh.rotation.x = -Math.PI / 2; sh.scale.setScalar(1.3); sh.position.set(1.4, 0.012, 0.3); root.add(sh);
+  const ringM = new THREE.MeshBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 40), ringM); ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.02, 0.6); ring.visible = false; root.add(ring);   // la onda del pisotón
+  const pose = (t, a) => {
+    const p = a.t % 3, up = a.on ? clamp(p / 0.5, 0, 1) : 0, rise = up * up * (3 - 2 * up) * clamp((1.8 - p) / 0.2, 0, 1);   // se para, aguanta y baja de golpe
+    pv.rotation.x = -0.85 * rise; legs.forEach((l, i) => l.rotation.x = (i < 2 ? -1.25 : 0.85) * rise);
+    head.rotation.x = a.on ? 0.5 * rise : Math.sin(t * 1.4) * 0.06; g.scale.y = a.on ? 1 : 1 + Math.sin(t * 1.8) * 0.015;
+    const k = a.on ? clamp((p - 1.8) / 0.9, 0, 1) : 0; ring.visible = k > 0 && k < 1; ring.scale.setScalar(0.6 + k * 1.3); ringM.opacity = 0.9 * (1 - k);
+  };
+  return { root, g, eyes, mats, pose, color: fur };
+}
+
+function buildCangrejo() {   // cangrejo rojo coral: caparazón ancho, seis patas, ojos en pedúnculos y dos pinzas enormes al frente; en el ataque cierra las pinzas y se cubre de frente
+  const M = enemyMat({ rough: 0.35 }), mats = [M], coral = 0xe8553d, coralD = 0xb5382a, coralL = 0xff8f6e, belly = 0xf7d9c4, dark = EYE_DARK, white = EYE_WHITE;
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  g.add(piece(partGeo('cangrejo', () => new Builder().add(GEO.sph, coral, 0, 0.62, -0.1, 1.15, 0.5, 0.78).add(GEO.sph, belly, 0, 0.48, 0.02, 1.0, 0.34, 0.66)
+    .add(GEO.sph, coralL, -0.45, 1.02, -0.25, 0.22, 0.1, 0.2).add(GEO.sph, coralL, 0.4, 1.04, -0.1, 0.26, 0.1, 0.22).add(GEO.sph, coralL, 0.05, 1.0, -0.5, 0.2, 0.09, 0.18)
+    .add(GEO.cap, coral, -0.28, 1.12, 0.5, 0.06, 0.12, 0.06).add(GEO.cap, coral, 0.28, 1.12, 0.5, 0.06, 0.12, 0.06)), M));   // caparazón ancho con bultos y los pedúnculos
+  const eyes = piece(partGeo('cangrejoOjos', () => { const b = new Builder(); for (const s of [-1, 1]) b.add(GEO.sph, white, s * 0.28, 1.33, 0.52, 0.13).add(GEO.sph, dark, s * 0.28, 1.35, 0.63, 0.06, 0.07, 0.04); return b; }), M);
+  g.add(eyes);
+  const legG = partGeo('cangrejoPata', () => new Builder().add(GEO.cap, coralD, 0.3, 0.12, 0, 0.09, 0.2, 0.09, 0, 0, -1.19).add(GEO.cap, coral, 0.66, -0.12, 0, 0.07, 0.3, 0.07, 0, 0, Math.PI + 0.25));
+  const legs = [[0.3, 0.4], [-0.05, 0], [-0.4, -0.4]].flatMap(([z, sw]) => [-1, 1].map((s) => { const o = new THREE.Group(); o.position.set(s * 0.9, 0.5, z); o.rotation.y = -s * sw; const m = piece(legG, M); m.scale.x = s; o.add(m); g.add(o); return o; }));
+  const clawG = partGeo('cangrejoPinza', () => new Builder().add(GEO.cap, coralD, 0.08, 0, 0.22, 0.15, 0.12, 0.15, 0, Math.PI / 2).add(GEO.sph, coral, 0.1, 0.06, 0.66, 0.42, 0.3, 0.38).add(GEO.cone, coral, 0.36, 0.06, 1.14, 0.2, 0.56, 0.2, 0, Math.PI / 2, -0.2));
+  const fingerG = partGeo('cangrejoDedo', () => new Builder().add(GEO.cone, coralD, 0, 0, 0.26, 0.2, 0.54, 0.2, 0, Math.PI / 2));
+  const claws = [-1, 1].map((s) => { const o = new THREE.Group(); o.position.set(s * 0.8, 0.62, 0.3); o.scale.x = s; const h = new THREE.Group(); h.position.set(0.02, 0.06, 0.94); h.add(piece(fingerG, M)); o.add(piece(clawG, M), h); g.add(o); return { o, h, s }; });
+  g.position.z = -0.35;
+  const pose = (t, a) => {
+    const k0 = a.on ? clamp(a.t / 0.35, 0, 1) : 0, k = k0 * k0 * (3 - 2 * k0);   // cierra las pinzas y se cubre
+    claws.forEach(({ o, h, s }, i) => { o.position.x = s * lerp(0.8, 0.4, k); o.rotation.set(-0.2 * k, s * lerp(0.3, -0.3, k) + (a.on ? 0 : Math.sin(t * 1.5 + i * 2) * 0.06), 0); h.rotation.y = lerp(-0.55, 0, k) - (a.on ? 0 : Math.max(0, Math.sin(t * 1.5 + i * 2)) * 0.25); });
+    legs.forEach((l, i) => l.rotation.z = a.on ? 0 : Math.sin(t * 4 + i) * 0.05);
+  };
+  return { root, g, eyes, mats, pose, color: coral };
+}
+
+// ============================================================
+//  PERSONAJES DE LOS PORTALES (muestra): buildPerson y un accesorio aparte que los distingue.
+// ============================================================
+function buildTula() {   // Tula, exploradora de la selva: sombrero de explorador, pañuelo verde y mochila
+  const p = buildPerson({ top: 0xc9a36a, bottom: 0x4a5a3a, acc: 0x3f8f4a, hair: 0x3b2416, skin: 0xc98f62, pack: true }), M = p.mats[0];
+  p.head.add(piece(partGeo('tulaSombrero', () => new Builder().add(GEO.cyl, 0xdcc48e, 0, 0.15, 0, 0.4, 0.035, 0.4).add(GEO.hemi, 0xdcc48e, 0, 0.16, 0, 0.28, 0.25, 0.28).add(GEO.cyl, 0x3f8f4a, 0, 0.2, 0, 0.288, 0.05, 0.288)), M));
+  p.body.add(piece(partGeo('tulaPanuelo', () => new Builder().add(GEO.tor, 0x3f8f4a, 0, 0.65, 0, 0.17, 0.17, 0.2, 0, Math.PI / 2).add(GEO.cone, 0x3f8f4a, 0, 0.56, 0.17, 0.1, 0.16, 0.04, 0, Math.PI)), M));
+  return p;
+}
+function buildKadir() {   // Kadir, mercader nómade del desierto: túnica, turbante y un fardo a la espalda
+  const p = buildPerson({ robe: true, top: 0xe9dcc0, acc: 0xc0392b, hair: 0x2a1c12, skin: 0xb97a4e }), M = p.mats[0];
+  p.head.add(piece(partGeo('kadirTurbante', () => new Builder().add(GEO.sph, 0xf6eedc, 0, 0.2, -0.03, 0.34, 0.22, 0.34).add(GEO.tor, 0xe2cfa2, 0, 0.16, -0.03, 0.3, 0.3, 0.42, 0, Math.PI / 2).add(GEO.sph, 0xc0392b, 0, 0.27, 0.27, 0.05).add(GEO.box, 0xf6eedc, 0.16, -0.06, -0.3, 0.12, 0.36, 0.04)), M));
+  p.body.add(piece(partGeo('kadirFardo', () => new Builder().add(GEO.cyl, 0xa8743a, 0, 0.6, -0.3, 0.15, 0.56, 0.15, 0, 0, Math.PI / 2).add(GEO.cyl, 0xc0392b, -0.16, 0.6, -0.3, 0.158, 0.06, 0.158, 0, 0, Math.PI / 2).add(GEO.cyl, 0xc0392b, 0.16, 0.6, -0.3, 0.158, 0.06, 0.158, 0, 0, Math.PI / 2).add(GEO.sph, 0x8a5a2b, 0.42, 0.17, 0.12, 0.19, 0.17, 0.19).add(GEO.cyl, 0xc0392b, 0.42, 0.34, 0.12, 0.06, 0.05, 0.06)), M));
+  return p;
+}
+function buildIvo() {   // Ivo, pastor de la nieve: abrigo grueso con cuello de piel, gorro con pompón y un cayado
+  const p = buildPerson({ top: 0x8a6a4a, bottom: 0x4a4038, acc: 0xf1ede4, hair: 0x6b4a2e, skin: 0xf2c9a0 }), M = p.mats[0];
+  p.body.add(piece(partGeo('ivoAbrigo', () => new Builder().add(GEO.cap, 0x8a6a4a, 0, 0.42, 0, 0.27, 0.1, 0.24).add(GEO.tor, 0xf1ede4, 0, 0.2, 0, 0.27, 0.25, 0.45, 0, Math.PI / 2).add(GEO.tor, 0xf1ede4, 0, 0.66, 0, 0.2, 0.2, 0.5, 0, Math.PI / 2)), M));
+  p.head.add(piece(partGeo('ivoGorro', () => new Builder().add(GEO.hemi, 0xc0392b, 0, 0.12, -0.03, 0.31, 0.3, 0.31).add(GEO.tor, 0xf1ede4, 0, 0.16, -0.03, 0.3, 0.3, 0.36, 0, Math.PI / 2).add(GEO.sph, 0xf1ede4, 0, 0.43, -0.03, 0.085)), M));
+  p.armR.add(piece(partGeo('ivoCayado', () => new Builder().add(GEO.cyl, 0x6b4a2e, 0.03, 0.05, 0.08, 0.025, 1.25, 0.025).add(GEO.tor, 0x6b4a2e, 0.03, 0.68, 0.08, 0.09, 0.09, 0.2)), M));
+  return p;
+}
+function buildMarina() {   // Marina, pescadora de la costa: sombrero de lluvia amarillo y una caña
+  const p = buildPerson({ top: 0x2f6fa8, bottom: 0x3a4a5a, acc: 0xffd23c, hair: 0x7a2f1a, skin: 0xe0b48c }), M = p.mats[0];
+  p.head.add(piece(partGeo('marinaSombrero', () => new Builder().add(GEO.cyl, 0xffd23c, 0, 0.13, -0.08, 0.42, 0.03, 0.5).add(GEO.hemi, 0xffd23c, 0, 0.14, -0.02, 0.31, 0.27, 0.31).add(GEO.cyl, 0x2f6fa8, 0, 0.17, -0.02, 0.315, 0.04, 0.315)), M));
+  p.armR.add(piece(partGeo('marinaCana', () => new Builder().add(GEO.cyl, 0x8a5a2b, 0.02, 0.19, 0.51, 0.018, 1.3, 0.018, 0, 0.9).add(GEO.cyl, 0xffffff, 0.02, 0.33, 1.01, 0.007, 0.54, 0.007).add(GEO.sph, 0xe5484d, 0.02, 0.05, 1.01, 0.045)), M));
+  return p;
+}
+
+// Color de la capa de Pip según la ropa: [afuera, adentro]. La roja es la de siempre.
+const CAPE_COLORS = { 'capa-roja': [0xd64545, 0x9c2f2f], 'capa-arena': [0xe3bd74, 0xb98d45], 'capa-blanca': [0xf4f6fa, 0xc3cbd8], 'capa-azul': [0x2f6fd6, 0x1f4fa8] };
+
 // ============================================================
 //  AUDIO (Web Audio API: synthesized music + sound effects)
 // ============================================================
@@ -3881,6 +4001,25 @@ const ENEMIGOS_MUESTRA = [
   ['Pulpo', 'Costa', 'Tira tinta y frena a Pip.', buildPulpo],
 ].map(([nombre, region, texto, build]) => ({ nombre: nombre + ' · ' + region, texto, atk: true, build: () => { const e = build(); e.root.userData.update = (t) => e.pose(t, { on: muestraAtk, t: muestraAtkT }); return e.root; } }));
 MUESTRA.splice(13, 0, ...ENEMIGOS_MUESTRA);   // después de los planos, antes del sapo de referencia
+// Los 3 jefes nuevos, los 4 personajes de los portales y Pip con la ropa nueva: una pieza cada uno, al final de la galería.
+const JEFES_MUESTRA = [
+  ['Escorpión', 'Desierto', 'Ataque: clava la cola en el piso y queda trabado; el anillo del piso marca dónde va a salir cuando se entierra.', buildEscorpion],
+  ['Oso', 'Nieve', 'Ataque: se para en dos patas y da un pisotón. Al lado, una estalactita de hielo con su sombra redonda en el piso.', buildOso],
+  ['Cangrejo', 'Costa', 'Ataque: cierra las pinzas y se cubre de frente.', buildCangrejo],
+].map(([nombre, region, texto, build]) => ({ nombre: nombre + ' · ' + region, texto, atk: true, build: () => { const e = build(); e.root.userData.update = (t) => e.pose(t, { on: muestraAtk, t: muestraAtkT }); return e.root; } }));
+const PERSONAJES_MUESTRA = [
+  ['Tula, exploradora', 'El cerro ronca de noche. El Rey se despertó y su templo está otra vez lleno de criaturas.', buildTula],
+  ['Kadir, mercader nómade', 'El escorpión no deja cruzar las dunas. Las caravanas no llegan desde hace semanas.', buildKadir],
+  ['Ivo, pastor', 'El oso bajó de la montaña. Con cada rugido se caen las estalactitas del castillo.', buildIvo],
+  ['Marina, pescadora', 'La marea no baja nunca. El cangrejo de la fortaleza tiene el mar agarrado de las pinzas.', buildMarina],
+].map(([nombre, texto, build]) => ({ nombre, texto, build: () => build().root }));
+const PIP_MUESTRA = [   // ropa que todavía no está en la tienda: solo se ve acá
+  ['turbante', 'capa-arena', 'Turbante y capa arena (desierto)'],
+  ['gorro-piel', 'capa-blanca', 'Gorro de piel y capa blanca (nieve)'],
+  ['sombrero-capitan', 'capa-azul', 'Sombrero de capitán y capa azul (costa)'],
+].map(([hat, cape, texto]) => ({ nombre: 'Pip · ' + texto, texto, build: () => { const h = buildHero({ ...defaultWear(), hat, cape }); h.root.userData.update = (t) => idlePose(h, t); return h.root; } }));
+MUESTRA.push(...JEFES_MUESTRA, ...PERSONAJES_MUESTRA, ...PIP_MUESTRA);
+
 
 let muestraScene = null, muestraCam = null, muestraPieza = null, muestraPlano = null, muestraIdx = 0, muestraZoom = 1, muestraT = 0, muestraFit = 6, muestraTy = 1.2;
 let muestraAtk = false, muestraAtkT = 0;   // ataque: solo lo alterna el botón, que dice Ver ataque o Ver reposo según lo que se esté viendo

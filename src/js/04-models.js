@@ -92,7 +92,7 @@ function buildHero(wear = defaultWear()) {
   });
   // cape: hangs from the shoulders behind the scarf tails, and swings like them; the clasps hold it on the shoulders
   const cape = new THREE.Group(); cape.position.set(0, 0.68, -0.24); cape.rotation.x = 0.2; body.add(cape);
-  part('cape', () => new Builder().raw(capeGeo(0xd64545, 0x9c2f2f)), cape);
+  part('cape', (c) => new Builder().raw(capeGeo(...(CAPE_COLORS[c.cape] ?? CAPE_COLORS['capa-roja']))), cape);
   part('clasp', () => new Builder().add(GEO.sph, gold, -0.24, 0.675, -0.07, 0.055, 0.04, 0.055).add(GEO.sph, gold, 0.24, 0.675, -0.07, 0.055, 0.04, 0.055), body);
 
   const head = new THREE.Group(); head.position.set(0, 0.87, 0); body.add(head);
@@ -108,6 +108,9 @@ function buildHero(wear = defaultWear()) {
     if (c.hat === 'corona') { b.add(GEO.cyl, gold, 0, 0.27, -0.04, 0.235, 0.1, 0.235);
       for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(GEO.cone, gold, Math.sin(a) * 0.19, 0.36, -0.04 + Math.cos(a) * 0.19, 0.05, 0.12, 0.05); }
       return b.add(GEO.sph, red, 0, 0.27, 0.2, 0.04); }
+    if (c.hat === 'turbante') return b.add(GEO.sph, 0xf6eedc, 0, 0.2, -0.03, 0.34, 0.22, 0.34).add(GEO.tor, 0xe2cfa2, 0, 0.16, -0.03, 0.3, 0.3, 0.42, 0, Math.PI / 2).add(GEO.sph, 0xe5484d, 0, 0.27, 0.27, 0.05);
+    if (c.hat === 'gorro-piel') return b.add(GEO.hemi, 0x8a6a4a, 0, 0.12, -0.03, 0.31, 0.28, 0.31).add(GEO.tor, 0xf1ede4, 0, 0.15, -0.03, 0.3, 0.3, 0.4, 0, Math.PI / 2).add(GEO.box, 0x8a6a4a, -0.3, 0.0, -0.05, 0.07, 0.26, 0.2).add(GEO.box, 0x8a6a4a, 0.3, 0.0, -0.05, 0.07, 0.26, 0.2);
+    if (c.hat === 'sombrero-capitan') return b.add(GEO.cyl, 0x1f4fa8, 0, 0.2, -0.03, 0.3, 0.1, 0.3).add(GEO.cyl, 0xffffff, 0, 0.3, -0.03, 0.37, 0.1, 0.37).add(GEO.cyl, 0x1d2430, 0, 0.16, 0.2, 0.24, 0.03, 0.2).add(GEO.sph, gold, 0, 0.24, 0.27, 0.06);
     return b.add(GEO.cyl, hat, 0, 0.15, 0, 0.36, 0.035, 0.36).add(GEO.hemi, hat, 0, 0.16, 0, 0.25, 0.23, 0.25).add(GEO.cyl, band, 0, 0.2, 0, 0.258, 0.05, 0.258).add(GEO.cone, red, 0.2, 0.36, -0.06, 0.035, 0.26, 0.015, 0, 0, -0.6);
   }, head);
   const eyes = new THREE.Group(); head.add(eyes);   // one group so the blink squashes both eyes

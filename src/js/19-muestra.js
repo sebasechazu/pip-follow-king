@@ -33,6 +33,25 @@ const ENEMIGOS_MUESTRA = [
   ['Pulpo', 'Costa', 'Tira tinta y frena a Pip.', buildPulpo],
 ].map(([nombre, region, texto, build]) => ({ nombre: nombre + ' · ' + region, texto, atk: true, build: () => { const e = build(); e.root.userData.update = (t) => e.pose(t, { on: muestraAtk, t: muestraAtkT }); return e.root; } }));
 MUESTRA.splice(13, 0, ...ENEMIGOS_MUESTRA);   // después de los planos, antes del sapo de referencia
+// Los 3 jefes nuevos, los 4 personajes de los portales y Pip con la ropa nueva: una pieza cada uno, al final de la galería.
+const JEFES_MUESTRA = [
+  ['Escorpión', 'Desierto', 'Ataque: clava la cola en el piso y queda trabado; el anillo del piso marca dónde va a salir cuando se entierra.', buildEscorpion],
+  ['Oso', 'Nieve', 'Ataque: se para en dos patas y da un pisotón. Al lado, una estalactita de hielo con su sombra redonda en el piso.', buildOso],
+  ['Cangrejo', 'Costa', 'Ataque: cierra las pinzas y se cubre de frente.', buildCangrejo],
+].map(([nombre, region, texto, build]) => ({ nombre: nombre + ' · ' + region, texto, atk: true, build: () => { const e = build(); e.root.userData.update = (t) => e.pose(t, { on: muestraAtk, t: muestraAtkT }); return e.root; } }));
+const PERSONAJES_MUESTRA = [
+  ['Tula, exploradora', 'El cerro ronca de noche. El Rey se despertó y su templo está otra vez lleno de criaturas.', buildTula],
+  ['Kadir, mercader nómade', 'El escorpión no deja cruzar las dunas. Las caravanas no llegan desde hace semanas.', buildKadir],
+  ['Ivo, pastor', 'El oso bajó de la montaña. Con cada rugido se caen las estalactitas del castillo.', buildIvo],
+  ['Marina, pescadora', 'La marea no baja nunca. El cangrejo de la fortaleza tiene el mar agarrado de las pinzas.', buildMarina],
+].map(([nombre, texto, build]) => ({ nombre, texto, build: () => build().root }));
+const PIP_MUESTRA = [   // ropa que todavía no está en la tienda: solo se ve acá
+  ['turbante', 'capa-arena', 'Turbante y capa arena (desierto)'],
+  ['gorro-piel', 'capa-blanca', 'Gorro de piel y capa blanca (nieve)'],
+  ['sombrero-capitan', 'capa-azul', 'Sombrero de capitán y capa azul (costa)'],
+].map(([hat, cape, texto]) => ({ nombre: 'Pip · ' + texto, texto, build: () => { const h = buildHero({ ...defaultWear(), hat, cape }); h.root.userData.update = (t) => idlePose(h, t); return h.root; } }));
+MUESTRA.push(...JEFES_MUESTRA, ...PERSONAJES_MUESTRA, ...PIP_MUESTRA);
+
 
 let muestraScene = null, muestraCam = null, muestraPieza = null, muestraPlano = null, muestraIdx = 0, muestraZoom = 1, muestraT = 0, muestraFit = 6, muestraTy = 1.2;
 let muestraAtk = false, muestraAtkT = 0;   // ataque: solo lo alterna el botón, que dice Ver ataque o Ver reposo según lo que se esté viendo

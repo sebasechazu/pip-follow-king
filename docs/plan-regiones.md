@@ -73,7 +73,8 @@ Cada jefe usa el dash de una forma distinta.
 
 ## Minimapa
 
-- Va chico y semitransparente arriba a la derecha, debajo de los corazones, lejos de los botones táctiles. Muestra la región actual: cada pantalla es un cuadradito y Pip, un punto.
+- Va chico y semitransparente en la esquina de arriba a la derecha, sin tapar la vista hacia la derecha. Muestra la región actual con el terreno simplificado (pocos colores planos, como el plano del centro de la muestra) y Pip como un punto.
+- Los botones de pausa, pantalla completa y música (hoy sueltos arriba a la derecha) pasan a un solo botón de menú desplegable, a la izquierda del minimapa (pedido del dueño, 2026-12-10).
 - Solo se ven las pantallas visitadas; el resto queda oscuro. Los portales y la sala del jefe aparecen recién cuando se los ve.
 - Tocándolo, o con la tecla `M`, se abre el mapa grande: las 5 regiones, los portales abiertos y las gemas. Reusa el plano del mundo de la muestra. Silenciar queda solo en el botón ♫ del HUD.
 - El guardado suma la lista de pantallas visitadas, dentro de la migración v3.
