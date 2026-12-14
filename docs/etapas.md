@@ -100,4 +100,4 @@ Corrida frenada después de la 1b (2026-12-10, pedido del dueño). 2a, 2b, 3, 4a
 - Este y oeste miran a la cámara, no al costado.
 - Las monedas y corazones sueltos se conservan al cruzar de región.
 - Desde la 0c `saveGame()` guarda también con el Rey vencido: en la 2a revisar el cierre del juego durante `winwait`.
-- Falta probar en el teléfono las etapas 0 y 1.
+- Probado en el teléfono y aprobado por el dueño el 2026-12-14: etapas 0a a 4b y casa de Pip explorable (`pip-v98`).

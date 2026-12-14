@@ -16,6 +16,7 @@ El cambio grande en curso (centro 3×3, portales y cuatro regiones) está en [pl
 ## Prueba en el teléfono: completa
 
 El 2026-12-08 el dueño dio por completa la prueba en su celular: funciona muy bien, incluido el rendimiento.
+El 2026-12-14 el dueño confirmó como correctas las pruebas en el teléfono hasta `pip-v98` (etapas 0a–4b y casa de Pip explorable).
 
 ## Detalle técnico sin resolver
 
