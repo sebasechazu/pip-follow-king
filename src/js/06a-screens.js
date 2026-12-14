@@ -75,7 +75,7 @@ const SCREENS = [
   ] },
   { id: 'V', sx: 1, sz: 5, kind: 'village', face: { x: 10, z: 7 }, sign: ['Cuatro portales, cuatro Guardianes.', 'Cortá los arbustos: ¡algunos tienen monedas!'], map: [
     '........j,,,........', '..hhh.hhh,,,.t..hhh.', '..hhh.hhh,,,.w..hhh.', '...,T.L,.,,,s....,O.', '...,..l,,,,,,,l..,..', '...,..,,,,,,,,,..,..', 'j,,,,,,,,uuu,,,,,,,j',
-    ',,,,,,,,,uuu,,,,,,,,', '.,,,,,,,,uuu,,,,,,,.', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,....hhh.', '.thhh..t.,,,.t..hhh.', '........j,P,........',
+    ',,,,,,,,,uuu,,,,,,,,', '.,,,,,,,,uuu,,,,,,,.', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,HHH.hhh.', '.thhh..t.,,,HHH.hhh.', '........j,,,,P......',
     '.........,,,........'] },
   { id: 'F4', sx: 0, sz: 5, kind: 'forest', portal: 'nieve', map: [
     '#........,..........',
@@ -206,7 +206,7 @@ for (const d of SCREENS) {
 }
 // La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
 const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
-const SOLID_CH = new Set('#~trhfbGDcsBMNOTLwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso
+const SOLID_CH = new Set('#~trhHfbGDcsBMNOTLwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso, H: casa de Pip
 // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
 const CRUCES = [
   { de: 'F1', x: 10, z: 1, a: 'D1', tx: 10, tz: 13, portal: true, p: 0.9 },   // portal norte: del acantilado a la puerta del templo

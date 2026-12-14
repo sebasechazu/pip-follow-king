@@ -11,6 +11,13 @@ Reglas: voseo (es-AR), frases cortas, palabras de todos los días, una idea por 
 - Nota: "Pip: cuidá del pueblo. / No me busques hasta que la fuente esté entera. / Te quiero mucho. Papá."
 - Pip: Voy a cuidar el pueblo, papá. ¡Te lo prometo!
 
+## Casa de Pip (aldea)
+
+- Puerta de la casa / Felpudo interior: Entrar / Salir
+- Mesa (Leer nota): "Pip: cuidá del pueblo. / No me busques hasta que la fuente esté entera. / Te quiero mucho. Papá."
+- Cama de papá (Mirar): La cama de papá sigue vacía. Voy a encender las cuatro gemas. / (con 4 gemas): ¡La fuente ya está entera! Voy a ir a buscarlo.
+- Cama de Pip (Descansar): ¡Qué buena siesta! Recuperaste toda la energía. / (lleno): Ya descansé bastante. ¡A explorar!
+
 ## Aldea
 
 **Anciana Marla**

@@ -177,6 +177,7 @@ function resize() {
   st.setProperty('--u', Math.max(w43 / 100, 5.6) + 'px'); st.setProperty('--vwpx', vw + 'px'); st.setProperty('--px', clamp(Math.min(vw, vh) / 70, 4.6, 8) + 'px');   // --u has a floor so the HUD stays readable on phones
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (introCam) { introCam.aspect = w / h; introCam.updateProjectionMatrix(); }
+  if (houseCam) { houseCam.aspect = w / h; houseCam.updateProjectionMatrix(); }
   const pr = pixelRatio * Math.min(1, Math.sqrt(1.15 * w43 * h43 / (w * h)));   // 16:9 draws more pixels: keep the count of the 4:3 view
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   const pw = Math.round(w * pr), ph = Math.round(h * pr);
@@ -201,7 +202,12 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop' || S.mode === 'map' || S.mode === 'intro');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
   if (S.mode === 'intro') { updateIntro(dt); minimapaUpdate(); pressed.clear(); return; }
-  if (S.mode === 'play') { S.time += dt; if (S.fade) { S.fadeIn = 0; stepFade(dt); } else { if (S.fadeIn > 0) { S.fadeIn = Math.max(0, S.fadeIn - dt); fadeEl.style.opacity = S.fadeIn / FADE_T; } update(dt); } }
+  if (S.houseFade) { hidePrompt(); stepHouseFade(dt); }
+  else if (S.inHouse) {
+    if (S.mode === 'play') { S.time += dt; updateHouse(dt); }
+    else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
+  }
+  else if (S.mode === 'play') { S.time += dt; if (S.fade) { S.fadeIn = 0; stepFade(dt); } else { if (S.fadeIn > 0) { S.fadeIn = Math.max(0, S.fadeIn - dt); fadeEl.style.opacity = S.fadeIn / FADE_T; } update(dt); } }
   else if (S.mode === 'map') { if (S.fade) stepFade(dt); }   // el mapa grande está abierto: Pip no se mueve, el mundo sigue vivo
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
@@ -210,9 +216,8 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
     if (S.endT <= 0) showEnd(S.mode === 'winwait');
   }
   S.grace = Math.max(0, S.grace - dt);
-  animateWorld(dt);
-  applyLook(dt);
-  updateCamera(dt);
+  if (S.inHouse) { if (S.mode !== 'dying') animatePlayer(dt); }
+  else { animateWorld(dt); applyLook(dt); updateCamera(dt); }
   if (S.toastT > 0 && (S.toastT -= dt) <= 0) toastEl.classList.remove('on');
   updateHUD();
   minimapaUpdate();
@@ -227,8 +232,9 @@ function frame(now) {
   renderer.info.reset();
   if (S.mode === 'intro') { renderIntro(); }
   else if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
+  else if (S.inHouse) { renderHouse(); }
   else { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
-  if (S.mode !== 'shop' && S.mode !== 'intro') { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
+  if (S.mode !== 'shop' && S.mode !== 'intro' && !S.inHouse) { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   if ((fpsAcc += Math.min(raw, 0.1)) > 0 && ++fpsN >= 120) {   // drop resolution if the device cannot hold the frame rate, raise it again when there is headroom
     const avg = fpsAcc / fpsN; fpsAcc = fpsN = 0;
     if (avg > 1 / 48 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
@@ -244,6 +250,8 @@ function update(dt) {
   updatePlates();
   updateInteraction();
   const p = S.p, scr = S.screen;   // crossing an edge moves to the next screen; the camera just keeps following Pip
+  const hd = scr.interact.find(it => it.kind === 'houseDoor');
+  if (hd && !S.fade && !S.houseFade && S.grace <= 0 && Math.abs(p.x - hd.x) < 0.45 && p.z > hd.z && p.z < hd.z + 0.62 && input.mz < -0.35) { enterHouse(); return; }
   const sx = Math.floor(p.x / SW), sz = Math.floor(p.z / SH);
   if (sx !== scr.sx || sz !== scr.sz) {
     const ns = S.screens.find(s => s.sx === sx && s.sz === sz);
@@ -323,7 +331,7 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero, syncFountain, kingReward, startIntro, finishIntro, toggleWeapon, setWeapon, putToSleep, feedEnemy, pacifyEnemy, regionEnemyTotal, regionDeadIds, regionPacifiedIds, regionPeaceReady, ofrendaRegion, doOfrenda, grantPacifico },   // what the automated checks need beyond S and tick
+  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero, syncFountain, kingReward, startIntro, finishIntro, toggleWeapon, setWeapon, putToSleep, feedEnemy, pacifyEnemy, regionEnemyTotal, regionDeadIds, regionPacifiedIds, regionPeaceReady, ofrendaRegion, doOfrenda, grantPacifico, enterHouse, exitHouse, leaveHouseImmediate, housePos: () => houseSt && { x: houseSt.x, z: houseSt.z } },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
@@ -331,5 +339,5 @@ window.__game = {
   newGameMs: () => +newGameMs.toFixed(1),
   regionMs: () => +regionMs.toFixed(1),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
-  tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const d = SCREENS.find(x => x.id === id); if (d.region !== S.region.id) armRegion(d.region); const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
+  tp(id, tx, tz) { leaveHouseImmediate(); S.fade = null; fadeEl.style.opacity = 0; const d = SCREENS.find(x => x.id === id); if (d.region !== S.region.id) armRegion(d.region); const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };

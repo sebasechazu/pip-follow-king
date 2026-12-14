@@ -66,6 +66,7 @@ function doInteract(it) {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'portal') say('Portal', [it.open ? 'Todavía no se puede pasar.' : 'Este portal está apagado.']);
+  else if (it.kind === 'houseDoor') enterHouse();
   else if (it.kind === 'feed') {
     if (p.pienso <= 0) { toast('Te quedaste sin pienso.'); sfx.tink(); }
     else feedEnemy(it.enemy);

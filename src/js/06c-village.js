@@ -3,23 +3,29 @@
 // ============================================================
 
 const HOUSE_ROOFS = [0xe2553d, 0x3d7fd9, 0x8e5bd0, 0x2f9e6b, 0xd98b2b], HOUSE_WALLS = [0xfff1d0, 0xf3e2c0, 0xe6d3b3, 0xdfe6f0];
-function addHouse(B, DB, x, z, w, d, rnd, face) {   // footprint of w x d tiles; door and windows on the wall that looks at face, the door in the middle of that wall
+function addHouse(B, DB, x, z, w, d, rnd, face, pip = false) {   // footprint of w x d tiles; door and windows on the wall that looks at face, the door in the middle of that wall
   const cx = x + w / 2, cz = z + d / 2, bw = w - 0.2, bd = d - 0.4, fz = bd / 2 + 0.01;
   const dz = face ? face.z - cz : 1;
-  const a = dz > 0 ? 0 : Math.PI;   // the wall that looks at the plaza: 0 sur (camara), PI norte. A single face point would put the doors of the outer houses on their side walls
+  const a = pip ? 0 : (dz > 0 ? 0 : Math.PI);   // the wall that looks at the plaza: 0 sur (camara), PI norte. La casa de Pip siempre mira al sur
   const fac = (geo, color, ox, y, oz, sx, sy, sz, into = B) => { into.add(geo, color, cx + ox * Math.cos(a) + oz * Math.sin(a), y, cz - ox * Math.sin(a) + oz * Math.cos(a), sx, sy, sz, a); fac.fac = fac; return fac; };
-  const roof = HOUSE_ROOFS[(rnd() * HOUSE_ROOFS.length) | 0], wall = HOUSE_WALLS[(rnd() * HOUSE_WALLS.length) | 0];
-  const side = rnd() < 0.5 ? -1 : 1, wx = 0.55;
+  const roof = pip ? 0x16b5a4 : HOUSE_ROOFS[(rnd() * HOUSE_ROOFS.length) | 0], wall = pip ? 0xfff3d8 : HOUSE_WALLS[(rnd() * HOUSE_WALLS.length) | 0];
+  const side = pip ? 1 : (rnd() < 0.5 ? -1 : 1), wx = 0.55;
   B.add(GEO.box, wall, cx, 0.7, cz, bw, 1.4, bd).add(GEO.pyr, roof, cx, 1.95, cz, bw * 0.9, 1.1, bd * 0.846);
-  fac(GEO.box, 0x8a5a2b, 0, 0.42, fz, 0.5, 0.84, 0.06, DB).fac(GEO.box, 0x8fd3ff, wx, 0.9, fz, 0.34, 0.34, 0.05).fac(GEO.box, 0x8fd3ff, -0.55, 0.9, fz, 0.34, 0.34, 0.05);
+  fac(GEO.box, pip ? 0x7a4a21 : 0x8a5a2b, 0, 0.42, fz, 0.5, 0.84, 0.06, DB).fac(GEO.box, pip ? 0xffe8a3 : 0x8fd3ff, wx, 0.9, fz, 0.34, 0.34, 0.05).fac(GEO.box, pip ? 0xffe8a3 : 0x8fd3ff, -0.55, 0.9, fz, 0.34, 0.34, 0.05);
   B.add(GEO.box, 0xb5533c, cx + side * (bw / 2 - 0.4), 2.05, cz - bd * 0.27, 0.3, 0.7, 0.3);
-  if (rnd() < 0.6) fac(GEO.box, 0x8a5a2b, wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).fac(GEO.sph, 0xff6b9d, wx - 0.12, 0.76, fz + 0.08, 0.07).fac(GEO.sph, 0xffd23c, wx + 0.02, 0.77, fz + 0.08, 0.07).fac(GEO.sph, 0xffffff, wx + 0.14, 0.76, fz + 0.08, 0.07);
-  if (rnd() < 0.5) B.add(GEO.cyl, 0x8a5a2b, cx - side * (bw / 2 - 0.25), 0.25, cz + fz - 0.15, 0.17, 0.5, 0.17).add(GEO.tor, 0x4a4f63, cx - side * (bw / 2 - 0.25), 0.36, cz + fz - 0.15, 0.17, 0.17, 0.12, 0, Math.PI / 2);
-  if (rnd() < 0.5) for (const [dx, dy] of [[-0.09, 0.09], [0.09, 0.09], [0, 0.24]]) B.add(GEO.cyl, 0x9a6b3c, cx + side * (bw / 2 - 0.2) + dx, dy, cz, 0.09, 0.5, 0.09, 0, Math.PI / 2);   // woodpile against the side wall
+  if (pip) {   // picaporte dorado, felpudo y jardinera fija en la casa de Pip (sin consumir rnd)
+    fac(GEO.sph, 0xffd23c, 0.14, 0.42, fz + 0.04, 0.045, 0.045, 0.045, DB);
+    DB.add(GEO.box, 0x9a6b3c, cx, 0.015, cz + bd / 2 + 0.26, 0.72, 0.03, 0.44);
+    fac(GEO.box, 0x8a5a2b, wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).fac(GEO.sph, 0xff6b9d, wx - 0.12, 0.76, fz + 0.08, 0.07).fac(GEO.sph, 0xffd23c, wx + 0.02, 0.77, fz + 0.08, 0.07).fac(GEO.sph, 0xffffff, wx + 0.14, 0.76, fz + 0.08, 0.07);
+  } else {
+    if (rnd() < 0.6) fac(GEO.box, 0x8a5a2b, wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).fac(GEO.sph, 0xff6b9d, wx - 0.12, 0.76, fz + 0.08, 0.07).fac(GEO.sph, 0xffd23c, wx + 0.02, 0.77, fz + 0.08, 0.07).fac(GEO.sph, 0xffffff, wx + 0.14, 0.76, fz + 0.08, 0.07);
+    if (rnd() < 0.5) B.add(GEO.cyl, 0x8a5a2b, cx - side * (bw / 2 - 0.25), 0.25, cz + fz - 0.15, 0.17, 0.5, 0.17).add(GEO.tor, 0x4a4f63, cx - side * (bw / 2 - 0.25), 0.36, cz + fz - 0.15, 0.17, 0.17, 0.12, 0, Math.PI / 2);
+    if (rnd() < 0.5) for (const [dx, dy] of [[-0.09, 0.09], [0.09, 0.09], [0, 0.24]]) B.add(GEO.cyl, 0x9a6b3c, cx + side * (bw / 2 - 0.2) + dx, dy, cz, 0.09, 0.5, 0.09, 0, Math.PI / 2);   // woodpile against the side wall
+  }
   return { x: cx + side * (bw / 2 - 0.4), y: 2.45, z: cz - bd * 0.27,   // chimney top, for the smoke
     box: { x0: cx - bw / 2, x1: cx + bw / 2, z0: cz - bd / 2, z1: cz + bd / 2, y1: 2.5 },   // what can hide Pip from the camera
-    fx: Math.floor(cx), fz: dz > 0 ? z + d : z - 1,   // the tile in front of the door
-    door: { x: cx + fz * Math.sin(a), z: cz + fz * Math.cos(a), wall: dz > 0 ? 'sur' : 'norte' } };
+    fx: Math.floor(cx), fz: a === 0 ? z + d : z - 1,   // the tile in front of the door
+    door: { x: cx + fz * Math.sin(a), z: cz + fz * Math.cos(a), wall: a === 0 ? 'sur' : 'norte' } };
 }
 // Houses: like the rest of the scenery, but with a see-through window when a house stands between the camera and Pip: a cylinder around the line camera→Pip,
 // cut with a dithered edge, so it costs a few instructions in the house material and no extra pass or target. Nothing behind Pip is touched.

@@ -2250,7 +2250,7 @@ const SCREENS = [
   ] },
   { id: 'V', sx: 1, sz: 5, kind: 'village', face: { x: 10, z: 7 }, sign: ['Cuatro portales, cuatro Guardianes.', 'Cortá los arbustos: ¡algunos tienen monedas!'], map: [
     '........j,,,........', '..hhh.hhh,,,.t..hhh.', '..hhh.hhh,,,.w..hhh.', '...,T.L,.,,,s....,O.', '...,..l,,,,,,,l..,..', '...,..,,,,,,,,,..,..', 'j,,,,,,,,uuu,,,,,,,j',
-    ',,,,,,,,,uuu,,,,,,,,', '.,,,,,,,,uuu,,,,,,,.', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,....hhh.', '.thhh..t.,,,.t..hhh.', '........j,P,........',
+    ',,,,,,,,,uuu,,,,,,,,', '.,,,,,,,,uuu,,,,,,,.', '...,..,,,,,,,,,..,..', '...,M.l,,,,,,,l.N,..', '..hhh....,,,HHH.hhh.', '.thhh..t.,,,HHH.hhh.', '........j,,,,P......',
     '.........,,,........'] },
   { id: 'F4', sx: 0, sz: 5, kind: 'forest', portal: 'nieve', map: [
     '#........,..........',
@@ -2381,7 +2381,7 @@ for (const d of SCREENS) {
 }
 // La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
 const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
-const SOLID_CH = new Set('#~trhfbGDcsBMNOTLwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso
+const SOLID_CH = new Set('#~trhHfbGDcsBMNOTLwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso, H: casa de Pip
 // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
 const CRUCES = [
   { de: 'F1', x: 10, z: 1, a: 'D1', tx: 10, tz: 13, portal: true, p: 0.9 },   // portal norte: del acantilado a la puerta del templo
@@ -2661,12 +2661,12 @@ function makeFloor(scr) {
       }
     for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
       const ch = scr.map[z][x];
-      if (ch === ',' || ch === 'u') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
+      if (ch === ',' || ch === 'u' || ch === 'P') { g.fillStyle = rnd() < 0.5 ? '#e2bd7c' : '#dcb674'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }   // dirt path
     }
     for (let i = 0; i < 1100; i++) {   // pebbles on the path, blades on the grass
       const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
-      if (ch === ',' || ch === 'u') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
-      else if (ch === '.' || ch === 'P') { g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(190,255,150,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - 5 - rnd() * 6); g.stroke(); }
+      if (ch === ',' || ch === 'u' || ch === 'P') { g.fillStyle = rnd() < 0.5 ? 'rgba(120,80,30,0.28)' : 'rgba(255,240,200,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 3, 0, TAU); g.fill(); }
+      else if (ch === '.') { g.strokeStyle = rnd() < 0.5 ? 'rgba(30,110,30,0.35)' : 'rgba(190,255,150,0.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - 5 - rnd() * 6); g.stroke(); }
     }
     if (scr.kind !== 'village') drawShore(g, scr, px);   // the village fountain has a stone rim and no beach
   }
@@ -2680,23 +2680,29 @@ function makeFloor(scr) {
 // ============================================================
 
 const HOUSE_ROOFS = [0xe2553d, 0x3d7fd9, 0x8e5bd0, 0x2f9e6b, 0xd98b2b], HOUSE_WALLS = [0xfff1d0, 0xf3e2c0, 0xe6d3b3, 0xdfe6f0];
-function addHouse(B, DB, x, z, w, d, rnd, face) {   // footprint of w x d tiles; door and windows on the wall that looks at face, the door in the middle of that wall
+function addHouse(B, DB, x, z, w, d, rnd, face, pip = false) {   // footprint of w x d tiles; door and windows on the wall that looks at face, the door in the middle of that wall
   const cx = x + w / 2, cz = z + d / 2, bw = w - 0.2, bd = d - 0.4, fz = bd / 2 + 0.01;
   const dz = face ? face.z - cz : 1;
-  const a = dz > 0 ? 0 : Math.PI;   // the wall that looks at the plaza: 0 sur (camara), PI norte. A single face point would put the doors of the outer houses on their side walls
+  const a = pip ? 0 : (dz > 0 ? 0 : Math.PI);   // the wall that looks at the plaza: 0 sur (camara), PI norte. La casa de Pip siempre mira al sur
   const fac = (geo, color, ox, y, oz, sx, sy, sz, into = B) => { into.add(geo, color, cx + ox * Math.cos(a) + oz * Math.sin(a), y, cz - ox * Math.sin(a) + oz * Math.cos(a), sx, sy, sz, a); fac.fac = fac; return fac; };
-  const roof = HOUSE_ROOFS[(rnd() * HOUSE_ROOFS.length) | 0], wall = HOUSE_WALLS[(rnd() * HOUSE_WALLS.length) | 0];
-  const side = rnd() < 0.5 ? -1 : 1, wx = 0.55;
+  const roof = pip ? 0x16b5a4 : HOUSE_ROOFS[(rnd() * HOUSE_ROOFS.length) | 0], wall = pip ? 0xfff3d8 : HOUSE_WALLS[(rnd() * HOUSE_WALLS.length) | 0];
+  const side = pip ? 1 : (rnd() < 0.5 ? -1 : 1), wx = 0.55;
   B.add(GEO.box, wall, cx, 0.7, cz, bw, 1.4, bd).add(GEO.pyr, roof, cx, 1.95, cz, bw * 0.9, 1.1, bd * 0.846);
-  fac(GEO.box, 0x8a5a2b, 0, 0.42, fz, 0.5, 0.84, 0.06, DB).fac(GEO.box, 0x8fd3ff, wx, 0.9, fz, 0.34, 0.34, 0.05).fac(GEO.box, 0x8fd3ff, -0.55, 0.9, fz, 0.34, 0.34, 0.05);
+  fac(GEO.box, pip ? 0x7a4a21 : 0x8a5a2b, 0, 0.42, fz, 0.5, 0.84, 0.06, DB).fac(GEO.box, pip ? 0xffe8a3 : 0x8fd3ff, wx, 0.9, fz, 0.34, 0.34, 0.05).fac(GEO.box, pip ? 0xffe8a3 : 0x8fd3ff, -0.55, 0.9, fz, 0.34, 0.34, 0.05);
   B.add(GEO.box, 0xb5533c, cx + side * (bw / 2 - 0.4), 2.05, cz - bd * 0.27, 0.3, 0.7, 0.3);
-  if (rnd() < 0.6) fac(GEO.box, 0x8a5a2b, wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).fac(GEO.sph, 0xff6b9d, wx - 0.12, 0.76, fz + 0.08, 0.07).fac(GEO.sph, 0xffd23c, wx + 0.02, 0.77, fz + 0.08, 0.07).fac(GEO.sph, 0xffffff, wx + 0.14, 0.76, fz + 0.08, 0.07);
-  if (rnd() < 0.5) B.add(GEO.cyl, 0x8a5a2b, cx - side * (bw / 2 - 0.25), 0.25, cz + fz - 0.15, 0.17, 0.5, 0.17).add(GEO.tor, 0x4a4f63, cx - side * (bw / 2 - 0.25), 0.36, cz + fz - 0.15, 0.17, 0.17, 0.12, 0, Math.PI / 2);
-  if (rnd() < 0.5) for (const [dx, dy] of [[-0.09, 0.09], [0.09, 0.09], [0, 0.24]]) B.add(GEO.cyl, 0x9a6b3c, cx + side * (bw / 2 - 0.2) + dx, dy, cz, 0.09, 0.5, 0.09, 0, Math.PI / 2);   // woodpile against the side wall
+  if (pip) {   // picaporte dorado, felpudo y jardinera fija en la casa de Pip (sin consumir rnd)
+    fac(GEO.sph, 0xffd23c, 0.14, 0.42, fz + 0.04, 0.045, 0.045, 0.045, DB);
+    DB.add(GEO.box, 0x9a6b3c, cx, 0.015, cz + bd / 2 + 0.26, 0.72, 0.03, 0.44);
+    fac(GEO.box, 0x8a5a2b, wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).fac(GEO.sph, 0xff6b9d, wx - 0.12, 0.76, fz + 0.08, 0.07).fac(GEO.sph, 0xffd23c, wx + 0.02, 0.77, fz + 0.08, 0.07).fac(GEO.sph, 0xffffff, wx + 0.14, 0.76, fz + 0.08, 0.07);
+  } else {
+    if (rnd() < 0.6) fac(GEO.box, 0x8a5a2b, wx, 0.68, fz + 0.06, 0.42, 0.1, 0.12).fac(GEO.sph, 0xff6b9d, wx - 0.12, 0.76, fz + 0.08, 0.07).fac(GEO.sph, 0xffd23c, wx + 0.02, 0.77, fz + 0.08, 0.07).fac(GEO.sph, 0xffffff, wx + 0.14, 0.76, fz + 0.08, 0.07);
+    if (rnd() < 0.5) B.add(GEO.cyl, 0x8a5a2b, cx - side * (bw / 2 - 0.25), 0.25, cz + fz - 0.15, 0.17, 0.5, 0.17).add(GEO.tor, 0x4a4f63, cx - side * (bw / 2 - 0.25), 0.36, cz + fz - 0.15, 0.17, 0.17, 0.12, 0, Math.PI / 2);
+    if (rnd() < 0.5) for (const [dx, dy] of [[-0.09, 0.09], [0.09, 0.09], [0, 0.24]]) B.add(GEO.cyl, 0x9a6b3c, cx + side * (bw / 2 - 0.2) + dx, dy, cz, 0.09, 0.5, 0.09, 0, Math.PI / 2);   // woodpile against the side wall
+  }
   return { x: cx + side * (bw / 2 - 0.4), y: 2.45, z: cz - bd * 0.27,   // chimney top, for the smoke
     box: { x0: cx - bw / 2, x1: cx + bw / 2, z0: cz - bd / 2, z1: cz + bd / 2, y1: 2.5 },   // what can hide Pip from the camera
-    fx: Math.floor(cx), fz: dz > 0 ? z + d : z - 1,   // the tile in front of the door
-    door: { x: cx + fz * Math.sin(a), z: cz + fz * Math.cos(a), wall: dz > 0 ? 'sur' : 'norte' } };
+    fx: Math.floor(cx), fz: a === 0 ? z + d : z - 1,   // the tile in front of the door
+    door: { x: cx + fz * Math.sin(a), z: cz + fz * Math.cos(a), wall: a === 0 ? 'sur' : 'norte' } };
 }
 // Houses: like the rest of the scenery, but with a see-through window when a house stands between the camera and Pip: a cylinder around the line camera→Pip,
 // cut with a dithered edge, so it costs a few instructions in the house material and no extra pass or target. Nothing behind Pip is touched.
@@ -3132,11 +3138,23 @@ function buildScreen(def, idx) {
       case 'r': if (dun) B.add(GEO.lump, tStone(rnd), lx, 0.24, lz, 0.42, 0.3, 0.38, rnd() * 3).add(GEO.lump, tStone(rnd), lx + 0.24, 0.14, lz + 0.16, 0.2, 0.15, 0.2, rnd() * 3);   // roca de la misma piedra del templo
         else addRock(B, lx, lz, rnd, true);
         break;
-      case 'h': if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') {
-        let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++;
-        const hs = addHouse(HB, DB, x, z, w, d, rnd, def.face);
-        scr.chimneys.push({ ...hs, t: rnd() * 0.6 });
-        scr.houses.push({ ...hs.box, x0: scr.ox + hs.box.x0, x1: scr.ox + hs.box.x1, z0: scr.oz + hs.box.z0, z1: scr.oz + hs.box.z1, fx: hs.fx, fz: hs.fz });
+      case 'h': {
+        if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') {
+          let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++;
+          const hs = addHouse(HB, DB, x, z, w, d, rnd, def.face);
+          scr.chimneys.push({ ...hs, t: rnd() * 0.6 });
+          scr.houses.push({ ...hs.box, x0: scr.ox + hs.box.x0, x1: scr.ox + hs.box.x1, z0: scr.oz + hs.box.z0, z1: scr.oz + hs.box.z1, fx: hs.fx, fz: hs.fz });
+        }
+        break;
+      }
+      case 'H': {
+        if (tile(x - 1, z) !== 'H' && tile(x, z - 1) !== 'H') {
+          let w = 1, d = 1; while (tile(x + w, z) === 'H') w++; while (tile(x, z + d) === 'H') d++;
+          const hs = addHouse(HB, DB, x, z, w, d, rnd, null, true);
+          scr.chimneys.push({ ...hs, t: 0.2 });
+          scr.houses.push({ ...hs.box, x0: scr.ox + hs.box.x0, x1: scr.ox + hs.box.x1, z0: scr.oz + hs.box.z0, z1: scr.oz + hs.box.z1, fx: hs.fx, fz: hs.fz });
+          scr.interact.push({ kind: 'houseDoor', x: scr.ox + hs.door.x, z: scr.oz + hs.door.z, label: 'Entrar' });
+        }
         break;
       }
       case 'f': addFence(B, x, z, tile); break;
@@ -3174,7 +3192,7 @@ function buildScreen(def, idx) {
         put(n.root); scr.npcs.push(n); scr.interact.push(n); break;
       }
     }
-    if (!dun && (ch === '.' || ch === 'P')) {   // grass tufts and flowers on walkable grass
+    if (!dun && ch === '.') {   // grass tufts and flowers on walkable grass
       if (rnd() < (def.kind === 'forest' ? 0.75 : 0.3)) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.8 + rnd() * 0.7, rnd() * TAU]);
       if (rnd() < (def.kind === 'forest' ? 0.12 : 0.3)) flowers.push([lx + (rnd() - 0.5) * 0.7, lz + (rnd() - 0.5) * 0.7, rnd()]);
     }
@@ -3401,6 +3419,7 @@ function armRegion(id) {   // arma una región: su grilla, sus campos y sus pant
 
 function newGame() {
   validateScreens();
+  if (typeof leaveHouseImmediate === 'function') leaveHouseImmediate();
   if (S) {   // free GPU resources of the previous run (shared geometry/materials simply re-upload)
     world.traverse(o => {
       if (o.geometry) o.geometry.dispose();
@@ -3409,10 +3428,10 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [],
-        shake: 0, hitstop: 0, grace: 0, fade: null, fadeIn: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], pacified: [], ofrenda: {}, p: null, cam: { x: 0, z: 0, snap: true } };
+        shake: 0, hitstop: 0, grace: 0, fade: null, fadeIn: 0, inHouse: false, houseFade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], pacified: [], ofrenda: {}, p: null, cam: { x: 0, z: 0, snap: true } };
   armRegion('centro');
   const h = buildHero();
-  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, pienso: 0, weapon: 'sword', club: null, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
+  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: 0, hp: 6, maxHp: 6, coins: 0, acorns: 0, pienso: 0, weapon: 'sword', club: null, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
           atk: 0, atkHit: false, atkCd: 0, dash: 0, dashCd: 0, dashDir: Math.PI, dashFx: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
@@ -4391,6 +4410,7 @@ function doInteract(it) {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'portal') say('Portal', [it.open ? 'Todavía no se puede pasar.' : 'Este portal está apagado.']);
+  else if (it.kind === 'houseDoor') enterHouse();
   else if (it.kind === 'feed') {
     if (p.pienso <= 0) { toast('Te quedaste sin pienso.'); sfx.tink(); }
     else feedEnemy(it.enemy);
@@ -4630,18 +4650,20 @@ function closeShop() { if (S.mode !== 'shop') return; shopTry = null; $('shop').
 // ============================================================
 //  INTRO EN LA CASA DE PIP (solo en "Nueva partida", salteable)
 // ============================================================
+const NOTA_LINES = ['"Pip: cuidá del pueblo.', 'No me busques hasta que la fuente esté entera.', 'Te quiero mucho. Papá."'];
 const INTRO_STEPS = [
   { name: 'Narrador', lines: ['Una mañana, Pip se despertó…', '…y la cama de papá estaba vacía.'],
     shots: [{ tx: 0, ty: 0.4, tz: 0, dist: 12.2, pipX: 2.25, pipZ: 0.65, pipDir: -1.9 }, { tx: -1.7, ty: 0.4, tz: -0.6, dist: 8.6, pipX: 2.1, pipZ: 0.6, pipDir: -1.8 }] },
   { name: 'Pip', lines: ['¿Papá? ¿Dónde estás?', '¡Dejó su espada y su escudo! Y una nota.'],
     shots: [{ tx: -0.2, ty: 0.45, tz: -0.2, dist: 10.2, pipX: 1.55, pipZ: 0.45, pipDir: -Math.PI / 2 }, { tx: 0.1, ty: 0.5, tz: 0.45, dist: 7.4, pipX: 1.25, pipZ: 0.45, pipDir: -Math.PI / 2 }] },
-  { name: 'Nota', lines: ['"Pip: cuidá del pueblo.', 'No me busques hasta que la fuente esté entera.', 'Te quiero mucho. Papá."'],
+  { name: 'Nota', lines: NOTA_LINES,
     shots: [{ tx: -0.15, ty: 0.65, tz: 0.5, dist: 5.8, pipX: 1.25, pipZ: 0.45, pipDir: -Math.PI / 2 }] },
   { name: 'Pip', lines: ['Voy a cuidar el pueblo, papá. ¡Te lo prometo!'], equip: true,
     shots: [{ tx: 0.85, ty: 0.6, tz: 0.45, dist: 6.6, pipX: 1.25, pipZ: 0.45, pipDir: 0.25 }] },
 ];
 
 let introScene = null, introCam = null, introSt = null;
+let houseScene = null, houseCam = null, houseSt = null;
 
 function setIntroShot(cam) {
   introCam.position.set(cam.tx, cam.ty + Math.sin(TILT) * cam.dist, cam.tz + Math.cos(TILT) * cam.dist);
@@ -4767,6 +4789,140 @@ function renderIntro() {
   renderer.setRenderTarget(rt); renderer.render(introScene, introCam);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
+
+// ---- interior explorable de la casa de Pip (en la aldea) ----
+const HOUSE_SOLIDS = [
+  { x0: -2.76, x1: -1.32, z0: -2.1, z1: -0.02 },   // cama de papá y manta caída
+  { x0: 1.64, x1: 2.76, z0: -2.1, z1: -0.02 },     // cama de Pip
+  { x0: -0.94, x1: 0.94, z0: -0.1, z1: 1.0 },      // mesa central
+];
+const HOUSE_TARGETS = {
+  note:   { kind: 'houseObj', label: 'Leer nota', x: -0.4, z: 0.68, maxD: 1.35, action: () => say('Nota', NOTA_LINES) },
+  dadBed: { kind: 'houseObj', label: 'Mirar',     x: -2.1, z: -0.35, maxD: 1.25, action: () => say('Pip', [gemasEncendidas().length >= REGION_ORDER.length ? '¡La fuente ya está entera! Voy a ir a buscarlo.' : 'La cama de papá sigue vacía. Voy a encender las cuatro gemas.']) },
+  pipBed: { kind: 'houseObj', label: 'Descansar', x: 2.2,  z: -0.35, maxD: 1.25, action: () => {
+    const p = S.p;
+    if (p.hp < p.maxHp) { p.hp = p.maxHp; sfx.heart(); updateHUD(); saveGame(); say('Pip', ['¡Qué buena siesta! Recuperaste toda la energía.']); }
+    else say('Pip', ['Ya descansé bastante. ¡A explorar!']);
+  } },
+  exit:   { kind: 'houseObj', label: 'Salir',     x: 0,    z: 1.88, maxD: 0.85, action: () => exitHouse() },
+};
+function buildHouseInterior() {
+  disposeHouse();
+  houseScene = new THREE.Scene();
+  houseScene.background = new THREE.Color(0x1c2032);
+  houseScene.environment = scene.environment;
+  houseScene.add(new THREE.HemisphereLight(0xfff4e0, 0x7c6854, 0.85));
+  const dl = new THREE.DirectionalLight(0xffe9c2, 1.35);
+  dl.position.set(-4, 9, 6); dl.castShadow = true; dl.shadow.mapSize.set(1024, 1024);
+  Object.assign(dl.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
+  dl.shadow.bias = -0.0004; dl.shadow.normalBias = 0.03;
+  houseScene.add(dl, dl.target);
+  const casa = buildCasaPip(); houseScene.add(casa);
+  const parts = casa.userData.parts;
+  parts.pip.root.visible = false; parts.espada.visible = false; parts.escudo.visible = false;
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.03, 0.36), new THREE.MeshStandardMaterial({ color: 0xb9834f, roughness: 0.9 }));
+  mat.position.set(0, 0.015, 1.92); mat.receiveShadow = true; houseScene.add(mat);
+  houseCam = new THREE.PerspectiveCamera(FOV, camera.aspect, 0.1, 100);
+}
+function disposeHouse() {
+  if (!houseScene) return;
+  if (S && S.p && S.p.root.parent === houseScene) world.add(S.p.root);
+  houseScene.traverse((o) => {
+    if (o.geometry && !sharedRes(o.geometry)) o.geometry.dispose();
+    for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+      if (!sharedRes(m)) { if (m.map && !sharedRes(m.map)) m.map.dispose(); m.dispose(); }
+    }
+  });
+  houseScene = houseCam = houseSt = null;
+}
+function enterHouse() {
+  if (!S || S.inHouse || S.houseFade || S.mode !== 'play') return;
+  S.houseFade = { t: 0, enter: true, done: false };
+  sfx.door();
+}
+function exitHouse() {
+  if (!S || !S.inHouse || S.houseFade || S.mode !== 'play') return;
+  S.houseFade = { t: 0, enter: false, done: false };
+  sfx.door();
+}
+function leaveHouseImmediate() {
+  if (!S) { disposeHouse(); return; }
+  if (houseScene && S.p && S.p.root.parent === houseScene) world.add(S.p.root);
+  if (S.p) { S.p.root.position.set(S.p.x, 0, S.p.z); S.p.root.rotation.y = S.p.dir; }
+  S.inHouse = false; S.houseFade = null; S.cam.snap = true;
+  disposeHouse();
+}
+function stepHouseFade(dt) {
+  const f = S.houseFade, p = S.p; if (!f) return;
+  f.t += dt;
+  if (!f.done && f.t >= FADE_T) {
+    f.done = true;
+    if (f.enter) {
+      buildHouseInterior();
+      houseScene.add(p.root);
+      houseSt = { x: 0, z: 1.52, cool: 0.45 };
+      p.x = S.start.x; p.z = S.start.z; p.dir = Math.PI; p.moving = false; p.dash = 0; p.atk = 0; p.blocking = false; p.blk = 0; p.kx = p.kz = 0;
+      p.root.position.set(0, 0, 1.52); p.root.rotation.y = Math.PI;
+      S.inHouse = true;
+      houseCam.position.set(0, 0.35 + Math.sin(TILT) * 9.4, 0.05 + Math.cos(TILT) * 9.4);
+      houseCam.lookAt(0, 0.35, 0.05);
+    } else {
+      world.add(p.root);
+      p.x = S.start.x; p.z = S.start.z; p.dir = 0; p.kx = p.kz = 0; p.moving = false;
+      p.root.position.set(p.x, 0, p.z); p.root.rotation.y = 0;
+      S.inHouse = false; S.cam.snap = true; S.grace = 0.5;
+      disposeHouse();
+    }
+    keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;
+  }
+  fadeEl.style.opacity = f.done ? clamp(1 - (f.t - FADE_T) / FADE_T, 0, 1) : clamp(f.t / FADE_T, 0, 1);
+  if (f.t >= FADE_T * 2) { S.houseFade = null; fadeEl.style.opacity = 0; }
+}
+function updateHouse(dt) {
+  if (!houseSt || !houseCam) return;
+  const p = S.p, r = p.r, mv = hyp(input.mx, input.mz) > 0.05;
+  p.moving = mv; p.atk = 0; p.dash = 0; p.blocking = false; p.blk = 0;
+  if (mv) {
+    p.dir = Math.atan2(input.mx, input.mz);
+    houseSt.x += input.mx * SPEED * 0.85 * dt;
+    houseSt.z += input.mz * SPEED * 0.85 * dt;
+  }
+  houseSt.x = clamp(houseSt.x, -3.08, 3.08);
+  houseSt.z = clamp(houseSt.z, -1.68, 1.82);
+  for (const b of HOUSE_SOLIDS) {
+    const cx = clamp(houseSt.x, b.x0, b.x1), cz = clamp(houseSt.z, b.z0, b.z1);
+    const dx = houseSt.x - cx, dz = houseSt.z - cz, d = hyp(dx, dz);
+    if (d < r) {
+      if (d > 1e-5) { houseSt.x = cx + dx / d * r; houseSt.z = cz + dz / d * r; }
+      else houseSt.z = b.z1 + r;
+    }
+  }
+  houseSt.x = clamp(houseSt.x, -3.08, 3.08);
+  houseSt.z = clamp(houseSt.z, -1.68, 1.82);
+  p.root.position.set(houseSt.x, 0, houseSt.z);
+  p.root.rotation.y = turn(p.root.rotation.y, p.dir, dt * 22);
+  const tx = clamp(houseSt.x * 0.25, -0.7, 0.7), k = 1 - Math.exp(-8 * dt);
+  houseCam.position.x = lerp(houseCam.position.x, tx, k);
+  houseCam.position.y = 0.35 + Math.sin(TILT) * 9.4;
+  houseCam.position.z = 0.05 + Math.cos(TILT) * 9.4;
+  houseCam.lookAt(houseCam.position.x, 0.35, 0.05);
+  houseSt.cool = Math.max(0, houseSt.cool - dt);
+  if (houseSt.cool <= 0 && Math.abs(houseSt.x) < 0.65 && houseSt.z > 1.66 && input.mz > 0.35) { exitHouse(); return; }
+  let best = null, bd = Infinity;
+  for (const it of Object.values(HOUSE_TARGETS)) {
+    const d = hyp(houseSt.x - it.x, houseSt.z - it.z);
+    if (d < it.maxD && d < bd) { bd = d; best = it; }
+  }
+  if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
+  promptEl.classList.toggle('on', !!best);
+  if (best && pressed.has('interact')) best.action();
+}
+function renderHouse() {
+  if (!houseScene || !houseCam) return;
+  postMat.uniforms.uMax.value = rt.height * 0.011 * 0.25;
+  renderer.setRenderTarget(rt); renderer.render(houseScene, houseCam);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+}
 // ============================================================
 //  UI, INPUT, MAIN LOOP
 // ============================================================
@@ -4862,7 +5018,7 @@ function quitToMenu() {   // pause -> title: the game is saved first, so the tit
 // ============================================================
 
 // Los colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', p: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
+const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', H: '#16b5a4', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', p: '#2f7a34', s: '#8a5a2b', P: '#d9b779', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
 const mapaFilas = (s) => s.map;
 
 // El minimapa: la región actual con el terreno simplificado (los colores del plano del centro, sin detalles).
@@ -5251,7 +5407,7 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   let x = home ? S.start.x : scr.ox + clamp(Math.floor(d.screen.tx) || 0, 0, SW - 1) + 0.5, z = home ? S.start.z : scr.oz + clamp(Math.floor(d.screen.tz) || 0, 0, SH - 1) + 0.5;
   if (!freeAt(x, z, p.r)) [x, z] = nearestFree(scr, x, z);
   p.x = x; p.z = z; p.kx = p.kz = 0;
-  if (home) p.hp = p.maxHp;
+  if (home) { p.hp = p.maxHp; p.dir = 0; p.root.rotation.y = 0; }
 }
 
 function continueGame() {   // title, with a save: start where it was saved
@@ -5444,6 +5600,7 @@ function resize() {
   st.setProperty('--u', Math.max(w43 / 100, 5.6) + 'px'); st.setProperty('--vwpx', vw + 'px'); st.setProperty('--px', clamp(Math.min(vw, vh) / 70, 4.6, 8) + 'px');   // --u has a floor so the HUD stays readable on phones
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (introCam) { introCam.aspect = w / h; introCam.updateProjectionMatrix(); }
+  if (houseCam) { houseCam.aspect = w / h; houseCam.updateProjectionMatrix(); }
   const pr = pixelRatio * Math.min(1, Math.sqrt(1.15 * w43 * h43 / (w * h)));   // 16:9 draws more pixels: keep the count of the 4:3 view
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   const pw = Math.round(w * pr), ph = Math.round(h * pr);
@@ -5468,7 +5625,12 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop' || S.mode === 'map' || S.mode === 'intro');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
   if (S.mode === 'intro') { updateIntro(dt); minimapaUpdate(); pressed.clear(); return; }
-  if (S.mode === 'play') { S.time += dt; if (S.fade) { S.fadeIn = 0; stepFade(dt); } else { if (S.fadeIn > 0) { S.fadeIn = Math.max(0, S.fadeIn - dt); fadeEl.style.opacity = S.fadeIn / FADE_T; } update(dt); } }
+  if (S.houseFade) { hidePrompt(); stepHouseFade(dt); }
+  else if (S.inHouse) {
+    if (S.mode === 'play') { S.time += dt; updateHouse(dt); }
+    else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
+  }
+  else if (S.mode === 'play') { S.time += dt; if (S.fade) { S.fadeIn = 0; stepFade(dt); } else { if (S.fadeIn > 0) { S.fadeIn = Math.max(0, S.fadeIn - dt); fadeEl.style.opacity = S.fadeIn / FADE_T; } update(dt); } }
   else if (S.mode === 'map') { if (S.fade) stepFade(dt); }   // el mapa grande está abierto: Pip no se mueve, el mundo sigue vivo
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
@@ -5477,9 +5639,8 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
     if (S.endT <= 0) showEnd(S.mode === 'winwait');
   }
   S.grace = Math.max(0, S.grace - dt);
-  animateWorld(dt);
-  applyLook(dt);
-  updateCamera(dt);
+  if (S.inHouse) { if (S.mode !== 'dying') animatePlayer(dt); }
+  else { animateWorld(dt); applyLook(dt); updateCamera(dt); }
   if (S.toastT > 0 && (S.toastT -= dt) <= 0) toastEl.classList.remove('on');
   updateHUD();
   minimapaUpdate();
@@ -5494,8 +5655,9 @@ function frame(now) {
   renderer.info.reset();
   if (S.mode === 'intro') { renderIntro(); }
   else if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
+  else if (S.inHouse) { renderHouse(); }
   else { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
-  if (S.mode !== 'shop' && S.mode !== 'intro') { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
+  if (S.mode !== 'shop' && S.mode !== 'intro' && !S.inHouse) { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   if ((fpsAcc += Math.min(raw, 0.1)) > 0 && ++fpsN >= 120) {   // drop resolution if the device cannot hold the frame rate, raise it again when there is headroom
     const avg = fpsAcc / fpsN; fpsAcc = fpsN = 0;
     if (avg > 1 / 48 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
@@ -5511,6 +5673,8 @@ function update(dt) {
   updatePlates();
   updateInteraction();
   const p = S.p, scr = S.screen;   // crossing an edge moves to the next screen; the camera just keeps following Pip
+  const hd = scr.interact.find(it => it.kind === 'houseDoor');
+  if (hd && !S.fade && !S.houseFade && S.grace <= 0 && Math.abs(p.x - hd.x) < 0.45 && p.z > hd.z && p.z < hd.z + 0.62 && input.mz < -0.35) { enterHouse(); return; }
   const sx = Math.floor(p.x / SW), sz = Math.floor(p.z / SH);
   if (sx !== scr.sx || sz !== scr.sz) {
     const ns = S.screens.find(s => s.sx === sx && s.sz === sz);
@@ -5590,7 +5754,7 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero, syncFountain, kingReward, startIntro, finishIntro, toggleWeapon, setWeapon, putToSleep, feedEnemy, pacifyEnemy, regionEnemyTotal, regionDeadIds, regionPacifiedIds, regionPeaceReady, ofrendaRegion, doOfrenda, grantPacifico },   // what the automated checks need beyond S and tick
+  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero, syncFountain, kingReward, startIntro, finishIntro, toggleWeapon, setWeapon, putToSleep, feedEnemy, pacifyEnemy, regionEnemyTotal, regionDeadIds, regionPacifiedIds, regionPeaceReady, ofrendaRegion, doOfrenda, grantPacifico, enterHouse, exitHouse, leaveHouseImmediate, housePos: () => houseSt && { x: houseSt.x, z: houseSt.z } },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
@@ -5598,7 +5762,7 @@ window.__game = {
   newGameMs: () => +newGameMs.toFixed(1),
   regionMs: () => +regionMs.toFixed(1),
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, rt: [rt.width, rt.height], stage: [stage.offsetWidth, stage.offsetHeight] }),
-  tp(id, tx, tz) { S.fade = null; fadeEl.style.opacity = 0; const d = SCREENS.find(x => x.id === id); if (d.region !== S.region.id) armRegion(d.region); const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
+  tp(id, tx, tz) { leaveHouseImmediate(); S.fade = null; fadeEl.style.opacity = 0; const d = SCREENS.find(x => x.id === id); if (d.region !== S.region.id) armRegion(d.region); const s = S.screens.find(x => x.id === id); if (S.screen !== s) enterScreen(s, true); S.p.x = s.ox + tx + 0.5; S.p.z = s.oz + tz + 0.5; S.p.kx = S.p.kz = 0; S.cam.snap = true; },
 };
 // ============================================================
 //  MUESTRA: galería de piezas. Se abre con ?muestra en la URL; sin el parámetro el juego no cambia.

@@ -81,11 +81,23 @@ function buildScreen(def, idx) {
       case 'r': if (dun) B.add(GEO.lump, tStone(rnd), lx, 0.24, lz, 0.42, 0.3, 0.38, rnd() * 3).add(GEO.lump, tStone(rnd), lx + 0.24, 0.14, lz + 0.16, 0.2, 0.15, 0.2, rnd() * 3);   // roca de la misma piedra del templo
         else addRock(B, lx, lz, rnd, true);
         break;
-      case 'h': if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') {
-        let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++;
-        const hs = addHouse(HB, DB, x, z, w, d, rnd, def.face);
-        scr.chimneys.push({ ...hs, t: rnd() * 0.6 });
-        scr.houses.push({ ...hs.box, x0: scr.ox + hs.box.x0, x1: scr.ox + hs.box.x1, z0: scr.oz + hs.box.z0, z1: scr.oz + hs.box.z1, fx: hs.fx, fz: hs.fz });
+      case 'h': {
+        if (tile(x - 1, z) !== 'h' && tile(x, z - 1) !== 'h') {
+          let w = 1, d = 1; while (tile(x + w, z) === 'h') w++; while (tile(x, z + d) === 'h') d++;
+          const hs = addHouse(HB, DB, x, z, w, d, rnd, def.face);
+          scr.chimneys.push({ ...hs, t: rnd() * 0.6 });
+          scr.houses.push({ ...hs.box, x0: scr.ox + hs.box.x0, x1: scr.ox + hs.box.x1, z0: scr.oz + hs.box.z0, z1: scr.oz + hs.box.z1, fx: hs.fx, fz: hs.fz });
+        }
+        break;
+      }
+      case 'H': {
+        if (tile(x - 1, z) !== 'H' && tile(x, z - 1) !== 'H') {
+          let w = 1, d = 1; while (tile(x + w, z) === 'H') w++; while (tile(x, z + d) === 'H') d++;
+          const hs = addHouse(HB, DB, x, z, w, d, rnd, null, true);
+          scr.chimneys.push({ ...hs, t: 0.2 });
+          scr.houses.push({ ...hs.box, x0: scr.ox + hs.box.x0, x1: scr.ox + hs.box.x1, z0: scr.oz + hs.box.z0, z1: scr.oz + hs.box.z1, fx: hs.fx, fz: hs.fz });
+          scr.interact.push({ kind: 'houseDoor', x: scr.ox + hs.door.x, z: scr.oz + hs.door.z, label: 'Entrar' });
+        }
         break;
       }
       case 'f': addFence(B, x, z, tile); break;
@@ -123,7 +135,7 @@ function buildScreen(def, idx) {
         put(n.root); scr.npcs.push(n); scr.interact.push(n); break;
       }
     }
-    if (!dun && (ch === '.' || ch === 'P')) {   // grass tufts and flowers on walkable grass
+    if (!dun && ch === '.') {   // grass tufts and flowers on walkable grass
       if (rnd() < (def.kind === 'forest' ? 0.75 : 0.3)) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.8 + rnd() * 0.7, rnd() * TAU]);
       if (rnd() < (def.kind === 'forest' ? 0.12 : 0.3)) flowers.push([lx + (rnd() - 0.5) * 0.7, lz + (rnd() - 0.5) * 0.7, rnd()]);
     }

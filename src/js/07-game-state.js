@@ -91,6 +91,7 @@ function armRegion(id) {   // arma una región: su grilla, sus campos y sus pant
 
 function newGame() {
   validateScreens();
+  if (typeof leaveHouseImmediate === 'function') leaveHouseImmediate();
   if (S) {   // free GPU resources of the previous run (shared geometry/materials simply re-upload)
     world.traverse(o => {
       if (o.geometry) o.geometry.dispose();
@@ -99,10 +100,10 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [],
-        shake: 0, hitstop: 0, grace: 0, fade: null, fadeIn: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], pacified: [], ofrenda: {}, p: null, cam: { x: 0, z: 0, snap: true } };
+        shake: 0, hitstop: 0, grace: 0, fade: null, fadeIn: 0, inHouse: false, houseFade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], pacified: [], ofrenda: {}, p: null, cam: { x: 0, z: 0, snap: true } };
   armRegion('centro');
   const h = buildHero();
-  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, pienso: 0, weapon: 'sword', club: null, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
+  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: 0, hp: 6, maxHp: 6, coins: 0, acorns: 0, pienso: 0, weapon: 'sword', club: null, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
           atk: 0, atkHit: false, atkCd: 0, dash: 0, dashCd: 0, dashDir: Math.PI, dashFx: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P

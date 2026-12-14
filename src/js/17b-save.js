@@ -168,7 +168,7 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   let x = home ? S.start.x : scr.ox + clamp(Math.floor(d.screen.tx) || 0, 0, SW - 1) + 0.5, z = home ? S.start.z : scr.oz + clamp(Math.floor(d.screen.tz) || 0, 0, SH - 1) + 0.5;
   if (!freeAt(x, z, p.r)) [x, z] = nearestFree(scr, x, z);
   p.x = x; p.z = z; p.kx = p.kz = 0;
-  if (home) p.hp = p.maxHp;
+  if (home) { p.hp = p.maxHp; p.dir = 0; p.root.rotation.y = 0; }
 }
 
 function continueGame() {   // title, with a save: start where it was saved
