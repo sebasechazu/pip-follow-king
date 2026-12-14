@@ -80,7 +80,7 @@ En cada una, "afuera" son 9 pantallas y la mazmorra 12.
 | 4b ✔ | Charla con el jefe con **dos botones de opción** (hoy el diálogo no tiene), duelo, ofrenda, prenda pacífica de la selva. Quita el encargo de 30 monedas como vía pacífica. | Con las condiciones del plan aparece "Hablar"; sin ellas, no. |
 | 5a/5b ✔ | Selva: afuera; mono, serpiente, Tula, pista, tablón. | La región se completa de punta a punta. |
 | 6a–6d ✔ | Desierto: afuera; enemigos y placas con tiempo; pirámide; Escorpión y ámbar. | Se completa por las dos vías (pelea y pacífica). |
-| 7a–7d | Nieve (hielo, pingüino, lobos, Oso). | Ídem. |
+| 7a–7d ✔ | Nieve (hielo, pingüino, lobos, Oso). | Ídem. |
 | 7e–7h | Costa (agua, gaviota, pulpo, Cangrejo). | Ídem. |
 | 8 | Personajes que se mudan, final, escena pacífica extra, balance de monedas. | Partida completa de principio a fin; después del "Continuará" se sigue jugando. |
 
@@ -94,7 +94,7 @@ Cada etapa se publica y se juega, así que:
 
 ## Decisiones tomadas durante la corrida
 
-Corrida frenada después de la 1b (2026-12-10, pedido del dueño). 2a, 2b, 3, 4a, 4b, 5a/5b y 6a–6d listas (`pip-v100`); sigue la 7a.
+Corrida frenada después de la 1b (2026-12-10, pedido del dueño). 2a, 2b, 3, 4a, 4b, 5a/5b, 6a–6d y 7a–7d listas (`pip-v101`); sigue la 7e.
 
 - El portal norte está en `F1` (10,1), una casilla al sur del acantilado, para que el aro se lea entero.
 - Este y oeste miran a la cámara, no al costado.

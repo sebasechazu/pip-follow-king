@@ -1430,7 +1430,7 @@ function buildOso() {   // oso polar corpulento, en cuatro patas; en el ataque s
     head.rotation.x = a.on ? 0.5 * rise : Math.sin(t * 1.4) * 0.06; g.scale.y = a.on ? 1 : 1 + Math.sin(t * 1.8) * 0.015;
     const k = a.on ? clamp((p - 1.8) / 0.9, 0, 1) : 0; ring.visible = k > 0 && k < 1; ring.scale.setScalar(0.6 + k * 1.3); ringM.opacity = 0.9 * (1 - k);
   };
-  return { root, g, eyes, mats, pose, color: fur };
+  return { root, g, eyes, mats, pose, ice, sh, color: fur };
 }
 
 function buildCangrejo() {   // cangrejo rojo coral: caparazón ancho, seis patas, ojos en pedúnculos y dos pinzas enormes al frente; en el ataque cierra las pinzas y se cubre de frente
@@ -2893,15 +2893,375 @@ const SCREENS = [
     '#..................#',
     '##########.#########'
   ] },
+  // Nieve (región oeste, afuera): 9 pantallas sx 4..6, sz 0..2; Castillo de hielo: 12 pantallas sx 0..3, sz 0..2.
+  { id: 'O1', sx: 4, sz: 0, kind: 'nieve', map: [
+    '####################',
+    '#..r.....r........r#',
+    '#..Q...............#',
+    '#..................#',
+    '#....__......r.....#',
+    '#....__............#',
+    '#..........b.......#',
+    '#...................',
+    '#...................',
+    '#....r.......Q.....#',
+    '#..................#',
+    '#........____......#',
+    '#........____......#',
+    '#....r.............#',
+    '###..###############'
+  ] },
+  { id: 'O2', sx: 5, sz: 0, kind: 'nieve', map: [
+    '####################',
+    '#....t.............#',
+    '#........b...r.....#',
+    '#..p...............#',
+    '#..................#',
+    '#......____........#',
+    '#......____..Q.....#',
+    '..........__........',
+    '..........__........',
+    '#..................#',
+    '#..W...............#',
+    '#..........r.......#',
+    '#......b...........#',
+    '#.............t....#',
+    '#########..#########'
+  ] },
+  { id: 'O3', sx: 6, sz: 0, kind: 'nieve', chest: 'coins', map: [
+    '####################',
+    '#......t......r...c#',
+    '#..r...............#',
+    '#........r....b....#',
+    '#..................#',
+    '#....W.......W.....#',
+    '#..................#',
+    '.....____...........',
+    '.....____...........',
+    '#..................#',
+    '#......b...........#',
+    '#............t.....#',
+    '#..r...............#',
+    '#..................#',
+    '#########..#########'
+  ] },
+  { id: 'O4', sx: 4, sz: 1, kind: 'nieve', map: [
+    '###..###############',
+    '#.................r#',
+    '#....r.............#',
+    '#..................#',
+    '#........____......#',
+    '#........____......#',
+    '....................',
+    '.....,,,,...........',
+    '....................',
+    '#..................#',
+    '#......r....W..W...#',
+    '#..................#',
+    '#....b.............#',
+    '#............r.....#',
+    '#########..#########'
+  ] },
+  { id: 'O5', sx: 5, sz: 1, kind: 'nieve', map: [
+    '#########..#########',
+    '#..t...............#',
+    '#.......b..........#',
+    '#..................#',
+    '#....__......Q.....#',
+    '#....__............#',
+    '....................',
+    '......,,,,,,,,......',
+    '....................',
+    '#..................#',
+    '#......W.....b.....#',
+    '#..................#',
+    '#..r...............#',
+    '#............t.....#',
+    '#########..#########'
+  ] },
+  { id: 'O6', sx: 6, sz: 1, kind: 'nieve', portal: 'nieve', map: [
+    '#########..#########',
+    '#.............r....#',
+    '#....t.............#',
+    '#..................#',
+    '#..........b.......#',
+    '#.............I....#',
+    '....................',
+    '....,,,,,,,,,,,,...O',
+    '....................',
+    '#..................#',
+    '#......r...........#',
+    '#............b.....#',
+    '#..................#',
+    '#....t.............#',
+    '#########..#########'
+  ] },
+  { id: 'O7', sx: 4, sz: 2, kind: 'nieve', chest: 'coins', map: [
+    '#########..#########',
+    '#......r...........#',
+    '#..c...............#',
+    '#........b.........#',
+    '#............Q.....#',
+    '#..................#',
+    '#......____........#',
+    '#......____.........',
+    '#...................',
+    '#....W.............#',
+    '#..........r.......#',
+    '#..................#',
+    '#..r...............#',
+    '#.............r....#',
+    '####################'
+  ] },
+  { id: 'O8', sx: 5, sz: 2, kind: 'nieve', map: [
+    '#########..#########',
+    '#.............t....#',
+    '#....b.............#',
+    '#..........Q.......#',
+    '#..................#',
+    '#....____..........#',
+    '#....____..........#',
+    '....................',
+    '....................',
+    '#.......W..........#',
+    '#............p.....#',
+    '#..t...............#',
+    '#........b.........#',
+    '#..................#',
+    '####################'
+  ] },
+  { id: 'O9', sx: 6, sz: 2, kind: 'nieve', map: [
+    '#########..#########',
+    '#....t.............#',
+    '#..........r.......#',
+    '#......b...........#',
+    '#..................#',
+    '#..........Q.......#',
+    '#....____..........#',
+    '.....____...........',
+    '....................',
+    '#............W.....#',
+    '#....b.............#',
+    '#........t.........#',
+    '#..................#',
+    '#..............r...#',
+    '####################'
+  ] },
+  // Castillo de hielo (región oeste, mazmorra): 12 pantallas sx 0..3, sz 0..2.
+  { id: 'C1', sx: 3, sz: 1, kind: 'castillo', torchX: [4, 15], sign: ['El hielo resbala. Solo frenás al chocar.'], map: [
+    '#########..#########',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#......______......#',
+    '#......______..s...#',
+    '....................',
+    '....____............',
+    '....____............',
+    '#............Q.....#',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '#########..#########'
+  ] },
+  { id: 'C2', sx: 3, sz: 2, kind: 'castillo', torchX: [4, 15], chest: 'coins', map: [
+    '#########..#########',
+    '#..................#',
+    '#..#..........#....#',
+    '#..................#',
+    '#......______......#',
+    '#......______......#',
+    '...................#',
+    '.............W.....#',
+    '...................#',
+    '#....W.............#',
+    '#..........____....#',
+    '#..#.......____.#..#',
+    '#...............c..#',
+    '#..................#',
+    '####################'
+  ] },
+  { id: 'C3', sx: 3, sz: 0, kind: 'castillo', torchX: [4, 15], chest: 'coins', map: [
+    '####################',
+    '#...............c..#',
+    '#..#............#..#',
+    '#..........#####G###',
+    '#..........#.......#',
+    '#.....#S___....B...#',
+    '.......____........#',
+    '.......____........#',
+    '...................#',
+    '#..........R.......#',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '#########..#########'
+  ] },
+  { id: 'C4', sx: 2, sz: 1, kind: 'castillo', torchX: [4, 15], clear: true, map: [
+    '#########..#########',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#......______......#',
+    '#......______......#',
+    'G...................',
+    'G....Q.......Q......',
+    'G...................',
+    '#......______......#',
+    '#......______......#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '#########..#########'
+  ] },
+  { id: 'C5', sx: 2, sz: 2, kind: 'castillo', torchX: [4, 15], map: [
+    '#########..#########',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#..#S____B.........#',
+    '#..._____..........#',
+    'G...................',
+    'G........W..........',
+    'G...................',
+    '#..._____..........#',
+    '#..#S____B......R..#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '####################'
+  ] },
+  { id: 'C6', sx: 2, sz: 0, kind: 'castillo', torchX: [4, 15], map: [
+    '####################',
+    '#..k...............#',
+    '#..#............#..#',
+    '#..................#',
+    '#......______......#',
+    '#......______......#',
+    '....................',
+    '.....Q.......W......',
+    '....................',
+    '#......Q...........#',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '#########..#########'
+  ] },
+  { id: 'C7', sx: 1, sz: 1, kind: 'castillo', torchX: [4, 15], doorFlag: 'doorOeste', map: [
+    '#########..#########',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#......______......#',
+    '#......______......#',
+    '#...................',
+    'D..........W........',
+    '#...................',
+    '#......W...........#',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '#########..#########'
+  ] },
+  { id: 'C8', sx: 1, sz: 2, kind: 'castillo', torchX: [4, 15], map: [
+    '#########..#########',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#......______......#',
+    '#......______......#',
+    '....................',
+    '.....Q.......Q......',
+    '....................',
+    '#..................#',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '####################'
+  ] },
+  { id: 'C9', sx: 1, sz: 0, kind: 'castillo', torchX: [4, 15], chest: 'heart', map: [
+    '####################',
+    '#..c...............#',
+    '#..#............#..#',
+    '#..................#',
+    '#......______......#',
+    '#......______......#',
+    '#...................',
+    '#....W.......W......',
+    '#...................',
+    '#..................#',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '#########..#########'
+  ] },
+  { id: 'C10', sx: 0, sz: 1, kind: 'castillo', torchX: [4, 15], clear: true, map: [
+    '#########GG#########',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#......______......#',
+    '#......______......#',
+    '#..................#',
+    '#....Q.......W......',
+    '#..................#',
+    '#..........Q.......#',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '#########..#########'
+  ] },
+  { id: 'C11', sx: 0, sz: 2, kind: 'castillo', torchX: [4, 15], chest: 'coins', map: [
+    '#########..#########',
+    '#..................#',
+    '#..#............#..#',
+    '#..................#',
+    '#......______......#',
+    '#......______......#',
+    '#...................',
+    '#....Q.......Q......',
+    '#...................',
+    '#..................#',
+    '#..c...............#',
+    '#..#............#..#',
+    '#..................#',
+    '#..................#',
+    '####################'
+  ] },
+  { id: 'C12', sx: 0, sz: 0, kind: 'castillo', torchX: [4, 15], isBoss: true, bossKind: 'oso', map: [
+    '####################',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#..................#',
+    '#########..#########'
+  ] },
 ];
 // Regiones: cada pantalla pertenece a una. El orden del array no cambia: el índice es la semilla del aspecto de cada pantalla.
 // Cada región tiene su propia grilla (celdas sx/sz desde z0, cols × rows); las de mazmorra pueden tener zona de afuera y zona de adentro.
-const isDungeon = (k) => k === 'dungeon' || k === 'piramide';
+const isDungeon = (k) => k === 'dungeon' || k === 'piramide' || k === 'castillo';
 const zoneOf = (s) => isDungeon(s.kind) ? 1 : 0;
 const REGION_SCREENS = {
   centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5', 'F6', 'F7', 'F8'],
   norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'],
   este: ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12'],
+  oeste: ['O1', 'O2', 'O3', 'O4', 'O5', 'O6', 'O7', 'O8', 'O9', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12'],
 };
 const REGIONS = {};
 for (const d of SCREENS) {
@@ -2913,14 +3273,15 @@ for (const d of SCREENS) {
 }
 // La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
 const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
-const SOLID_CH = new Set('#~trhHfbGDcsBMNOTLUKwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso, H: casa de Pip, U: Tula, K: Kadir
+const SOLID_CH = new Set('#~trhHfbGDcsBMNOTLUKI_wlmoujOp'.replace('_', '').split(''));   // O: portal, j: mojón, p: árbol de pienso, H: casa de Pip, U: Tula, K: Kadir, I: Ivo
 // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
 const CRUCES = [
   { de: 'F1', x: 10, z: 1, a: 'S8', tx: 10, tz: 12, dir: Math.PI, portal: true, p: 0.9 },        // portal norte: de F1 a la selva (S8)
   { de: 'S8', x: 10, z: 14, a: 'F1', tx: 10, tz: 2, dir: 0, portal: true, p: 0.9 },              // portal de vuelta al centro
   { de: 'F5', x: 19, z: 7, a: 'E4', tx: 2, tz: 7, dir: Math.PI / 2, portal: true, p: 0.9 },      // portal este: de F5 al desierto (E4)
   { de: 'E4', x: 0, z: 7, a: 'F5', tx: 17, tz: 7, dir: -Math.PI / 2, portal: true, p: 0.9 },     // portal de vuelta al centro
-  { de: 'F4', x: 0, z: 7, a: null, portal: true, p: 0.9 },                                       // portal oeste: apagado hasta que exista su región
+  { de: 'F4', x: 0, z: 7, a: 'O6', tx: 17, tz: 7, dir: -Math.PI / 2, portal: true, p: 0.9 },     // portal oeste: de F4 a la nieve (O6)
+  { de: 'O6', x: 19, z: 7, a: 'F4', tx: 2, tz: 7, dir: Math.PI / 2, portal: true, p: 0.9 },      // portal de vuelta al centro
   { de: 'F7', x: 10, z: 14, a: null, portal: true, p: 0.9 },                                     // portal sur
 ];
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
@@ -2929,7 +3290,9 @@ const THEMES = {
   forest: { sky: 0xf4ffe8, gnd: 0x7fae5a, hi: 0.95, sun: 0xfff4c8, si: 2.5, bg: 0x3f9a3a, song: 'village' },
   selva: { ...REGION_LUZ.selva, song: 'forest' },
   desierto: { ...REGION_LUZ.desierto, song: 'forest' },
+  nieve: { ...REGION_LUZ.nieve, song: 'forest' },
   piramide: { sky: 0xf5dfa8, gnd: 0x3a2814, hi: 0.78, sun: 0xffe09c, si: 1.65, bg: 0x1c140b, song: 'dungeon' },
+  castillo: { sky: 0xdff2ff, gnd: 0x263a52, hi: 0.85, sun: 0xd8f0ff, si: 1.75, bg: 0x162233, song: 'dungeon' },
   dungeon: { sky: 0xe8dcc0, gnd: 0x2a2118, hi: 0.75, sun: 0xffe6c4, si: 1.5, bg: 0x14100c, song: 'dungeon' },   // luz cálida: la piedra del templo no admite tinte azul
   boss: { sky: 0xe0b0c8, gnd: 0x2c1820, hi: 0.75, sun: 0xffd0e0, si: 1.5, bg: 0x1c1014, song: 'boss' },
 };
@@ -2970,6 +3333,13 @@ const NPCS = {
       S.flags.brujula = true;
       for (const s of S.screens) if (s.clueMesh) { burst(s.clueMesh.userData.wx, 0.35, s.clueMesh.userData.wz, 0xffd23c, 12, 2.8); s.group.remove(s.clueMesh); s.clueMesh = null; }
       sfx.key(); toast('¡Recibiste la brújula de papá!', 3.2); saveGame();
+    } },
+  I: { name: 'Ivo', roam: 0.6, build: buildIvo,
+    after() {
+      if (S.flags.silbato) return;
+      S.flags.silbato = true;
+      for (const s of S.screens) if (s.clueMesh) { burst(s.clueMesh.userData.wx, 0.35, s.clueMesh.userData.wz, 0xffd23c, 12, 2.8); s.group.remove(s.clueMesh); s.clueMesh = null; }
+      sfx.key(); toast('¡Recibiste el silbato de papá!', 3.2); saveGame();
     } },
 };
 const TALK = {
@@ -3020,11 +3390,19 @@ const TALK = {
       ? ['Soy Kadir. Vendo cosas de aquí para allá.']
       : ['Soy Kadir. Vendo cosas de aquí para allá.', 'El Escorpión no deja cruzar las dunas.'];
   },
+  I() {
+    if (!S.flags.silbato) return S.flags.osoDead
+      ? ['Soy Ivo. Cuido ovejas… y tengo frío.', 'Tu papá me dejó su silbato para vos.']
+      : ['Soy Ivo. Cuido ovejas… y tengo frío.', 'El Oso bajó de la montaña muy enojado.', 'Tu papá me dejó su silbato para vos.'];
+    return S.flags.osoDead
+      ? ['Soy Ivo. Cuido ovejas… y tengo frío.']
+      : ['Soy Ivo. Cuido ovejas… y tengo frío.', 'El Oso bajó de la montaña muy enojado.'];
+  },
 };
 
-const BASE_CH = new Set([...SOLID_CH, ...'.,PakSRX']);
-const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L', 'U', 'K']);
-const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
+const BASE_CH = new Set([...SOLID_CH, ...'.,_PakSRX']);
+const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L', 'U', 'K', 'I']);
+const BASE_PASS_CH = new Set(['.', ',', '_', 'P', 'a', 'k', 'S', 'R', 'D', 'G', 'X']);   // what a border tile may face in the neighbouring screen
 // Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime. Cada región se valida en su propia grilla.
 function validateScreens() {
   const fail = (m) => { throw new Error(m); };
@@ -3148,30 +3526,42 @@ function relief(x0, z0, x1, z1, step, hFn, cFn, skirt = 0, gap = () => false) {
 const villageMix = (gx, gz, v) => { const d = Math.max(v.sx * SW - gx, gx - (v.sx + 1) * SW, v.sz * SH - gz, gz - (v.sz + 1) * SH, 0), k = clamp(1 - d / 7, 0, 1); return k * k * (3 - 2 * k); };
 function makeFloor(scr) {
   const px = 48, cv = document.createElement('canvas'); cv.width = SW * px; cv.height = SH * px;
-  const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = isDungeon(scr.kind), pir = scr.kind === 'piramide';
+  const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = isDungeon(scr.kind), pir = scr.kind === 'piramide', cast = scr.kind === 'castillo';
   const at = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : scr.map[z][x];
   const blob = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); };
-  if (dun) {   // losas grandes de templo / pirámide: aparejo alternado, medallón, greca perimetral, grietas y musgo o arena en juntas; las salas de jefe van despejadas
+  const drawIceTiles = () => {
+    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+      if (scr.map[z][x] !== '_') continue;
+      const x0 = x * px, y0 = z * px;
+      g.fillStyle = '#5bb0dc'; g.fillRect(x0, y0, px, px);
+      g.fillStyle = '#9fe2ff'; g.fillRect(x0 + 2, y0 + 2, px - 4, px - 4);
+      g.fillStyle = 'rgba(255,255,255,0.42)';
+      g.beginPath(); g.moveTo(x0 + 6, y0 + px - 8); g.lineTo(x0 + px - 8, y0 + 6); g.lineTo(x0 + px - 3, y0 + 11); g.lineTo(x0 + 11, y0 + px - 3); g.closePath(); g.fill();
+    }
+  };
+  if (dun) {   // losas grandes de templo / pirámide / castillo: aparejo alternado, medallón, greca perimetral, grietas y musgo, arena o escarcha en juntas; las salas de jefe van despejadas
     const boss = !!scr.bossKind, solidAt = (x, z) => SOLID_CH.has(at(Math.floor(x), Math.floor(z))), plateAt = (x, z) => 'SRXBGck'.includes(at(Math.floor(x), Math.floor(z)));
-    g.fillStyle = pir ? '#2e2012' : '#241c16'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = pir ? '#2e2012' : cast ? '#1b2b3d' : '#241c16'; g.fillRect(0, 0, cv.width, cv.height);
     const W = px * 2, slabs = [];
     for (let r = 0; r < SH; r++) for (let c = -1; c <= SW / 2; c++) {
-      const x0 = c * W + (r % 2) * W / 2, sh = (pir ? 104 : 84) + rnd() * 22, w = (rnd() - 0.5) * 8;
-      g.fillStyle = pir ? 'rgb(' + (sh + 28 + w) + ',' + (sh + 6 + w) + ',' + (sh - 28 + w) + ')' : 'rgb(' + (sh + 14 + w) + ',' + (sh + 2 + w) + ',' + (sh - 12 + w) + ')';
+      const x0 = c * W + (r % 2) * W / 2, sh = (pir ? 104 : cast ? 88 : 84) + rnd() * 22, w = (rnd() - 0.5) * 8;
+      g.fillStyle = pir ? 'rgb(' + (sh + 28 + w) + ',' + (sh + 6 + w) + ',' + (sh - 28 + w) + ')'
+        : cast ? 'rgb(' + (sh - 16 + w) + ',' + (sh + 2 + w) + ',' + (sh + 28 + w) + ')'
+        : 'rgb(' + (sh + 14 + w) + ',' + (sh + 2 + w) + ',' + (sh - 12 + w) + ')';
       blob(x0 + 3, r * px + 3, W - 6, px - 6, 4);
-      g.fillStyle = 'rgba(255,250,235,0.07)'; blob(x0 + 5, r * px + 5, W - 10, 6, 3);   // canto superior iluminado
+      g.fillStyle = cast ? 'rgba(215,242,255,0.1)' : 'rgba(255,250,235,0.07)'; blob(x0 + 5, r * px + 5, W - 10, 6, 3);   // canto superior iluminado
       slabs.push([x0 + 3, r * px + 3, W - 6, px - 6]);
     }
-    const med = (cx, cy, R, kind) => {   // medallón incrustado: oro y turquesa (o ámbar en pirámide), plano
-      const acc = pir ? 'rgba(235,138,44,0.58)' : 'rgba(46,170,160,0.55)';
+    const med = (cx, cy, R, kind) => {   // medallón incrustado: oro y turquesa (o ámbar en pirámide, celeste en castillo), plano
+      const acc = pir ? 'rgba(235,138,44,0.58)' : cast ? 'rgba(143,216,255,0.62)' : 'rgba(46,170,160,0.55)';
       g.save(); g.translate(cx, cy);
-      g.fillStyle = 'rgba(40,30,22,0.7)'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(206,160,60,0.6)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R - 5, 0, TAU); g.stroke();
+      g.fillStyle = cast ? 'rgba(22,36,52,0.75)' : 'rgba(40,30,22,0.7)'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+      g.strokeStyle = cast ? 'rgba(180,220,245,0.6)' : 'rgba(206,160,60,0.6)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R - 5, 0, TAU); g.stroke();
       g.strokeStyle = acc; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * 0.74, 0, TAU); g.stroke();
-      if (kind === 0) for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); g.fillStyle = i % 2 ? 'rgba(206,160,60,0.55)' : acc; g.beginPath(); g.moveTo(0, -R * 0.7); g.lineTo(R * 0.1, -R * 0.42); g.lineTo(-R * 0.1, -R * 0.42); g.closePath(); g.fill(); g.restore(); }
-      else if (kind === 1) for (let i = 0; i < 8; i++) { g.save(); g.rotate(i / 8 * TAU); g.fillStyle = 'rgba(206,160,60,0.5)'; g.fillRect(-R * 0.09, -R * 0.68, R * 0.18, R * 0.26); g.restore(); }
-      else { g.strokeStyle = 'rgba(206,160,60,0.5)'; g.lineWidth = 3; g.strokeRect(-R * 0.45, -R * 0.45, R * 0.9, R * 0.9); g.save(); g.rotate(Math.PI / 4); g.strokeStyle = acc; g.strokeRect(-R * 0.45, -R * 0.45, R * 0.9, R * 0.9); g.restore(); }
-      g.fillStyle = 'rgba(206,160,60,0.6)'; g.beginPath(); g.arc(0, 0, R * 0.26, 0, TAU); g.fill();
+      if (kind === 0) for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * TAU); g.fillStyle = i % 2 ? (cast ? 'rgba(190,230,255,0.55)' : 'rgba(206,160,60,0.55)') : acc; g.beginPath(); g.moveTo(0, -R * 0.7); g.lineTo(R * 0.1, -R * 0.42); g.lineTo(-R * 0.1, -R * 0.42); g.closePath(); g.fill(); g.restore(); }
+      else if (kind === 1) for (let i = 0; i < 8; i++) { g.save(); g.rotate(i / 8 * TAU); g.fillStyle = cast ? 'rgba(190,230,255,0.5)' : 'rgba(206,160,60,0.5)'; g.fillRect(-R * 0.09, -R * 0.68, R * 0.18, R * 0.26); g.restore(); }
+      else { g.strokeStyle = cast ? 'rgba(190,230,255,0.5)' : 'rgba(206,160,60,0.5)'; g.lineWidth = 3; g.strokeRect(-R * 0.45, -R * 0.45, R * 0.9, R * 0.9); g.save(); g.rotate(Math.PI / 4); g.strokeStyle = acc; g.strokeRect(-R * 0.45, -R * 0.45, R * 0.9, R * 0.9); g.restore(); }
+      g.fillStyle = cast ? 'rgba(190,230,255,0.6)' : 'rgba(206,160,60,0.6)'; g.beginPath(); g.arc(0, 0, R * 0.26, 0, TAU); g.fill();
       g.strokeStyle = 'rgba(40,30,22,0.8)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R * 0.15, 0, TAU); g.stroke();
       g.restore();
     };
@@ -3185,9 +3575,9 @@ function makeFloor(scr) {
         med(cx * px, cz * px, R, (rnd() * 3) | 0); placed.push([cx, cz, R]); n--;
       }
     }
-    g.strokeStyle = 'rgba(214,170,60,0.85)'; g.lineWidth = 3;   // greca perimetral: dos líneas y dientes alternados
+    g.strokeStyle = cast ? 'rgba(160,215,245,0.8)' : 'rgba(214,170,60,0.85)'; g.lineWidth = 3;   // greca perimetral: dos líneas y dientes alternados
     g.strokeRect(1.3 * px, 1.3 * px, 17.4 * px, 12.4 * px); g.strokeRect(1.3 * px + 16, 1.3 * px + 16, 17.4 * px - 32, 12.4 * px - 32);
-    g.fillStyle = pir ? 'rgba(225,132,44,0.85)' : 'rgba(46,196,182,0.85)';
+    g.fillStyle = pir ? 'rgba(225,132,44,0.85)' : cast ? 'rgba(120,205,248,0.85)' : 'rgba(46,196,182,0.85)';
     for (let x = 1.3 * px + 22; x < 18.7 * px - 30; x += 30) { g.fillRect(x, 1.3 * px + 5, 15, 6); g.fillRect(x, 13.7 * px - 11, 15, 6); }
     for (let y = 1.3 * px + 22; y < 13.7 * px - 30; y += 30) { g.fillRect(1.3 * px + 5, y, 6, 15); g.fillRect(18.7 * px - 11, y, 6, 15); }
     for (let i = 0; i < (boss ? 20 : 90); i++) {   // grietas
@@ -3196,11 +3586,11 @@ function makeFloor(scr) {
       for (let k = 0; k < 3; k++) g.lineTo(cx + (rnd() - 0.5) * 60, cz + (rnd() - 0.3) * 50);
       g.stroke();
     }
-    if (!boss) {   // musgo en templo o arena dorada en pirámide
-      const MOSS = pir ? ['#d4ae6c', '#c9a056', '#e2c282'] : ['#4f9a3f', '#3f8a3a', '#62b04a'];
-      const moss = (x, y, r) => { g.fillStyle = pir ? 'rgba(92,66,30,0.45)' : 'rgba(28,48,20,0.9)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = MOSS[(rnd() * 3) | 0]; g.beginPath(); g.arc(x, y, r * 0.8, 0, TAU); g.fill(); };
+    if (!boss) {   // musgo en templo, arena dorada en pirámide o escarcha en castillo
+      const MOSS = pir ? ['#d4ae6c', '#c9a056', '#e2c282'] : cast ? ['#d6eeff', '#bfe2ff', '#eef8ff'] : ['#4f9a3f', '#3f8a3a', '#62b04a'];
+      const moss = (x, y, r) => { g.fillStyle = pir ? 'rgba(92,66,30,0.45)' : cast ? 'rgba(90,140,180,0.4)' : 'rgba(28,48,20,0.9)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = MOSS[(rnd() * 3) | 0]; g.beginPath(); g.arc(x, y, r * 0.8, 0, TAU); g.fill(); };
       const clump = (x, y, n, spread, r0) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * spread; moss(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6, r0 * (0.5 + rnd() * 0.6)); } };
-      for (const [x, y, w, h] of slabs) if (rnd() < (pir ? 0.24 : 0.34)) {
+      for (const [x, y, w, h] of slabs) if (rnd() < (pir || cast ? 0.24 : 0.34)) {
         const t = rnd() < 0.5 ? y : y + h, len = 24 + rnd() * 50, sx = x + rnd() * Math.max(1, w - len);
         for (let i = 0; i < 6; i++) clump(sx + rnd() * len, t + (rnd() - 0.5) * 5, 3, 6, 5);
       }
@@ -3212,6 +3602,7 @@ function makeFloor(scr) {
         }
       }
     }
+    drawIceTiles();
   } else if (scr.kind === 'selva') {   // selva húmeda: piso continuo en coordenadas de mundo, senderos de tierra húmeda, hojas caídas y orilla de agua
     const P = REGION_PISO.selva;
     g.fillStyle = P.base; g.fillRect(0, 0, cv.width, cv.height);
@@ -3260,6 +3651,25 @@ function makeFloor(scr) {
       if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(92,58,22,0.25)' : 'rgba(246,220,170,0.3)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 2.5, 0, TAU); g.fill(); }
       else { g.fillStyle = rnd() < 0.5 ? 'rgba(120,90,50,0.18)' : 'rgba(255,250,225,0.22)'; g.fillRect(x, y, 2, 2); }
     }
+    drawShore(g, scr, px);
+  } else if (scr.kind === 'nieve') {   // nieve: superficie blanca continua con parches celestes, huellas, sendero gris y parches de hielo
+    const P = REGION_PISO.nieve;
+    g.fillStyle = P.base; g.fillRect(0, 0, cv.width, cv.height);
+    const PP = 56, PR = 150;
+    for (let cz = Math.floor((scr.oz * px - PR) / PP); cz <= Math.floor((scr.oz * px + cv.height + PR) / PP); cz++)
+      for (let cx = Math.floor((scr.ox * px - PR) / PP); cx <= Math.floor((scr.ox * px + cv.width + PR) / PP); cx++) {
+        const q = rng(3101 + cx * 7919 + cz * 104729), x = (cx + q()) * PP - scr.ox * px, y = (cz + q()) * PP - scr.oz * px, r = 40 + q() * 120;
+        parcheColor(g, x, y, r, q() < 0.5 ? P.claro : P.sombra, 0.28);
+      }
+    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+      if (scr.map[z][x] === ',') { g.fillStyle = rnd() < 0.5 ? '#9fb0c6' : '#8ea0b8'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }
+    }
+    for (let i = 0; i < 900; i++) {
+      const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
+      if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(70,88,110,0.28)' : 'rgba(235,245,255,0.32)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 2.5, 0, TAU); g.fill(); }
+      else if (ch === '.') { g.fillStyle = rnd() < 0.5 ? 'rgba(165,195,230,0.32)' : 'rgba(255,255,255,0.5)'; g.fillRect(x, y, 2, 2); }
+    }
+    drawIceTiles();
     drawShore(g, scr, px);
   } else {   // grass: one continuous surface with soft patches, no grid
     // one surface for the whole world, so screens that open into each other show no seam: the colour follows the distance to the village and the patches sit on a world grid
@@ -3706,13 +4116,14 @@ function addJungleTree(B, x, z, tall, rnd) {
 function buildScreen(def, idx) {
   const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], timedPlates: [], gateTimer: 0, gateBeep: 0, gateDur: def.gateTime || 4.0, gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, clueMesh: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
-  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = isDungeon(def.kind), selva = def.kind === 'selva', desierto = def.kind === 'desierto', pir = def.kind === 'piramide';   // HB: houses (see-through material), DB: their doors (never cut)
+  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = isDungeon(def.kind), selva = def.kind === 'selva', desierto = def.kind === 'desierto', pir = def.kind === 'piramide', nieve = def.kind === 'nieve', cast = def.kind === 'castillo';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
   const pRow = def.portal ? def.map.findIndex(r => r.includes('O')) : -1, pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla (solo en las pantallas con portal)
   const nearPortal = (x, z) => pCol >= 0 && ((x === pCol && Math.abs(z - pRow) <= 3) || (z === pRow && Math.abs(x - pCol) <= 3));   // alrededor del portal no hay ni árboles ni arbustos
   const mCol = (!dun && def.sz === 4) ? [...rows[0]].findIndex(ch => !SOLID_CH.has(ch)) : -1;   // boca del templo en el acantilado norte
   const nearMouth = (x, z) => mCol >= 0 && z <= 2 && Math.abs(x - mCol) <= 2;
   const nearPirMouth = (x, z) => desierto && def.sx === 2 && x >= SW - 2 && Math.abs(z - 7) <= 2;
+  const nearCastMouth = (x, z) => nieve && def.sx === 4 && x <= 1 && Math.abs(z - 7) <= 2;
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
   // Mazmorra: qué casillas del muro norte llevan estatua y cuáles enredaderas, según la semilla de la pantalla, para que las 12 salas no salgan calcadas
@@ -3756,23 +4167,30 @@ function buildScreen(def, idx) {
               if (!low && rnd() < 0.13) templeRuin(B, lx, lz, h, rnd);
               if (z === 0 && !low && walk(x, 1) && x % 3 === 1) templeRelief(B, lx, lz, (x % 2) === 1, 1.05);
             }
-            if (!pir) {
+            if (!pir && !cast) {
               if (!low && vinesN.has(x)) templeVines(B, lx, h, lz + 0.54, true, rnd);
               if (!low && x === 0 && vinesW.has(z)) templeVines(B, 1.04, h, lz, false, rnd);
               if (!low && x === SW - 1 && vinesE.has(z)) templeVines(B, SW - 1.04, h, lz, false, rnd);
               if (rnd() < 0.4) B.add(GEO.lump, T_MOSS[(rnd() * 3) | 0], lx + (rnd() - 0.5) * 0.7, low ? h + 0.15 : 0.05, lz + (low ? 0.1 : 0.47), 0.17, 0.06, 0.1, rnd() * 3);
-            } else if (rnd() < 0.35) {
+            } else if (pir && rnd() < 0.35) {
               B.add(GEO.lump, 0xd4ae6c, lx + (rnd() - 0.5) * 0.65, low ? h + 0.14 : 0.05, lz + (low ? 0.1 : 0.45), 0.2, 0.07, 0.14, rnd() * 3);
+            } else if (cast && rnd() < 0.35) {
+              B.add(GEO.lump, 0xdff4ff, lx + (rnd() - 0.5) * 0.65, low ? h + 0.14 : 0.05, lz + (low ? 0.1 : 0.45), 0.2, 0.07, 0.14, rnd() * 3);
             }
             if (rnd() < 0.3) B.add(GEO.lump, tStone(rnd), lx + (rnd() - 0.5) * 0.6, low ? h + 0.16 : 0.06, lz + (low ? 0 : 0.46), 0.11, 0.08, 0.1, rnd() * 3);   // escombro chico
           }
         } else if (selva && def.sz === 4 && z === 0) { /* cliff */ }
-        else if (!dun && !selva && !desierto && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
-        else if (nearPortal(x, z) || nearMouth(x, z) || nearPirMouth(x, z)) { /* despejado */ }
+        else if (!dun && !selva && !desierto && !nieve && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
+        else if (nearPortal(x, z) || nearMouth(x, z) || nearPirMouth(x, z) || nearCastMouth(x, z)) { /* despejado */ }
         else if (desierto) {
           if (def.sx === 2 && x === SW - 1) B.add(GEO.box, (z % 2 ? 0xd8b57a : 0xc9a468), lx, 0.9, lz, 0.98, 1.8, 0.98).add(GEO.box, 0xe0c48f, lx + 0.18, 1.9, lz, 0.64, 0.6, 0.98);
           else if (rnd() < 0.35) cactus(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, 1.3 + rnd() * 0.7, rnd);
           else rocaDesierto(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, rnd);
+        }
+        else if (nieve) {
+          if (def.sx === 4 && x === 0) B.add(GEO.box, (z % 2 ? 0x9bb8d4 : 0x8aa8c4), lx, 0.95, lz, 0.98, 1.9, 0.98).add(GEO.box, 0xf2f7ff, lx - 0.14, 1.98, lz, 0.7, 0.24, 0.98);
+          else if (rnd() < 0.65) pinoNevado(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, 1.8 + rnd() * 0.7);
+          else rocaHielo(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, rnd);
         }
         else if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
@@ -3780,11 +4198,13 @@ function buildScreen(def, idx) {
       case '~': water.push([x, z]); break;
       case 'u': us.push([x, z]); break;
       case 't': if (desierto) cactus(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, 1.2 + rnd() * 0.65, rnd);
+        else if (nieve) pinoNevado(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, 1.6 + rnd() * 0.5);
         else if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, false, rnd);
         else addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4);
         break;
       case 'r': if (dun) B.add(GEO.lump, tStone(rnd), lx, 0.24, lz, 0.42, 0.3, 0.38, rnd() * 3).add(GEO.lump, tStone(rnd), lx + 0.24, 0.14, lz + 0.16, 0.2, 0.15, 0.2, rnd() * 3);   // roca de la misma piedra del templo
         else if (desierto) rocaDesierto(B, lx, lz, rnd);
+        else if (nieve) rocaHielo(B, lx, lz, rnd);
         else addRock(B, lx, lz, rnd, true);
         break;
       case 'h': {
@@ -3831,7 +4251,7 @@ function buildScreen(def, idx) {
         scr.interact.push({ kind: 'piensoTree', x: wx, z: wz, open: false, mesh: m, fruits, label: 'Recoger' });
         break;
       }
-      case 'M': case 'N': case 'O': case 'T': case 'L': case 'U': case 'K': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
+      case 'M': case 'N': case 'O': case 'T': case 'L': case 'U': case 'K': case 'I': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
         if (ch === 'O' && def.portal) {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia dentro de la pantalla
           const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
           pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
@@ -3847,6 +4267,10 @@ function buildScreen(def, idx) {
           const cl = buildBrujulaProp(); cl.position.set(lx + 0.65, 0, lz + 0.45);
           cl.userData.wx = wx + 0.65; cl.userData.wz = wz + 0.45; cl.userData.flag = 'brujula';
           scr.group.add(cl); scr.clueMesh = cl;
+        } else if (ch === 'I' && !S.flags.silbato) {
+          const cl = buildSilbato(); cl.position.set(lx + 0.65, 0, lz + 0.45);
+          cl.userData.wx = wx + 0.65; cl.userData.wz = wz + 0.45; cl.userData.flag = 'silbato';
+          scr.group.add(cl); scr.clueMesh = cl;
         }
         break;
       }
@@ -3854,6 +4278,8 @@ function buildScreen(def, idx) {
     if (!dun && ch === '.') {   // grass tufts and flowers on walkable grass
       if (desierto) {
         if (!nearPortal(x, z) && !nearPirMouth(x, z) && rnd() < 0.025) B.add(GEO.lump, 0xc07148, lx + (rnd() - 0.5) * 0.5, 0.04, lz + (rnd() - 0.5) * 0.5, 0.14, 0.06, 0.12, rnd() * 3);
+      } else if (nieve) {
+        if (!nearPortal(x, z) && !nearCastMouth(x, z) && rnd() < 0.025) B.add(GEO.lump, 0xdff4ff, lx + (rnd() - 0.5) * 0.5, 0.04, lz + (rnd() - 0.5) * 0.5, 0.16, 0.06, 0.14, rnd() * 3);
       } else if (selva) {
         if (rnd() < 0.7) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.85 + rnd() * 0.65, rnd() * TAU]);
         if (!nearPortal(x, z) && !nearMouth(x, z)) {
@@ -3866,7 +4292,7 @@ function buildScreen(def, idx) {
       }
     }
   }
-  if (!dun && !desierto && def.sz === 4) {   // the cliff that closes the forest/selva to the north: one continuous wall, open only where the cave/temple mouth or portal is
+  if (!dun && !desierto && !nieve && def.sz === 4) {   // the cliff that closes the forest/selva to the north: one continuous wall, open only where the cave/temple mouth or portal is
     const p = rows[0].indexOf('O'), hole = mCol >= 0 ? mCol : p;
     cliffWall(B, 0, SW, scr.ox, 0.5, hole >= 0 ? { x: scr.ox + hole + 0.5, rx: 1.62, ry: 2.3 } : null);
   }
@@ -3917,6 +4343,7 @@ function buildScreen(def, idx) {
 function buildOutskirts() {
   const reg = S.region;
   if (reg.id === 'este') { buildOutskirtsEste(reg); return; }
+  if (reg.id === 'oeste') { buildOutskirtsOeste(reg); return; }
   // Solo se arma el decorado de la zona que la región tiene: roca y salida del templo si hay mazmorra, bosque y cerro si hay afuera.
   const wantIn = reg.screens.some(d => isDungeon(d.kind)), wantOut = reg.screens.some(d => !isDungeon(d.kind));
   const regPortals = reg.screens.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
@@ -4079,6 +4506,65 @@ function buildOutskirtsEste(reg) {   // alrededores del Desierto (sx 0..2, sz 0.
   S.scenery = { in: inn, out };
   world.add(inn, out);
 }
+
+function buildOutskirtsOeste(reg) {   // alrededores de la Nieve (sx 4..6, sz 0..2) y del Castillo de hielo (sx 0..3, sz 0..2)
+  const out = new THREE.Group(), inn = new THREE.Group();
+  const regPortals = reg.screens.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
+  const SNOW = [0xe9f1fc, 0xd8e8fa, 0xffffff, 0xc8dcf4], CAST_ROCK = [0x1c2b3d, 0x263a52, 0x152230, 0x2f4866];
+  const hillH = (x, z) => 0.45 + 0.35 * Math.sin(x * 0.3 + z * 0.25) + 0.2 * Math.sin(x * 0.85 - z * 0.7);
+  const hillC = (x, z, c) => { const b = Math.floor((x * 0.3 + z * 0.25 + Math.sin(x * 0.4)) * 1.4); c.setHex(SNOW[((b % 4) + 4) % 4]); };
+  const castH = (x, z) => 1.7 + 0.2 * Math.sin(x * 0.6 + z * 0.7) + 0.12 * Math.sin(x * 1.5 - z * 1.1);
+  const castC = (x, z, c) => { const b = Math.floor((z + 0.6 * Math.sin(x * 0.45)) * 0.9); c.setHex(CAST_ROCK[((b % 4) + 4) % 4]); };
+  // Afuera: colinas nevadas y pinos alrededor de O1-O9 (sx 4..6, sz 0..2)
+  for (let sz = -1; sz <= 3; sz++) for (let sx = 4; sx <= 7; sx++) {
+    if (reg.screens.some(d => d.sx === sx && d.sz === sz)) continue;
+    const B = new Builder(), rnd = rng(9501 + sx * 31 + sz * 137), wx = sx * SW, wz = sz * SH;
+    B.raw(relief(0, 0, SW, SH, 1.0, (x, z) => hillH(wx + x, wz + z), hillC, 2));
+    for (let z = 1.5; z < SH; z += 3.2) for (let x = 1.5; x < SW; x += 3.2) {
+      const px = x + (rnd() - 0.5) * 1.2, pz = z + (rnd() - 0.5) * 1.2, y = hillH(wx + px, wz + pz);
+      if (regPortals.some(t => Math.abs(t.x - (wx + px)) < 4 && Math.abs(t.z - (wz + pz)) < 4)) continue;
+      if (rnd() < 0.6) pinoNevado(B, px, pz, 1.7 + rnd() * 0.7);
+      else if (rnd() < 0.85) B.add(GEO.lump, 0x7d8794, px, y + 0.22, pz, 0.42, 0.28, 0.38, rnd() * 3);
+    }
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(wx, 0, wz); out.add(g);
+  }
+  // Castillo exterior en sx = 3 (x = 62..80, z = 0..45) con puerta oscura en O4 (x = 80, z = 22.5)
+  const CB = new Builder(), CR = rng(7510), WALL = [0x9bb8d4, 0x8aa8c4, 0xb5cfe8];
+  CB.raw(relief(60, -15, 80, 60, 1.5, hillH, hillC, 1));
+  CB.add(GEO.box, WALL[0], 71, 2.2, 10.25, 16, 4.4, 20.5)
+    .add(GEO.box, WALL[1], 71, 2.2, 34.75, 16, 4.4, 20.5)
+    .add(GEO.box, WALL[2], 71, 4.8, 22.5, 14, 2.4, 42)
+    .add(GEO.box, 0xf2f7ff, 71, 6.1, 22.5, 14.4, 0.35, 42.4)
+    .add(GEO.box, 0x020203, 79.1, 1.25, 22.5, 2.2, 2.5, 2.8)
+    .add(GEO.box, T_STONE[2], 79.5, 0.03, 22.5, 2.4, 0.06, 3.0)
+    .add(GEO.box, 0x8fd8ff, 80.1, 1.3, 20.7, 0.7, 2.6, 0.7)
+    .add(GEO.box, 0x8fd8ff, 80.1, 1.3, 24.3, 0.7, 2.6, 0.7)
+    .add(GEO.box, 0xbfe9ff, 80.1, 2.75, 22.5, 0.85, 0.55, 4.4);
+  for (let i = 0; i < 20; i++) CB.add(GEO.lump, 0xdff4ff, 66 + CR() * 12, 0.25, CR() * 45, 0.4 + CR() * 0.3, 0.25, 0.4, CR() * 3);
+  const cg = CB.buildChunks(CHUNK); cg.traverse(o => { o.castShadow = false; }); out.add(cg);
+  // Adentro del Castillo (sx 0..3, sz 0..2): roca helada alrededor y suelo bajo al sur para no tapar a Pip
+  for (let sz = -1; sz <= 3; sz++) for (let sx = -1; sx <= 4; sx++) {
+    if (reg.screens.some(d => d.sx === sx && d.sz === sz)) continue;
+    const B = new Builder(), rnd = rng(9601 + sx * 17 + sz * 131), wx = sx * SW, wz = sz * SH;
+    const low = sz === 3;
+    B.raw(relief(0, 0, SW, SH, low ? 1.0 : 0.8, (x, z) => low ? 0.36 + 0.1 * Math.sin((wx + x) * 0.7 + (wz + z) * 0.9) : castH(wx + x, wz + z), castC, low ? 0 : 2));
+    for (let i = 0; i < 16; i++) { const x = 1 + rnd() * (SW - 2), z = 1 + rnd() * (SH - 2), s = 0.4 + rnd() * 0.45; B.add(GEO.lump, 0x4f7fa8, x, (low ? 0.38 : castH(wx + x, wz + z)) + s * 0.2, z, s, s * 0.55, s * 0.75, rnd() * 3); }
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(wx, 0, wz); inn.add(g);
+  }
+  // Arco de salida de C1 (x = 80, z = 22.5) con brillo frío de la nieve
+  const EX = new Builder();
+  for (const z of [21.5, 23.5]) EX.add(GEO.box, T_STONE[3], 79.6, 0.6, z, 0.95, 1.2, 0.5);
+  for (let i = 0; i <= 6; i++) { const a = Math.PI * i / 6; EX.add(GEO.box, i === 3 ? 0x8fd8ff : i % 2 ? T_CAP[0] : T_STONE[1], 79.6, 0.6 + Math.sin(a) * 0.62, 22.5 - Math.cos(a) * 1.0, 0.95, 0.42, 0.56, Math.atan2(0.62 * Math.cos(a), 1.0 * Math.sin(a))); }
+  const eg = EX.buildChunks(CHUNK); eg.traverse(o => { o.castShadow = false; }); inn.add(eg);
+  const glow = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0xdff4ff })); glow.position.set(79.95, 0.5, 22.5); glow.scale.set(0.12, 1.0, 1.5);
+  const gc = document.createElement('canvas'); gc.width = gc.height = 64;
+  const gg = gc.getContext('2d'), gr = gg.createLinearGradient(64, 0, 0, 0); gr.addColorStop(0, 'rgba(200,238,255,0.9)'); gr.addColorStop(1, 'rgba(200,238,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64);
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  spill.rotation.x = -Math.PI / 2; spill.position.set(78.4, 0.03, 22.5);
+  inn.add(glow, spill);
+  S.scenery = { in: inn, out };
+  world.add(inn, out);
+}
 // ============================================================
 //  GAME STATE & LOGIC
 // ============================================================
@@ -4186,7 +4672,7 @@ function newGame() {
   armRegion('centro');
   const h = buildHero();
   S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: 0, hp: 6, maxHp: 6, coins: 0, acorns: 0, pienso: 0, weapon: 'sword', club: null, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
-          atk: 0, atkHit: false, atkCd: 0, dash: 0, dashCd: 0, dashDir: Math.PI, dashFx: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
+          atk: 0, atkHit: false, atkCd: 0, dash: 0, dashCd: 0, dashDir: Math.PI, dashFx: 0, slide: null, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
   h.root.position.set(S.p.x, 0, S.p.z); h.root.rotation.y = S.p.dir;
@@ -4347,6 +4833,7 @@ function toggleWeapon() {
   setWeapon(S.p.weapon === 'club' ? 'sword' : 'club');
   sfx.click(); updateHUD(); saveGame();
 }
+const isIce = (x, z) => S.map[Math.floor(clamp(z, 0, GH - 0.01)) * GW + Math.floor(clamp(x, 0, GW - 0.01))] === '_';
 function updatePlayer(dt) {
   const p = S.p;
   p.inv = Math.max(0, p.inv - dt); p.atkCd = Math.max(0, p.atkCd - dt); p.flash = Math.max(0, p.flash - dt);
@@ -4355,7 +4842,7 @@ function updatePlayer(dt) {
   const moving = input.mx !== 0 || input.mz !== 0;
   if (p.dash <= 0 && S.flags.bossDead && pressed.has('dash') && p.dashCd <= 0 && p.atk <= 0) {
     if (moving) p.dir = Math.atan2(input.mx, input.mz);
-    p.dash = DASH_DUR; p.dashCd = DASH_CD; p.dashDir = p.dir; p.dashFx = 0;
+    p.dash = DASH_DUR; p.dashCd = DASH_CD; p.dashDir = p.dir; p.dashFx = 0; p.slide = null;
     p.blocking = false; p.pushT = 0; p.kx = p.kz = 0;
     sfx.dash(); ringFx(p.x, p.z, 0.85, 0x9fe8ff); burst(p.x, 0.35, p.z, 0xeaf9ff, 6, 2.2);
   }
@@ -4379,6 +4866,22 @@ function updatePlayer(dt) {
     p.atk -= dt;
     if (!p.atkHit && p.atk <= ATK_DUR - 0.06) { p.atkHit = true; swordHit(); }
   } else if (pressed.has('attack') && p.atkCd <= 0) { p.atk = ATK_DUR; p.atkHit = false; p.atkCd = ATK_CD; sfx.swing(); }
+  const onIce = isIce(p.x, p.z);
+  if (!onIce) p.slide = null;
+  else if (!p.slide && moving && p.atk <= 0.1) {
+    const dx = Math.abs(input.mx) >= Math.abs(input.mz) ? Math.sign(input.mx) : 0, dz = dx ? 0 : Math.sign(input.mz);
+    p.slide = { dx, dz }; p.dir = Math.atan2(dx, dz);
+  }
+  if (p.slide) {
+    p.moving = false; p.pushT = 0;
+    const ox = p.x, oz = p.z, k = Math.exp(-9 * dt); p.kx *= k; p.kz *= k;
+    moveEnt(p, (p.slide.dx * SPEED * 1.35 + p.kx) * dt, (p.slide.dz * SPEED * 1.35 + p.kz) * dt);
+    p.x = clamp(p.x, 0.3, GW - 0.3); p.z = clamp(p.z, 0.3, GH - 0.3);
+    if (hyp(p.x - ox, p.z - oz) < 0.05 * dt || !isIce(p.x, p.z)) p.slide = null;
+    p.root.position.set(p.x, 0, p.z);
+    p.root.rotation.y = turn(p.root.rotation.y, p.dir, dt * 22);
+    return;
+  }
   if (moving && p.atk <= 0.1) p.dir = Math.atan2(input.mx, input.mz);
   const sp = moving ? SPEED * (p.blocking ? 0.45 : 1) * (p.atk > 0 ? 0.3 : 1) : 0;
   p.moving = sp > 0;
@@ -4497,15 +5000,23 @@ function updatePush(dt) {
   }
   p.pushT = 0;
 }
+function canBlockEnter(scr, b, gx, gz) {
+  const gi = gz * GW + gx, tx = gx + 0.5, tz = gz + 0.5;
+  if (gx <= scr.ox || gz <= scr.oz || gx >= scr.ox + SW - 1 || gz >= scr.oz + SH - 1) return false;   // a block stays off the outer ring of its room: it could wall the way in from outside or sit on the gate
+  if (scr.resets.some(r => r.gx === gx && r.gz === gz)) return false;   // never on the reset plate: that plate is the way out of a botched puzzle
+  if (S.solid[gi] || scr.blocks.some(o => o !== b && Math.floor(o.x) === gx && Math.floor(o.z) === gz)) return false;
+  if (scr.enemies.some(e => Math.abs(e.x - tx) < 0.45 + e.r && Math.abs(e.z - tz) < 0.45 + e.r) || (scr.boss && hyp(scr.boss.x - tx, scr.boss.z - tz) < 1.7)) return false;
+  if (S.screens.some(s => s.group.visible && s.items.some(it => Math.abs(it.x - tx) < 0.6 && Math.abs(it.z - tz) < 0.6)) || scr.npcs.some(n => Math.abs(n.x - tx) < 0.8 && Math.abs(n.z - tz) < 0.8)) return false;   // any item, loose or permanent, on either side of a border
+  return true;
+}
 function pushBlock(b, fx, fz) {
-  const scr = S.screen, gx = Math.floor(b.x) + fx, gz = Math.floor(b.z) + fz, gi = gz * GW + gx, tx = gx + 0.5, tz = gz + 0.5;
-  if (gx <= scr.ox || gz <= scr.oz || gx >= scr.ox + SW - 1 || gz >= scr.oz + SH - 1) return;   // a block stays off the outer ring of its room: it could wall the way in from outside or sit on the gate
-  if (scr.resets.some(r => r.gx === gx && r.gz === gz)) return;   // never on the reset plate: that plate is the way out of a botched puzzle
-  if (S.solid[gi] || scr.blocks.some(o => o !== b && Math.floor(o.x) === gx && Math.floor(o.z) === gz)) return;
-  if (scr.enemies.some(e => Math.abs(e.x - tx) < 0.45 + e.r && Math.abs(e.z - tz) < 0.45 + e.r) || (scr.boss && hyp(scr.boss.x - tx, scr.boss.z - tz) < 1.7)) return;
-  if (S.screens.some(s => s.group.visible && s.items.some(it => Math.abs(it.x - tx) < 0.6 && Math.abs(it.z - tz) < 0.6)) || scr.npcs.some(n => Math.abs(n.x - tx) < 0.8 && Math.abs(n.z - tz) < 0.8)) return;   // any item, loose or permanent, on either side of a border
+  const scr = S.screen;
+  let gx = Math.floor(b.x) + fx, gz = Math.floor(b.z) + fz, steps = 1;
+  if (!canBlockEnter(scr, b, gx, gz)) return;
+  while (S.map[gz * GW + gx] === '_' && canBlockEnter(scr, b, gx + fx, gz + fz)) { gx += fx; gz += fz; steps++; }   // sobre hielo se desliza hasta salir o chocar
+  const gi = gz * GW + gx, tx = gx + 0.5, tz = gz + 0.5;
   S.solid[Math.floor(b.z) * GW + Math.floor(b.x)] = 0;
-  b.ax = b.x; b.az = b.z; b.x = tx; b.z = tz; b.at = 0.16; S.solid[gi] = 1;
+  b.ax = b.x; b.az = b.z; b.x = tx; b.z = tz; b.at = 0.12 + steps * 0.04; S.solid[gi] = 1;
   sfx.push(); checkSwitches(scr);
 }
 function checkSwitches(scr) {
@@ -4581,6 +5092,8 @@ const ENEMY_TYPES = {
   9: { build: buildEscarabajo, update: updEscarabajo, r: 0.42, hp: 3,
     guard: (e, nx, nz) => e.state !== 'stun' && -(Math.sin(e.dir) * nx + Math.cos(e.dir) * nz) / (hyp(nx, nz) || 1) > 0.35 },
   Z: { build: buildMomia, update: updMomia, r: 0.36, hp: 3, rearm: true },
+  Q: { build: buildPinguino, update: updPinguino, r: 0.34, hp: 2 },
+  W: { build: buildLobo, update: updLobo, r: 0.38, hp: 2 },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
 const GUARDIAN_REGIONS = {
@@ -5086,6 +5599,74 @@ function updMomia(e, dt) {
   e.g.rotation.set(Math.sin(e.ph + 1) * 0.04, 0, Math.sin(e.ph) * 0.12);
   e.armL.rotation.x = Math.sin(e.ph * 1.3) * 0.18; e.armR.rotation.x = Math.sin(e.ph * 1.3 + 1.3) * 0.18;
 }
+// Pingüino (Nieve): se balancea y se desliza panza abajo hacia Pip.
+function updPinguino(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, t = timeU.value;
+  e.cd = Math.max(0, e.cd - dt);
+  if (e.state === 'wind') {
+    e.t -= dt; e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 10);
+    e.pose(t, { on: false, t: 0 });
+    if (e.t <= 0) {
+      e.state = 'slide'; e.t = 1.1; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir);
+      sfx.dash(); burst(e.x, 0.2, e.z, 0xdff4ff, 5, 2.2);
+    }
+  } else if (e.state === 'slide') {
+    e.t -= dt;
+    const ox = e.x, oz = e.z, sp = isIce(e.x, e.z) ? 6.8 : 5.4;
+    moveEnt(e, (e.cx * sp + e.kx) * dt, (e.cz * sp + e.kz) * dt);
+    e.pose(t, { on: true, t: 0.55 });
+    if (e.t <= 0 || hyp(e.x - ox, e.z - oz) < 1.2 * dt) {
+      e.state = 'stun'; e.t = 0.75; e.cd = 1.3;
+      if (hyp(e.x - ox, e.z - oz) < 1.2 * dt) { sfx.bonk(); burst(e.x, 0.35, e.z, 0xe9f1fc, 5, 2); }
+    }
+  } else if (e.state === 'stun') {
+    e.t -= dt; e.pose(t, { on: false, t: 0 });
+    if (e.t <= 0) e.state = 'idle';
+  } else {
+    const ox = e.x, oz = e.z;
+    if (d < 8.0 && e.cd <= 0 && !p.dead) { e.state = 'wind'; e.t = 0.45; e.dir = Math.atan2(dx, dz); sfx.windup(); }
+    else {
+      if (d < 7.0 && !p.dead) e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 3);
+      else { e.t -= dt; if (e.t <= 0) { e.t = 1.4 + Math.random() * 2; e.dir = Math.random() * TAU; } }
+      moveEnt(e, (Math.sin(e.dir) * 1.2 + e.kx) * dt, (Math.cos(e.dir) * 1.2 + e.kz) * dt);
+      if (hyp(e.x - ox, e.z - oz) < 0.3 * dt && d >= 7.0) e.dir += Math.PI * 0.7;
+    }
+    e.pose(t, { on: false, t: 0 });
+  }
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (t + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Lobo de las nieves (Nieve): atacan de a dos saltando hacia Pip.
+function updLobo(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, t = timeU.value;
+  e.cd = Math.max(0, e.cd - dt);
+  if (e.state === 'wind') {
+    e.t -= dt; e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 10);
+    e.pose(t, { on: false, t: 0 });
+    if (e.t <= 0) {
+      e.state = 'jump'; e.t = 0.48; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir);
+      sfx.jump();
+    }
+  } else if (e.state === 'jump') {
+    e.t -= dt;
+    moveEnt(e, (e.cx * 6.5 + e.kx) * dt, (e.cz * 6.5 + e.kz) * dt);
+    e.pose(t, { on: true, t: 0.25 + (0.48 - e.t) * 2.2 });
+    if (e.t <= 0) { e.state = 'idle'; e.cd = 1.4; e.t = 0.5; }
+  } else {
+    if (d < 5.0 && e.cd <= 0 && !p.dead) {
+      e.state = 'wind'; e.t = 0.38; e.dir = Math.atan2(dx, dz); sfx.windup();
+      for (const o of e.scr.enemies) if (o !== e && o.type === 'W' && !o.dead && o.peace === 'hostile' && o.state === 'idle' && o.cd > 0.25) o.cd = 0.2;   // coordinan el ataque de a dos
+    } else {
+      const k = d < 8.5 && !p.dead ? 2.1 : 0.9;
+      if (d < 8.5 && !p.dead) e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 5);
+      else { e.t -= dt; if (e.t <= 0) { e.t = 1.5 + Math.random() * 2; e.dir = Math.random() * TAU; } }
+      moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+      e.pose(t, { on: false, t: 0 });
+    }
+  }
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (t + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
 function shootCoco(sx, sz, tx, tz) {
   const grp = new THREE.Group(); grp.position.set(sx, 0, sz);
   const ball = piece(partGeo('coco'), MAT.static, 0, 0.85, 0);
@@ -5354,11 +5935,136 @@ function hitEscorpion(b, dmg) {
   }
 }
 
+function makeOso(scr) {
+  const m = buildOso();
+  if (m.ice) m.ice.visible = false;
+  if (m.sh) m.sh.visible = false;
+  const x = scr.ox + SW / 2, z = scr.oz + 4.8;
+  m.root.position.set(x - scr.ox, 0, z - scr.oz); scr.group.add(m.root);
+  const mark = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.78, 32), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.9, depthWrite: false }));
+  mark.rotation.x = -Math.PI / 2; mark.position.set(x, 0.1, z); mark.visible = false; world.add(mark);
+  const b = { ...m, scr, name: 'OSO DE LA MONTAÑA', x, z, y: 0, r: 1.15, hp: 16, maxHp: 16, dir: 0, flash: 0, dead: false, state: 'intro', sub: 0, t: 0.8, vuln: false, duel: false, icicles: [], mark };
+  b.update = (dt) => updOso(b, dt);
+  b.idle = () => idleOso(b);
+  b.hit = (dmg) => hitOso(b, dmg);
+  b.talk = () => !b.duel && regionPeaceReady('oeste');
+  return b;
+}
+function idleOso(b) {
+  b.pose(timeU.value, { on: false, t: 0 });
+  b.eyes.scale.y = timeU.value % 3.1 < 0.12 ? 0.15 : 1;
+}
+function clearOsoIcicles(b) {
+  for (const ic of b.icicles) { b.scr.group.remove(ic.grp); ic.sh.material.dispose(); }
+  b.icicles.length = 0;
+}
+function spawnOsoIcicle(b, wx, wz) {
+  const grp = new THREE.Group(); grp.position.set(wx - b.scr.ox, 0, wz - b.scr.oz);
+  const cone = piece(partGeo('osoEstalactita'), b.mats[0], 0, 7.5, 0);
+  cone.position.y = 5.5;
+  const shM = new THREE.MeshBasicMaterial({ color: 0x0a1420, transparent: true, opacity: 0.55, depthWrite: false });
+  const sh = new THREE.Mesh(BAT_SHADOW_GEO, shM);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(0.5);
+  grp.add(cone, sh); b.scr.group.add(grp);
+  b.icicles.push({ grp, cone, sh, wx, wz, t: 1.15, maxT: 1.15 });
+}
+function updOso(b, dt) {
+  const p = S.p, scr = S.screen, t = timeU.value;
+  b.flash = Math.max(0, b.flash - dt); b.vuln = false;
+  const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1;
+  const X0 = scr.ox + 2.4, X1 = scr.ox + SW - 2.4, Z0 = scr.oz + 2.4, Z1 = scr.oz + SH - 2.4;
+  if (b.state === 'dying') {
+    clearOsoIcicles(b);
+    b.t -= dt; b.g.rotation.y += dt * 11; b.g.scale.setScalar(Math.max(0.01, b.t / 2.2));
+    if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0x8fd8ff : 0xffffff, 2, 3);
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; guardianReward('oeste', false, true); }
+    return;
+  }
+  for (let i = b.icicles.length - 1; i >= 0; i--) {
+    const ic = b.icicles[i]; ic.t -= dt;
+    const u = clamp(1 - ic.t / ic.maxT, 0, 1);
+    ic.cone.position.y = lerp(5.5, -1.3, u * u);
+    ic.sh.scale.setScalar(lerp(0.45, 1.35, u));
+    if (ic.t <= 0) {
+      sfx.hit(); burst(ic.wx, 0.25, ic.wz, 0xbfe9ff, 7, 2.8);
+      if (hyp(p.x - ic.wx, p.z - ic.wz) < 1.0) hurtPlayer(2, ic.wx, ic.wz, false);
+      if (b.state !== 'stun' && hyp(b.x - ic.wx, b.z - ic.wz) < 1.65) {
+        b.state = 'stun'; b.sub = 0; b.t = 3.2; sfx.bonk(); S.shake = 0.35;
+        burst(b.x, 1.4, b.z, 0xbfe9ff, 10, 3.2);
+      }
+      scr.group.remove(ic.grp); ic.sh.material.dispose(); b.icicles.splice(i, 1);
+    }
+  }
+  b.t -= dt;
+  const phase2 = b.hp <= b.maxHp / 2;
+  let poseArg = { on: false, t: 0 };
+  if (b.state === 'intro') { if (b.t <= 0) { b.state = 'idle'; b.t = 0.8; } }
+  else if (b.state === 'idle' || b.state === 'chase') {
+    b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 4);
+    const sp = (b.state === 'chase' ? 2.6 : 1.7) * (phase2 ? 1.2 : 1);
+    if (d > 1.2) { b.x = clamp(b.x + Math.sin(b.dir) * sp * dt, X0, X1); b.z = clamp(b.z + Math.cos(b.dir) * sp * dt, Z0, Z1); }
+    if (b.t <= 0) { b.state = 'stomp'; b.sub = 0; b.t = 0.55; sfx.roar(); }
+  } else if (b.state === 'stomp') {
+    if (b.sub === 0) {
+      b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 5);
+      poseArg = { on: true, t: 0.5 * clamp(1 - b.t / 0.55, 0, 1) };
+      if (b.t <= 0) { b.sub = 1; b.t = 0.35; }
+    } else if (b.sub === 1) {
+      poseArg = { on: true, t: 1.6 + 0.3 * clamp(1 - b.t / 0.35, 0, 1) };
+      if (b.t <= 0) {
+        b.sub = 2; b.t = 0.9; sfx.slam(); S.shake = 0.5;
+        ringFx(b.x, b.z, 2.2, 0xdff4ff); burst(b.x, 0.25, b.z, 0xe9f1fc, 10, 3.2);
+        if (d < 2.2) hurtPlayer(2, b.x, b.z, false);
+        const n = phase2 ? 5 : 3;
+        spawnOsoIcicle(b, clamp(p.x, X0, X1), clamp(p.z, Z0, Z1));
+        for (let i = 1; i < n; i++) spawnOsoIcicle(b, lerp(X0, X1, Math.random()), lerp(Z0, Z1, Math.random()));
+      }
+    } else {
+      poseArg = { on: true, t: 2.0 + 0.9 * clamp(1 - b.t / 0.9, 0, 1) };
+      if (b.t <= 0) { b.state = 'chase'; b.t = phase2 ? 2.0 : 2.5; }
+    }
+  } else if (b.state === 'stun') {
+    b.vuln = true;
+    b.g.rotation.z = Math.sin(t * 10) * 0.07;
+    if (b.t <= 0) { b.g.rotation.z = 0; b.state = 'idle'; b.t = 0.8; }
+  }
+  if (d < b.r + p.r + 0.01) {
+    const R = b.r + p.r + 0.01, ux = dx / d, uz = dz / d;
+    for (const a of [0, 0.5, -0.5, 1.05, -1.05, 1.57, -1.57]) {
+      const c = Math.cos(a), s = Math.sin(a), tx = b.x + (ux * c - uz * s) * R, tz = b.z + (ux * s + uz * c) * R;
+      if (freeAt(tx, tz, p.r)) { const k = Math.min(1, 0.12 / Math.max(1e-4, hyp(tx - p.x, tz - p.z))); moveEnt(p, (tx - p.x) * k, (tz - p.z) * k); break; }
+    }
+    if (b.state !== 'stun') hurtPlayer(1, b.x, b.z);
+  }
+  b.pose(t, poseArg);
+  b.eyes.scale.y = lerp(b.eyes.scale.y, t % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+  b.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); b.root.rotation.y = turn(b.root.rotation.y, b.dir, dt * 6);
+  glow(b.mats, b.flash > 0 ? 0xffffff : 0x000000, b.flash > 0 ? 0.9 : 0);
+  if (b.flash <= 0) { b.mats[0].emissive.setHex(0xffd23c); b.mats[0].emissiveIntensity = b.vuln ? 0.25 + 0.18 * Math.sin(t * 9) : 0; }
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+}
+function hitOso(b, dmg) {
+  damageEnemy(b, dmg, 0, 0, true);
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  if (b.dead) {
+    clearOsoIcicles(b);
+    b.state = 'dying'; b.t = 2.2; b.mark.visible = false; sfx.roar(); S.shake = 0.7;
+    S.flags.osoDead = true;
+    if (b.duel) grantPacifico('oeste');
+    $('bossbar').classList.add('hidden');
+    setLook(b.scr); Sound.play(THEMES[b.scr.kind].song);
+    for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false);
+    for (const q of S.proj) q.life = 0;
+    saveGame();
+  }
+}
+
 // One entry per boss: the name on the bar, the flag that keeps him from coming back, and how to build him.
 const BOSSES = {
   rey: { name: 'REY GLOOMCROWN', flag: 'bossDead', make: makeBoss },
   baron: { name: 'BARÓN CORNAMUSGO', flag: 'ramDead', make: makeBaron },
   escorpion: { name: 'ESCORPIÓN DE LAS DUNAS', flag: 'escorpionDead', make: makeEscorpion },
+  oso: { name: 'OSO DE LA MONTAÑA', flag: 'osoDead', make: makeOso },
 };
 const bossAlive = (s) => !!s.bossKind && !S.flags[BOSSES[s.bossKind].flag];   // a beaten boss leaves his room an ordinary dungeon
 function idleBoss(b) {   // waiting in a neighbouring screen: blinks and sways his crown, nothing else
@@ -5461,7 +6167,8 @@ function returnToVillage(gemKey = 'selva') {   // al vencer o calmar a un Guardi
     sfx.seal();
     const msg = gemKey === 'selva'
       ? '¡La gema verde brilla en la fuente! Se abrieron los otros portales.'
-      : '¡La gema amarilla brilla en la fuente!';
+      : gemKey === 'desierto' ? '¡La gema amarilla brilla en la fuente!'
+      : '¡La gema celeste brilla en la fuente!';
     toast(msg, 3.4);
   } };
 }
@@ -5471,7 +6178,7 @@ function guardianReward(rid, pacifico, fought = !pacifico) {
   S.flags[g.bossFlag] = true;
   if (rid === 'este') S.flags.ambar = true;
   if (pacifico) grantPacifico(rid);
-  if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+  if (b) { if (b.icicles) clearOsoIcicles(b); s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
   $('bossbar').classList.add('hidden');
   for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); freeEnemy(e); }
   s.enemies.length = 0;
@@ -5620,6 +6327,13 @@ function doInteract(it) {
       say('Escorpión', ['Ssss… No me gusta que me molesten. ¿Qué querés?'], null, [
         { label: 'Pedir la gema', action: () => say('Escorpión', ['Sos bueno con los míos. Tomá la gema.'], () => guardianReward('este', true, false)) },
         { label: 'Pelear', alt: true, action: () => say('Escorpión', ['¡A ver si sos tan rápido!'], () => { b.duel = true; b.state = 'idle'; b.sub = 0; b.t = 0.9; b.y = 0; b.root.visible = true; b.mark.visible = false; S.grace = 0.8; }) },
+      ]);
+      return;
+    }
+    if (S.screen.bossKind === 'oso') {
+      say('Oso', ['Grrr… Me despertaron de la siesta. ¿Qué pasa?'], null, [
+        { label: 'Pedir la gema', action: () => say('Oso', ['Cuidaste a mis amigos. Tomá, y dejame dormir.'], () => guardianReward('oeste', true, false)) },
+        { label: 'Pelear', alt: true, action: () => say('Oso', ['¡Grrr! ¡Juguemos fuerte!'], () => { b.duel = true; b.state = 'idle'; b.sub = 0; b.t = 0.8; S.grace = 0.8; }) },
       ]);
       return;
     }
@@ -6023,6 +6737,9 @@ function buildHouseInterior() {
   if (S && S.flags && S.flags.brujula) {
     const br = buildBrujulaProp(); br.position.set(0.32, 0.805, 0.14); houseScene.add(br);
   }
+  if (S && S.flags && S.flags.silbato) {
+    const sb = buildSilbato(); sb.position.set(0.05, 0.805, 0.56); houseScene.add(sb);
+  }
   houseCam = new THREE.PerspectiveCamera(FOV, camera.aspect, 0.1, 100);
 }
 function disposeHouse() {
@@ -6161,6 +6878,11 @@ const REGION_MISSIONS = {
     { texto: 'Abrí la puerta de la pirámide', hecha: (f) => f.doorEste || f.escorpionDead },
     { texto: 'Vencé al Escorpión', hecha: (f) => f.escorpionDead },
   ],
+  oeste: [
+    { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.doorOeste || f.osoDead },
+    { texto: 'Abrí la puerta del castillo', hecha: (f) => f.doorOeste || f.osoDead },
+    { texto: 'Vencé al Oso', hecha: (f) => f.osoDead },
+  ],
 };
 function objective() {
   const f = S.flags, p = S.p, rid = S.region ? S.region.id : 'centro';
@@ -6224,7 +6946,7 @@ function quitToMenu() {   // pause -> title: the game is saved first, so the tit
 // ============================================================
 
 // Los colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', H: '#16b5a4', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', p: '#2f7a34', s: '#8a5a2b', P: '#d9b779', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
+const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', '_': '#8fd8ff', h: '#b5533c', H: '#16b5a4', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', p: '#2f7a34', s: '#8a5a2b', P: '#d9b779', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
 const mapaFilas = (s) => s.map;
 
 // El minimapa: la región actual con el terreno simplificado (los colores del plano del centro, sin detalles).
@@ -6249,7 +6971,7 @@ function mmPunto(g, cx, cy, r, color, borde) {
 function minimapaTerreno(g, W, H) {   // las pantallas: visitadas con su terreno, el resto oscuro; la actual con borde
   const { c, ox, oy, x0, z0, list } = minimapaGeo(W, H);
   for (const s of list) {
-    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c, vista = S.visited.includes(s.id), selva = s.kind === 'selva', des = s.kind === 'desierto', pir = s.kind === 'piramide';
+    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c, vista = S.visited.includes(s.id), selva = s.kind === 'selva', des = s.kind === 'desierto', pir = s.kind === 'piramide', nie = s.kind === 'nieve', cast = s.kind === 'castillo';
     if (vista) {
       const m = mapaFilas(s), tw = c / SW, th = c / SH;   // una casilla es un rectángulo de color plano
       for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) {
@@ -6257,6 +6979,8 @@ function minimapaTerreno(g, W, H) {   // las pantallas: visitadas con su terreno
         if (selva) g.fillStyle = ch === '.' ? '#3b7a34' : (ch === '#' || ch === 't') ? '#224d20' : (MAPA_COL[ch] || '#3b7a34');
         else if (des) g.fillStyle = ch === '.' ? '#d9b574' : ch === ',' ? '#b88b4a' : ch === 'b' ? '#8a7a3a' : (ch === '#' || ch === 't' || ch === 'r') ? '#9c6638' : (MAPA_COL[ch] || '#d9b574');
         else if (pir) g.fillStyle = ch === '#' ? '#5c4324' : ch === 'X' ? '#f2a03d' : ch === '.' ? '#8a6c44' : (MAPA_COL[ch] || '#8a6c44');
+        else if (nie) g.fillStyle = ch === '.' ? '#e9f1fc' : ch === ',' ? '#9fb0c6' : ch === '_' ? '#8fd8ff' : (ch === '#' || ch === 't') ? '#4f7a68' : (MAPA_COL[ch] || '#e9f1fc');
+        else if (cast) g.fillStyle = ch === '#' ? '#263a52' : ch === '_' ? '#8fd8ff' : ch === '.' ? '#4f6d8f' : (MAPA_COL[ch] || '#4f6d8f');
         else g.fillStyle = MAPA_COL[ch] || MAPA_COL['.'];
         g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5);
       }
@@ -6329,6 +7053,7 @@ function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
     const rid = S.region ? S.region.id : 'centro';
     const bloques = rid === 'norte' && S.screen ? (zoneOf(S.screen) === 1 ? [[7, 0, 3, 4]] : [[7, 4, 3, 3]])
       : rid === 'este' && S.screen ? (zoneOf(S.screen) === 1 ? [[13, 7, 4, 3]] : [[10, 7, 3, 3]])
+      : rid === 'oeste' && S.screen ? (zoneOf(S.screen) === 1 ? [[0, 7, 4, 3]] : [[4, 7, 3, 3]])
       : (REGION_BLOQUES[rid] || []);
     for (const [x, y, w, h] of bloques) { g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(x), Y(y), w * c, h * c); }
     g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));
@@ -6946,7 +7671,7 @@ function stepFade(dt) {
     else if (ns.sx !== from.sx) p.x = ns.ox < from.ox ? ns.ox + SW - 0.9 : ns.ox + 0.9;
     else p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9;   // at: casilla de llegada de un portal
     if (f.dir !== undefined) { p.dir = f.dir; p.root.rotation.y = f.dir; }
-    p.kx = p.kz = 0; p.dash = 0;
+    p.kx = p.kz = 0; p.dash = 0; p.slide = null;
     p.root.position.set(p.x, 0, p.z);
     enterScreen(ns, true);   // light, background, music, camera and save use the new coordinates
     keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the crossing

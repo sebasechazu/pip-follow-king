@@ -14,6 +14,7 @@ function toggleWeapon() {
   setWeapon(S.p.weapon === 'club' ? 'sword' : 'club');
   sfx.click(); updateHUD(); saveGame();
 }
+const isIce = (x, z) => S.map[Math.floor(clamp(z, 0, GH - 0.01)) * GW + Math.floor(clamp(x, 0, GW - 0.01))] === '_';
 function updatePlayer(dt) {
   const p = S.p;
   p.inv = Math.max(0, p.inv - dt); p.atkCd = Math.max(0, p.atkCd - dt); p.flash = Math.max(0, p.flash - dt);
@@ -22,7 +23,7 @@ function updatePlayer(dt) {
   const moving = input.mx !== 0 || input.mz !== 0;
   if (p.dash <= 0 && S.flags.bossDead && pressed.has('dash') && p.dashCd <= 0 && p.atk <= 0) {
     if (moving) p.dir = Math.atan2(input.mx, input.mz);
-    p.dash = DASH_DUR; p.dashCd = DASH_CD; p.dashDir = p.dir; p.dashFx = 0;
+    p.dash = DASH_DUR; p.dashCd = DASH_CD; p.dashDir = p.dir; p.dashFx = 0; p.slide = null;
     p.blocking = false; p.pushT = 0; p.kx = p.kz = 0;
     sfx.dash(); ringFx(p.x, p.z, 0.85, 0x9fe8ff); burst(p.x, 0.35, p.z, 0xeaf9ff, 6, 2.2);
   }
@@ -46,6 +47,22 @@ function updatePlayer(dt) {
     p.atk -= dt;
     if (!p.atkHit && p.atk <= ATK_DUR - 0.06) { p.atkHit = true; swordHit(); }
   } else if (pressed.has('attack') && p.atkCd <= 0) { p.atk = ATK_DUR; p.atkHit = false; p.atkCd = ATK_CD; sfx.swing(); }
+  const onIce = isIce(p.x, p.z);
+  if (!onIce) p.slide = null;
+  else if (!p.slide && moving && p.atk <= 0.1) {
+    const dx = Math.abs(input.mx) >= Math.abs(input.mz) ? Math.sign(input.mx) : 0, dz = dx ? 0 : Math.sign(input.mz);
+    p.slide = { dx, dz }; p.dir = Math.atan2(dx, dz);
+  }
+  if (p.slide) {
+    p.moving = false; p.pushT = 0;
+    const ox = p.x, oz = p.z, k = Math.exp(-9 * dt); p.kx *= k; p.kz *= k;
+    moveEnt(p, (p.slide.dx * SPEED * 1.35 + p.kx) * dt, (p.slide.dz * SPEED * 1.35 + p.kz) * dt);
+    p.x = clamp(p.x, 0.3, GW - 0.3); p.z = clamp(p.z, 0.3, GH - 0.3);
+    if (hyp(p.x - ox, p.z - oz) < 0.05 * dt || !isIce(p.x, p.z)) p.slide = null;
+    p.root.position.set(p.x, 0, p.z);
+    p.root.rotation.y = turn(p.root.rotation.y, p.dir, dt * 22);
+    return;
+  }
   if (moving && p.atk <= 0.1) p.dir = Math.atan2(input.mx, input.mz);
   const sp = moving ? SPEED * (p.blocking ? 0.45 : 1) * (p.atk > 0 ? 0.3 : 1) : 0;
   p.moving = sp > 0;

@@ -370,7 +370,7 @@ function buildOso() {   // oso polar corpulento, en cuatro patas; en el ataque s
     head.rotation.x = a.on ? 0.5 * rise : Math.sin(t * 1.4) * 0.06; g.scale.y = a.on ? 1 : 1 + Math.sin(t * 1.8) * 0.015;
     const k = a.on ? clamp((p - 1.8) / 0.9, 0, 1) : 0; ring.visible = k > 0 && k < 1; ring.scale.setScalar(0.6 + k * 1.3); ringM.opacity = 0.9 * (1 - k);
   };
-  return { root, g, eyes, mats, pose, color: fur };
+  return { root, g, eyes, mats, pose, ice, sh, color: fur };
 }
 
 function buildCangrejo() {   // cangrejo rojo coral: caparazón ancho, seis patas, ojos en pedúnculos y dos pinzas enormes al frente; en el ataque cierra las pinzas y se cubre de frente

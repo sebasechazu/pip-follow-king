@@ -14,6 +14,8 @@ const ENEMY_TYPES = {
   9: { build: buildEscarabajo, update: updEscarabajo, r: 0.42, hp: 3,
     guard: (e, nx, nz) => e.state !== 'stun' && -(Math.sin(e.dir) * nx + Math.cos(e.dir) * nz) / (hyp(nx, nz) || 1) > 0.35 },
   Z: { build: buildMomia, update: updMomia, r: 0.36, hp: 3, rearm: true },
+  Q: { build: buildPinguino, update: updPinguino, r: 0.34, hp: 2 },
+  W: { build: buildLobo, update: updLobo, r: 0.38, hp: 2 },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
 const GUARDIAN_REGIONS = {
@@ -518,6 +520,74 @@ function updMomia(e, dt) {
   e.ph += dt * (k ? 4.5 : 2.2);
   e.g.rotation.set(Math.sin(e.ph + 1) * 0.04, 0, Math.sin(e.ph) * 0.12);
   e.armL.rotation.x = Math.sin(e.ph * 1.3) * 0.18; e.armR.rotation.x = Math.sin(e.ph * 1.3 + 1.3) * 0.18;
+}
+// Pingüino (Nieve): se balancea y se desliza panza abajo hacia Pip.
+function updPinguino(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, t = timeU.value;
+  e.cd = Math.max(0, e.cd - dt);
+  if (e.state === 'wind') {
+    e.t -= dt; e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 10);
+    e.pose(t, { on: false, t: 0 });
+    if (e.t <= 0) {
+      e.state = 'slide'; e.t = 1.1; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir);
+      sfx.dash(); burst(e.x, 0.2, e.z, 0xdff4ff, 5, 2.2);
+    }
+  } else if (e.state === 'slide') {
+    e.t -= dt;
+    const ox = e.x, oz = e.z, sp = isIce(e.x, e.z) ? 6.8 : 5.4;
+    moveEnt(e, (e.cx * sp + e.kx) * dt, (e.cz * sp + e.kz) * dt);
+    e.pose(t, { on: true, t: 0.55 });
+    if (e.t <= 0 || hyp(e.x - ox, e.z - oz) < 1.2 * dt) {
+      e.state = 'stun'; e.t = 0.75; e.cd = 1.3;
+      if (hyp(e.x - ox, e.z - oz) < 1.2 * dt) { sfx.bonk(); burst(e.x, 0.35, e.z, 0xe9f1fc, 5, 2); }
+    }
+  } else if (e.state === 'stun') {
+    e.t -= dt; e.pose(t, { on: false, t: 0 });
+    if (e.t <= 0) e.state = 'idle';
+  } else {
+    const ox = e.x, oz = e.z;
+    if (d < 8.0 && e.cd <= 0 && !p.dead) { e.state = 'wind'; e.t = 0.45; e.dir = Math.atan2(dx, dz); sfx.windup(); }
+    else {
+      if (d < 7.0 && !p.dead) e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 3);
+      else { e.t -= dt; if (e.t <= 0) { e.t = 1.4 + Math.random() * 2; e.dir = Math.random() * TAU; } }
+      moveEnt(e, (Math.sin(e.dir) * 1.2 + e.kx) * dt, (Math.cos(e.dir) * 1.2 + e.kz) * dt);
+      if (hyp(e.x - ox, e.z - oz) < 0.3 * dt && d >= 7.0) e.dir += Math.PI * 0.7;
+    }
+    e.pose(t, { on: false, t: 0 });
+  }
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (t + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Lobo de las nieves (Nieve): atacan de a dos saltando hacia Pip.
+function updLobo(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, t = timeU.value;
+  e.cd = Math.max(0, e.cd - dt);
+  if (e.state === 'wind') {
+    e.t -= dt; e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 10);
+    e.pose(t, { on: false, t: 0 });
+    if (e.t <= 0) {
+      e.state = 'jump'; e.t = 0.48; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir);
+      sfx.jump();
+    }
+  } else if (e.state === 'jump') {
+    e.t -= dt;
+    moveEnt(e, (e.cx * 6.5 + e.kx) * dt, (e.cz * 6.5 + e.kz) * dt);
+    e.pose(t, { on: true, t: 0.25 + (0.48 - e.t) * 2.2 });
+    if (e.t <= 0) { e.state = 'idle'; e.cd = 1.4; e.t = 0.5; }
+  } else {
+    if (d < 5.0 && e.cd <= 0 && !p.dead) {
+      e.state = 'wind'; e.t = 0.38; e.dir = Math.atan2(dx, dz); sfx.windup();
+      for (const o of e.scr.enemies) if (o !== e && o.type === 'W' && !o.dead && o.peace === 'hostile' && o.state === 'idle' && o.cd > 0.25) o.cd = 0.2;   // coordinan el ataque de a dos
+    } else {
+      const k = d < 8.5 && !p.dead ? 2.1 : 0.9;
+      if (d < 8.5 && !p.dead) e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 5);
+      else { e.t -= dt; if (e.t <= 0) { e.t = 1.5 + Math.random() * 2; e.dir = Math.random() * TAU; } }
+      moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+      e.pose(t, { on: false, t: 0 });
+    }
+  }
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (t + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
 }
 function shootCoco(sx, sz, tx, tz) {
   const grp = new THREE.Group(); grp.position.set(sx, 0, sz);

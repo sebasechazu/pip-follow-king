@@ -130,6 +130,13 @@ function doInteract(it) {
       ]);
       return;
     }
+    if (S.screen.bossKind === 'oso') {
+      say('Oso', ['Grrr… Me despertaron de la siesta. ¿Qué pasa?'], null, [
+        { label: 'Pedir la gema', action: () => say('Oso', ['Cuidaste a mis amigos. Tomá, y dejame dormir.'], () => guardianReward('oeste', true, false)) },
+        { label: 'Pelear', alt: true, action: () => say('Oso', ['¡Grrr! ¡Juguemos fuerte!'], () => { b.duel = true; b.state = 'idle'; b.sub = 0; b.t = 0.8; S.grace = 0.8; }) },
+      ]);
+      return;
+    }
     say('Rey Gloomcrown', [
       '¿Querés hablar? Nadie me habla sin gritar.',
       'Vi que cuidaste a mis bichos. ¿Qué buscás?',

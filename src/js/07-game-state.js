@@ -105,7 +105,7 @@ function newGame() {
   armRegion('centro');
   const h = buildHero();
   S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: 0, hp: 6, maxHp: 6, coins: 0, acorns: 0, pienso: 0, weapon: 'sword', club: null, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
-          atk: 0, atkHit: false, atkCd: 0, dash: 0, dashCd: 0, dashDir: Math.PI, dashFx: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
+          atk: 0, atkHit: false, atkCd: 0, dash: 0, dashCd: 0, dashDir: Math.PI, dashFx: 0, slide: null, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
   h.root.position.set(S.p.x, 0, S.p.z); h.root.rotation.y = S.p.dir;

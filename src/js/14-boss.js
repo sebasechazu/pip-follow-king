@@ -225,11 +225,136 @@ function hitEscorpion(b, dmg) {
   }
 }
 
+function makeOso(scr) {
+  const m = buildOso();
+  if (m.ice) m.ice.visible = false;
+  if (m.sh) m.sh.visible = false;
+  const x = scr.ox + SW / 2, z = scr.oz + 4.8;
+  m.root.position.set(x - scr.ox, 0, z - scr.oz); scr.group.add(m.root);
+  const mark = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.78, 32), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.9, depthWrite: false }));
+  mark.rotation.x = -Math.PI / 2; mark.position.set(x, 0.1, z); mark.visible = false; world.add(mark);
+  const b = { ...m, scr, name: 'OSO DE LA MONTAÑA', x, z, y: 0, r: 1.15, hp: 16, maxHp: 16, dir: 0, flash: 0, dead: false, state: 'intro', sub: 0, t: 0.8, vuln: false, duel: false, icicles: [], mark };
+  b.update = (dt) => updOso(b, dt);
+  b.idle = () => idleOso(b);
+  b.hit = (dmg) => hitOso(b, dmg);
+  b.talk = () => !b.duel && regionPeaceReady('oeste');
+  return b;
+}
+function idleOso(b) {
+  b.pose(timeU.value, { on: false, t: 0 });
+  b.eyes.scale.y = timeU.value % 3.1 < 0.12 ? 0.15 : 1;
+}
+function clearOsoIcicles(b) {
+  for (const ic of b.icicles) { b.scr.group.remove(ic.grp); ic.sh.material.dispose(); }
+  b.icicles.length = 0;
+}
+function spawnOsoIcicle(b, wx, wz) {
+  const grp = new THREE.Group(); grp.position.set(wx - b.scr.ox, 0, wz - b.scr.oz);
+  const cone = piece(partGeo('osoEstalactita'), b.mats[0], 0, 7.5, 0);
+  cone.position.y = 5.5;
+  const shM = new THREE.MeshBasicMaterial({ color: 0x0a1420, transparent: true, opacity: 0.55, depthWrite: false });
+  const sh = new THREE.Mesh(BAT_SHADOW_GEO, shM);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(0.5);
+  grp.add(cone, sh); b.scr.group.add(grp);
+  b.icicles.push({ grp, cone, sh, wx, wz, t: 1.15, maxT: 1.15 });
+}
+function updOso(b, dt) {
+  const p = S.p, scr = S.screen, t = timeU.value;
+  b.flash = Math.max(0, b.flash - dt); b.vuln = false;
+  const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1;
+  const X0 = scr.ox + 2.4, X1 = scr.ox + SW - 2.4, Z0 = scr.oz + 2.4, Z1 = scr.oz + SH - 2.4;
+  if (b.state === 'dying') {
+    clearOsoIcicles(b);
+    b.t -= dt; b.g.rotation.y += dt * 11; b.g.scale.setScalar(Math.max(0.01, b.t / 2.2));
+    if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0x8fd8ff : 0xffffff, 2, 3);
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; guardianReward('oeste', false, true); }
+    return;
+  }
+  for (let i = b.icicles.length - 1; i >= 0; i--) {
+    const ic = b.icicles[i]; ic.t -= dt;
+    const u = clamp(1 - ic.t / ic.maxT, 0, 1);
+    ic.cone.position.y = lerp(5.5, -1.3, u * u);
+    ic.sh.scale.setScalar(lerp(0.45, 1.35, u));
+    if (ic.t <= 0) {
+      sfx.hit(); burst(ic.wx, 0.25, ic.wz, 0xbfe9ff, 7, 2.8);
+      if (hyp(p.x - ic.wx, p.z - ic.wz) < 1.0) hurtPlayer(2, ic.wx, ic.wz, false);
+      if (b.state !== 'stun' && hyp(b.x - ic.wx, b.z - ic.wz) < 1.65) {
+        b.state = 'stun'; b.sub = 0; b.t = 3.2; sfx.bonk(); S.shake = 0.35;
+        burst(b.x, 1.4, b.z, 0xbfe9ff, 10, 3.2);
+      }
+      scr.group.remove(ic.grp); ic.sh.material.dispose(); b.icicles.splice(i, 1);
+    }
+  }
+  b.t -= dt;
+  const phase2 = b.hp <= b.maxHp / 2;
+  let poseArg = { on: false, t: 0 };
+  if (b.state === 'intro') { if (b.t <= 0) { b.state = 'idle'; b.t = 0.8; } }
+  else if (b.state === 'idle' || b.state === 'chase') {
+    b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 4);
+    const sp = (b.state === 'chase' ? 2.6 : 1.7) * (phase2 ? 1.2 : 1);
+    if (d > 1.2) { b.x = clamp(b.x + Math.sin(b.dir) * sp * dt, X0, X1); b.z = clamp(b.z + Math.cos(b.dir) * sp * dt, Z0, Z1); }
+    if (b.t <= 0) { b.state = 'stomp'; b.sub = 0; b.t = 0.55; sfx.roar(); }
+  } else if (b.state === 'stomp') {
+    if (b.sub === 0) {
+      b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 5);
+      poseArg = { on: true, t: 0.5 * clamp(1 - b.t / 0.55, 0, 1) };
+      if (b.t <= 0) { b.sub = 1; b.t = 0.35; }
+    } else if (b.sub === 1) {
+      poseArg = { on: true, t: 1.6 + 0.3 * clamp(1 - b.t / 0.35, 0, 1) };
+      if (b.t <= 0) {
+        b.sub = 2; b.t = 0.9; sfx.slam(); S.shake = 0.5;
+        ringFx(b.x, b.z, 2.2, 0xdff4ff); burst(b.x, 0.25, b.z, 0xe9f1fc, 10, 3.2);
+        if (d < 2.2) hurtPlayer(2, b.x, b.z, false);
+        const n = phase2 ? 5 : 3;
+        spawnOsoIcicle(b, clamp(p.x, X0, X1), clamp(p.z, Z0, Z1));
+        for (let i = 1; i < n; i++) spawnOsoIcicle(b, lerp(X0, X1, Math.random()), lerp(Z0, Z1, Math.random()));
+      }
+    } else {
+      poseArg = { on: true, t: 2.0 + 0.9 * clamp(1 - b.t / 0.9, 0, 1) };
+      if (b.t <= 0) { b.state = 'chase'; b.t = phase2 ? 2.0 : 2.5; }
+    }
+  } else if (b.state === 'stun') {
+    b.vuln = true;
+    b.g.rotation.z = Math.sin(t * 10) * 0.07;
+    if (b.t <= 0) { b.g.rotation.z = 0; b.state = 'idle'; b.t = 0.8; }
+  }
+  if (d < b.r + p.r + 0.01) {
+    const R = b.r + p.r + 0.01, ux = dx / d, uz = dz / d;
+    for (const a of [0, 0.5, -0.5, 1.05, -1.05, 1.57, -1.57]) {
+      const c = Math.cos(a), s = Math.sin(a), tx = b.x + (ux * c - uz * s) * R, tz = b.z + (ux * s + uz * c) * R;
+      if (freeAt(tx, tz, p.r)) { const k = Math.min(1, 0.12 / Math.max(1e-4, hyp(tx - p.x, tz - p.z))); moveEnt(p, (tx - p.x) * k, (tz - p.z) * k); break; }
+    }
+    if (b.state !== 'stun') hurtPlayer(1, b.x, b.z);
+  }
+  b.pose(t, poseArg);
+  b.eyes.scale.y = lerp(b.eyes.scale.y, t % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+  b.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); b.root.rotation.y = turn(b.root.rotation.y, b.dir, dt * 6);
+  glow(b.mats, b.flash > 0 ? 0xffffff : 0x000000, b.flash > 0 ? 0.9 : 0);
+  if (b.flash <= 0) { b.mats[0].emissive.setHex(0xffd23c); b.mats[0].emissiveIntensity = b.vuln ? 0.25 + 0.18 * Math.sin(t * 9) : 0; }
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+}
+function hitOso(b, dmg) {
+  damageEnemy(b, dmg, 0, 0, true);
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  if (b.dead) {
+    clearOsoIcicles(b);
+    b.state = 'dying'; b.t = 2.2; b.mark.visible = false; sfx.roar(); S.shake = 0.7;
+    S.flags.osoDead = true;
+    if (b.duel) grantPacifico('oeste');
+    $('bossbar').classList.add('hidden');
+    setLook(b.scr); Sound.play(THEMES[b.scr.kind].song);
+    for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false);
+    for (const q of S.proj) q.life = 0;
+    saveGame();
+  }
+}
+
 // One entry per boss: the name on the bar, the flag that keeps him from coming back, and how to build him.
 const BOSSES = {
   rey: { name: 'REY GLOOMCROWN', flag: 'bossDead', make: makeBoss },
   baron: { name: 'BARÓN CORNAMUSGO', flag: 'ramDead', make: makeBaron },
   escorpion: { name: 'ESCORPIÓN DE LAS DUNAS', flag: 'escorpionDead', make: makeEscorpion },
+  oso: { name: 'OSO DE LA MONTAÑA', flag: 'osoDead', make: makeOso },
 };
 const bossAlive = (s) => !!s.bossKind && !S.flags[BOSSES[s.bossKind].flag];   // a beaten boss leaves his room an ordinary dungeon
 function idleBoss(b) {   // waiting in a neighbouring screen: blinks and sways his crown, nothing else
@@ -332,7 +457,8 @@ function returnToVillage(gemKey = 'selva') {   // al vencer o calmar a un Guardi
     sfx.seal();
     const msg = gemKey === 'selva'
       ? '¡La gema verde brilla en la fuente! Se abrieron los otros portales.'
-      : '¡La gema amarilla brilla en la fuente!';
+      : gemKey === 'desierto' ? '¡La gema amarilla brilla en la fuente!'
+      : '¡La gema celeste brilla en la fuente!';
     toast(msg, 3.4);
   } };
 }
@@ -342,7 +468,7 @@ function guardianReward(rid, pacifico, fought = !pacifico) {
   S.flags[g.bossFlag] = true;
   if (rid === 'este') S.flags.ambar = true;
   if (pacifico) grantPacifico(rid);
-  if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+  if (b) { if (b.icicles) clearOsoIcicles(b); s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
   $('bossbar').classList.add('hidden');
   for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); freeEnemy(e); }
   s.enemies.length = 0;

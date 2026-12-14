@@ -179,6 +179,9 @@ function buildHouseInterior() {
   if (S && S.flags && S.flags.brujula) {
     const br = buildBrujulaProp(); br.position.set(0.32, 0.805, 0.14); houseScene.add(br);
   }
+  if (S && S.flags && S.flags.silbato) {
+    const sb = buildSilbato(); sb.position.set(0.05, 0.805, 0.56); houseScene.add(sb);
+  }
   houseCam = new THREE.PerspectiveCamera(FOV, camera.aspect, 0.1, 100);
 }
 function disposeHouse() {
