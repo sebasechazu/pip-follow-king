@@ -30,6 +30,11 @@ const REGION_MISSIONS = {
     { texto: 'Abrí la puerta del templo', hecha: (f) => f.door || f.bossDead },
     { texto: 'Vencé al Rey Gloomcrown', hecha: (f) => f.bossDead },
   ],
+  este: [
+    { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.doorEste || f.escorpionDead },
+    { texto: 'Abrí la puerta de la pirámide', hecha: (f) => f.doorEste || f.escorpionDead },
+    { texto: 'Vencé al Escorpión', hecha: (f) => f.escorpionDead },
+  ],
 };
 function objective() {
   const f = S.flags, p = S.p, rid = S.region ? S.region.id : 'centro';

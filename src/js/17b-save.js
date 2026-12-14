@@ -122,7 +122,7 @@ function applyRegionState(st) {   // aplica a la región armada lo que se conser
     for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
     for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
     if (s.portal) setPortal(s, s.region !== 'centro' || (s.portal.region === 'selva' ? (st.seal === true || !!S.flags.quest || !!S.flags.bossDead) : !!S.flags.bossDead));   // norte: sello/Marla; los otros tres se abren al vencer o calmar al Rey; en regiones exteriores siempre abierto para volver
-    if (s.clueMesh && S.flags.panuelo) { s.group.remove(s.clueMesh); s.clueMesh = null; }
+    if (s.clueMesh && S.flags[s.clueMesh.userData.flag || 'panuelo']) { s.group.remove(s.clueMesh); s.clueMesh = null; }
     if (s.fountain) syncFountain(s);
     if (gates.has(s.id)) solvePuzzle(s);
     else {

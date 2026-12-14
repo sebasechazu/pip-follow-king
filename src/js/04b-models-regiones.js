@@ -195,7 +195,7 @@ function buildEscarabajo() {   // escarabajo de caparazón oscuro y brillante co
     legs.scale.setScalar(1 - k * 0.95); ants.forEach((an) => an.scale.setScalar(1 - k * 0.95));
     body.position.z = z; body.rotation.x = z / 0.27;
   };
-  return { root, g, eyes, mats, pose, color: shell };
+  return { root, g, body, legs, ants, eyes, mats, pose, color: shell };
 }
 
 function buildMomia() {   // momia de vendas claras con franjas, ojos que brillan y brazos adelante: se tambalea y, en el ataque, se desarma en vendas y se rearma
@@ -222,7 +222,7 @@ function buildMomia() {   // momia de vendas claras con franjas, ojos que brilla
     parts.forEach((q, i) => { q.p.position.set(q.x + q.dx * e, q.y + q.dy * e, q.z + q.dz * e); q.p.rotation.set(e * (i + 1) * 0.5, e * (i % 3) * 0.9, e * (i % 2 ? 1.2 : -0.8)); });
     if (!a.on) { armL.rotation.x += Math.sin(t * 2.2) * 0.15; armR.rotation.x += Math.sin(t * 2.2 + 1.3) * 0.15; }
   };
-  return { root, g, eyes, mats, pose, color: band };
+  return { root, g, parts, armL, armR, eyes, mats, pose, color: band };
 }
 
 function buildPinguino() {   // pingüino negro y blanco con pico naranja: se balancea y, en el ataque, se echa panza abajo y se desliza
@@ -342,7 +342,7 @@ function buildEscorpion() {   // escorpión de arena y ocre: pinzas grandes, och
     claws.forEach(({ o, h, s: sd }, i) => { o.rotation.y = sd * (a.on ? lerp(0.3, 0.6, s) : 0.3 + Math.sin(t * 2.2 + i * 2) * 0.08); h.rotation.y = a.on ? -0.08 : -0.3 - Math.max(0, Math.sin(t * 2.2 + i * 2)) * 0.4; });
     ring.visible = a.on; ring.scale.setScalar(lerp(0.3, 1, clamp(a.t / 0.45, 0, 1)));
   };
-  return { root, g, eyes, mats, pose, color: arena };
+  return { root, g, tA, tB, tC, claws, ring, eyes, mats, pose, color: arena };
 }
 
 function buildOso() {   // oso polar corpulento, en cuatro patas; en el ataque se para en dos patas y da un pisotón. Al lado cuelga una estalactita de hielo con su sombra redonda en el piso
@@ -896,6 +896,16 @@ function buildPanueloProp() {
   m.rotation.y = -0.7; g.add(m);
   return g;
 }
+function brujulaGeo() {
+  return partGeo('m5-brujula', () => new Builder()
+    .add(GEO.cyl, 0xc9a03d, 0, 0.07, 0, 0.29, 0.14, 0.29)
+    .add(GEO.cyl, 0xf4ecd8, 0, 0.15, 0, 0.23, 0.03, 0.23)
+    .add(GEO.box, 0xd63b3b, 0, 0.175, 0, 0.34, 0.02, 0.04, 0, 0, 0.7)
+    .add(GEO.tor, 0xc9a03d, 0, 0.2, -0.24, 0.08, 0.08, 0.05, 0, Math.PI / 2));
+}
+function buildBrujulaProp() {
+  const g = new THREE.Group(); g.add(piece(brujulaGeo(), MAT.static)); return g;
+}
 // Las pistas del papá: un pañuelo, una brújula, una página de la nota y su silbato, del mismo tamaño para que se reconozcan.
 function buildPistasPapa() {
   const root = new THREE.Group(), M = enemyMat();
@@ -903,11 +913,7 @@ function buildPistasPapa() {
   panuelo.add(piece(panueloGeo(), M));
   root.add(panuelo);
   const brujula = new THREE.Group(); brujula.position.set(-0.45, 0, 0);
-  brujula.add(piece(partGeo('m5-brujula', () => new Builder()
-    .add(GEO.cyl, 0xc9a03d, 0, 0.07, 0, 0.29, 0.14, 0.29)
-    .add(GEO.cyl, 0xf4ecd8, 0, 0.15, 0, 0.23, 0.03, 0.23)
-    .add(GEO.box, 0xd63b3b, 0, 0.175, 0, 0.34, 0.02, 0.04, 0, 0, 0.7)
-    .add(GEO.tor, 0xc9a03d, 0, 0.2, -0.24, 0.08, 0.08, 0.05, 0, Math.PI / 2)), M));
+  brujula.add(piece(brujulaGeo(), M));
   root.add(brujula);
   const pagina = new THREE.Group(); pagina.position.set(1.35, 0, 0);
   const hoja = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.66), new THREE.MeshStandardMaterial({ map: texNota(), roughness: 0.9 }));

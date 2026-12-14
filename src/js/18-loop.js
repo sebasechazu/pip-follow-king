@@ -24,7 +24,10 @@ function animateWorld(dt) {
     q.f.scale.y = q.sy * (1 + Math.sin(t * 13 + q.f.position.x) * 0.16); q.f2.scale.y = q.sy2 * (1 + Math.sin(t * 19 + q.f.position.x * 2) * 0.22); q.f2.rotation.y += dt * 2.5;
     q.glow.scale.setScalar(q.gs * (1 + Math.sin(t * 9 + q.f.position.x) * 0.1));
   }
-  for (const g of scr.gates) if (g.open && g.sink < 1) { g.sink = Math.min(1, g.sink + dt * 1.1); g.mesh.position.y = -1.25 * g.sink; if (g.sink >= 1) g.mesh.visible = false; }
+  for (const s of S.screens) if (s.group.visible) for (const g of s.gates) {
+    if (g.open && g.sink < 1) { g.sink = Math.min(1, g.sink + dt * 1.6); g.mesh.position.y = -1.25 * g.sink; if (g.sink >= 1) g.mesh.visible = false; }
+    else if (!g.open && g.sink > 0) { g.mesh.visible = true; g.sink = Math.max(0, g.sink - dt * 2.4); g.mesh.position.y = -1.25 * g.sink; }
+  }
   for (const d of scr.doors) if (d.open && d.sink < 1) { d.sink = Math.min(1, d.sink + dt * 1.1); d.mesh.position.y = -1.6 * d.sink; if (d.sink >= 1) d.mesh.visible = false; }
   for (const c of scr.chests) { const { lid, glint } = c.mesh.userData; lid.rotation.x = lerp(lid.rotation.x, c.open ? -1.9 : 0, 1 - Math.exp(-8 * dt)); glint.visible = !c.open; }
   for (const b of scr.blocks) {
@@ -247,7 +250,7 @@ function update(dt) {
   updateEnemies(dt);
   updateProjectiles(dt);
   updateItems(dt);
-  updatePlates();
+  updatePlates(dt);
   updateInteraction();
   const p = S.p, scr = S.screen;   // crossing an edge moves to the next screen; the camera just keeps following Pip
   const hd = scr.interact.find(it => it.kind === 'houseDoor');
@@ -283,7 +286,9 @@ function stepFade(dt) {
     f.done = true;
     const from = S.screen; let ns = f.to;
     if (!ns.group) { armRegion(ns.region); ns = S.screens.find(s => s.id === ns.id); }   // cruce de región: se suelta una y se arma la otra con la pantalla en negro
-    if (f.at) { p.x = ns.ox + f.at[0] + 0.5; p.z = ns.oz + f.at[1] + 0.5; } else p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9;   // at: casilla de llegada de un portal
+    if (f.at) { p.x = ns.ox + f.at[0] + 0.5; p.z = ns.oz + f.at[1] + 0.5; }
+    else if (ns.sx !== from.sx) p.x = ns.ox < from.ox ? ns.ox + SW - 0.9 : ns.ox + 0.9;
+    else p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9;   // at: casilla de llegada de un portal
     if (f.dir !== undefined) { p.dir = f.dir; p.root.rotation.y = f.dir; }
     p.kx = p.kz = 0; p.dash = 0;
     p.root.position.set(p.x, 0, p.z);

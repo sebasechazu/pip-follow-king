@@ -10,7 +10,10 @@ const ENEMY_TYPES = {
   5: { build: buildShielder, update: updShielder, r: 0.38, hp: 3, spin: 0, guard: (e, nx, nz) => -(Math.sin(e.dir) * nx + Math.cos(e.dir) * nz) / (hyp(nx, nz) || 1) > 0.25 },
   6: { build: buildSpider, update: updSpider, r: 0.46, hp: 2, miniR: 0.24, split: true },
   7: { build: buildMono, update: updMono, r: 0.34, hp: 2 },
-  8: { build: buildSerpiente, update: updSerpiente, r: 0.34, hp: 1 },
+  8:   { build: buildSerpiente, update: updSerpiente, r: 0.34, hp: 1 },
+  9: { build: buildEscarabajo, update: updEscarabajo, r: 0.42, hp: 3,
+    guard: (e, nx, nz) => e.state !== 'stun' && -(Math.sin(e.dir) * nx + Math.cos(e.dir) * nz) / (hyp(nx, nz) || 1) > 0.35 },
+  Z: { build: buildMomia, update: updMomia, r: 0.36, hp: 3, rearm: true },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
 const GUARDIAN_REGIONS = {
@@ -62,6 +65,7 @@ function sleepHitEnemy(e, nx, nz) {
   if (e.flash > 0 || e.dead || e.peace !== 'hostile') return;
   const d = hyp(nx, nz) || 1, t = ENEMY_TYPES[e.type];
   if (t.guard && t.guard(e, nx, nz)) { sfx.tink(); burst(e.x - nx / d * 0.4, 0.6, e.z - nz / d * 0.4, 0xffffff, 4, 2); return; }
+  if (e.type === 'Z' && e.state === 'pile') e.sleepHp = 1;
   e.sleepHp -= 1; e.flash = 0.14; sfx.bonk(); burst(e.x, 0.5, e.z, 0xdff6ff, 4, 2);
   e.kx = nx / d * 5; e.kz = nz / d * 5;
   if (e.sleepHp <= 0) putToSleep(e);
@@ -70,6 +74,8 @@ function resetEnemyPose(e) {
   if (e.pose) e.pose(0, { on: false, t: 0 });
   if (e.enMano) e.enMano.visible = true;
   if (e.neck) e.g.scale.setScalar(1);
+  if (e.body && e.ants) { e.body.position.set(0, 0.3, 0); e.body.rotation.set(0, 0, 0); e.legs.scale.setScalar(1); e.ants.forEach(a => a.scale.setScalar(1)); }
+  if (e.parts) { e.parts.forEach(q => { q.p.position.set(q.x, q.y, q.z); q.p.rotation.set(0, 0, 0); }); e.g.rotation.set(0, 0, 0); }
 }
 function putToSleep(e) {
   clearPeaceExtras(e);
@@ -137,6 +143,11 @@ function damageEnemy(e, dmg, nx, nz, boss) {
   e.hp -= dmg; e.flash = 0.14; sfx.hit(); burst(e.x, 0.5, e.z, 0xffffff, 4, 2.5);
   if (!boss) { e.kx = nx / d * 7; e.kz = nz / d * 7; }
   if (e.hp <= 0) {
+    if (!boss && t.rearm && e.state !== 'pile') {
+      e.hp = 1; e.state = 'pile'; e.t = 3.2; e.kx = e.kz = 0;
+      sfx.hit(); burst(e.x, 0.45, e.z, e.color, 8, 2.8);
+      return;
+    }
     e.dead = true; e.dieT = 0.3; clearPeaceExtras(e); sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
     if (!boss && freeAt(e.x, e.z, 0.1)) { const r = Math.random(); if (r < 0.4) addItem(e.scr, 'coin', e.x, e.z); else if (r < 0.65 && S.p.hp < S.p.maxHp) addItem(e.scr, 'heart', e.x, e.z); }
     if (!boss && t.split && !e.mini) splitSpider(e);
@@ -156,6 +167,10 @@ function animateJungleCalm(e) {
     e.g.scale.setScalar(1);
     e.neck.scale.y = 1; e.neck.position.z = 0; e.neck.rotation.set(0.15, Math.sin(e.ph * 0.5) * 0.35, 0);
     e.jaw.rotation.x = 0; e.tongueM.scale.z = 0.5 + Math.max(0, Math.sin(e.ph * 2.2)) * 0.5;
+  } else if (e.type === 9) {
+    e.ants.forEach((an, i) => an.rotation.set(Math.sin(e.ph * 1.4 + i * 2) * 0.25, 0, Math.sin(e.ph + i) * 0.2));
+  } else if (e.type === 'Z') {
+    e.g.rotation.set(0, 0, Math.sin(e.ph * 0.6) * 0.08);
   }
 }
 function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes and blinks; harmless until its screen is the current one
@@ -434,6 +449,75 @@ function updSerpiente(e, dt) {
     if (res === 'blocked' && e.state === 'bite') { e.state = 'cool'; e.t = 0.7; e.kx = -e.cx * 6; e.kz = -e.cz * 6; }
   }
   e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.2 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Escarabajo (Desierto): caparazón frontal duro (se le pega de costado o aturdido); rueda en línea recta.
+function updEscarabajo(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, t = timeU.value;
+  e.cd -= dt;
+  if (e.state === 'wind') {
+    e.t -= dt; e.dir = Math.atan2(dx, dz);
+    const k = clamp(1 - e.t / 0.55, 0, 1);
+    e.legs.scale.setScalar(1 - k * 0.92); e.ants.forEach(a => a.scale.setScalar(1 - k * 0.92));
+    e.body.position.x = Math.sin(t * 60) * 0.035;
+    if (e.t <= 0) { e.state = 'roll'; e.t = 1.1; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir); e.body.position.x = 0; }
+  } else if (e.state === 'roll') {
+    const ox = e.x, oz = e.z;
+    moveEnt(e, e.cx * 7.5 * dt, e.cz * 7.5 * dt);
+    e.t -= dt; e.body.rotation.x += dt * 16;
+    e.legs.scale.setScalar(0.08); e.ants.forEach(a => a.scale.setScalar(0.08));
+    if (hyp(e.x - ox, e.z - oz) < 7.5 * dt * 0.4 || e.t <= 0) {
+      e.state = 'stun'; e.t = 1.6; S.shake = Math.max(S.shake, 0.12);
+      burst(e.x + e.cx * 0.35, 0.3, e.z + e.cz * 0.35, 0xe6cb96, 5, 2.2);
+    }
+  } else if (e.state === 'stun') {
+    e.t -= dt; moveEnt(e, e.kx * dt, e.kz * dt);
+    e.body.rotation.x = lerp(e.body.rotation.x, 0, 1 - Math.exp(-10 * dt));
+    e.legs.scale.setScalar(1); e.ants.forEach(a => a.scale.setScalar(1));
+    e.g.rotation.z = Math.sin(t * 14) * 0.16;
+    if (e.t <= 0) { e.state = 'idle'; e.cd = 1.3; e.g.rotation.z = 0; e.body.rotation.x = 0; }
+  } else {
+    e.g.rotation.z = 0; e.body.rotation.x = 0; e.legs.scale.setScalar(1);
+    const ox = e.x, oz = e.z;
+    if (d < 8.5 && e.cd <= 0 && !p.dead) { e.state = 'wind'; e.t = 0.55; e.dir = Math.atan2(dx, dz); sfx.windup(); }
+    else {
+      if (d < 7.5 && !p.dead) e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 2.5);
+      else { e.t -= dt; if (e.t <= 0) { e.t = 1.5 + Math.random() * 2; e.dir = Math.random() * TAU; } }
+      moveEnt(e, (Math.sin(e.dir) * 0.95 + e.kx) * dt, (Math.cos(e.dir) * 0.95 + e.kz) * dt);
+      if (hyp(e.x - ox, e.z - oz) < 0.3 * dt && d >= 7.5) e.dir += Math.PI * 0.7;
+    }
+    e.ants.forEach((an, i) => { an.scale.setScalar(1); an.rotation.set(Math.sin(t * 5 + i * 2) * 0.3, 0, Math.sin(t * 3.3 + i) * 0.25); });
+  }
+  if (d < e.r + p.r + 0.05) {
+    const res = hurtPlayer(1, e.x, e.z);
+    if (e.state === 'roll' && res === 'blocked') { e.state = 'stun'; e.t = 1.6; e.kx = -e.cx * 6; e.kz = -e.cz * 6; }
+  }
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (t + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Momia (Desierto): lenta; si baja a 0 sin rematarla cae desarmada en vendas y se rearma a los 3,2 s.
+function updMomia(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, t = timeU.value;
+  if (e.state === 'pile') {
+    e.t -= dt;
+    const spread = e.t < 0.8 ? clamp(e.t / 0.8, 0, 1) : 1;
+    e.g.rotation.set(0, 0, e.t < 0.8 ? Math.sin(t * 35) * 0.06 : 0);
+    e.parts.forEach((q, i) => {
+      q.p.position.set(q.x + q.dx * spread, Math.max(0.06, q.y * (1 - spread * 0.72) + q.dy * spread * 0.25), q.z + q.dz * spread);
+      q.p.rotation.set(spread * (i + 1) * 0.5, spread * (i % 3) * 0.9, spread * (i % 2 ? 1.2 : -0.8));
+    });
+    if (e.t <= 0) {
+      e.state = 'idle'; e.hp = 2; e.flash = 0.2; resetEnemyPose(e);
+      sfx.windup(); burst(e.x, 0.5, e.z, e.color, 6, 2);
+    }
+    return;
+  }
+  let k = 0;
+  if (d < 8.5 && !p.dead) { e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 3.5); k = 1.15; }
+  else { e.t -= dt; if (e.t <= 0) { e.t = 1.6 + Math.random() * 2; e.dir = Math.random() * TAU; e.wander = Math.random() < 0.55; } k = e.wander ? 0.5 : 0; }
+  moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.ph += dt * (k ? 4.5 : 2.2);
+  e.g.rotation.set(Math.sin(e.ph + 1) * 0.04, 0, Math.sin(e.ph) * 0.12);
+  e.armL.rotation.x = Math.sin(e.ph * 1.3) * 0.18; e.armR.rotation.x = Math.sin(e.ph * 1.3 + 1.3) * 0.18;
 }
 function shootCoco(sx, sz, tx, tz) {
   const grp = new THREE.Group(); grp.position.set(sx, 0, sz);

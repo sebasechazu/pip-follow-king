@@ -101,10 +101,135 @@ function hitBaron(b, dmg) {
   }
 }
 
+// ---- boss 3: Escorpión de las dunas (Pirámide, Este) ----
+// Se entierra y sale debajo de Pip (avisa con anillo en el piso), clava la cola y queda trabado (vulnerable 2,6 s).
+// Al 50 % de vida arma tormenta de arena entre ciclos.
+function makeEscorpion(scr) {
+  const m = buildEscorpion();
+  m.ring.visible = false;
+  const b = { ...m, isBoss: true, scr, x: scr.ox + 10.5, z: scr.oz + 6.5, r: 1.2, hp: 16, maxHp: 16, dir: 0, state: 'intro', sub: 0, t: 1.2, next: 'burrow', stormCd: 0, stormAngle: 0, duel: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0 };
+  b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xf2a03d, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+  b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
+  m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
+  b.name = BOSSES.escorpion.name; b.talk = true;
+  b.update = (dt) => updateEscorpion(b, dt);
+  b.idle = () => { b.pose(timeU.value, { on: false, t: 0 }); b.eyes.scale.y = timeU.value % 3.1 < 0.12 ? 0.15 : 1; };
+  b.hit = (dmg) => hitEscorpion(b, dmg);
+  return b;
+}
+function updateEscorpion(b, dt) {
+  const p = S.p, scr = S.screen, t = timeU.value;
+  b.flash = Math.max(0, b.flash - dt); b.vuln = false;
+  const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1;
+  const X0 = scr.ox + 2.3, X1 = scr.ox + SW - 2.3, Z0 = scr.oz + 2.3, Z1 = scr.oz + SH - 2.3;
+  if (b.state === 'dying') {
+    b.t -= dt; b.g.rotation.y += dt * 12; b.g.scale.setScalar(Math.max(0.01, b.t / 2.2));
+    if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0xf2a03d : 0xdcb46a, 2, 3);
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; guardianReward('este', !!b.duel, true); }
+    return;
+  }
+  b.t -= dt;
+  const phase2 = b.hp <= b.maxHp / 2;
+  let poseArg = { on: false, t: 0 };
+  if (b.state === 'intro') {
+    if (b.t <= 0) { b.state = 'idle'; b.t = 0.85; }
+  } else if (b.state === 'idle') {
+    b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 4.5);
+    if (b.t <= 0 && !p.dead) {
+      if (phase2 && b.stormCd <= 0) { b.state = 'storm'; b.sub = 0; b.t = 0.6; b.stormCd = 2; sfx.roar(); toast('¡Tormenta de arena!'); }
+      else { b.stormCd = Math.max(0, b.stormCd - 1); b.state = b.next; b.next = b.next === 'burrow' ? 'sting' : 'burrow'; b.sub = 0; b.t = b.state === 'burrow' ? 0.55 : 0.65; sfx.windup(); }
+    }
+  } else if (b.state === 'burrow') {
+    if (b.sub === 0) {
+      b.y = -2.2 * clamp(1 - b.t / 0.55, 0, 1);
+      if (Math.random() < 0.5) burst(b.x, 0.15, b.z, 0xdcb46a, 1, 2.2);
+      if (b.t <= 0) { b.sub = 1; b.t = 1.25; b.root.visible = false; b.tx = clamp(p.x, X0, X1); b.tz = clamp(p.z, Z0, Z1); }
+    } else if (b.sub === 1) {
+      if (b.t > 0.35) { b.tx = clamp(p.x, X0, X1); b.tz = clamp(p.z, Z0, Z1); }
+      if (b.t <= 0) {
+        b.sub = 2; b.t = 0.5; b.root.visible = true; b.x = b.tx; b.z = b.tz; b.y = 0;
+        b.dir = Math.atan2(p.x - b.x, p.z - b.z);
+        S.shake = 0.55; sfx.slam(); ringFx(b.x, b.z, 2.5, 0xf2a03d); burst(b.x, 0.3, b.z, 0xdcb46a, 14, 4);
+        if (hyp(p.x - b.x, p.z - b.z) < 2.2) hurtPlayer(2, b.x, b.z, true);
+      }
+    } else {
+      b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 6);
+      if (b.t <= 0) { b.state = 'sting'; b.sub = 0; b.t = 0.6; sfx.windup(); }
+    }
+  } else if (b.state === 'sting') {
+    if (b.sub === 0) {
+      b.dir = turn(b.dir, Math.atan2(dx, dz), dt * 6);
+      poseArg = { on: true, t: 0.2 * clamp(1 - b.t / 0.65, 0, 1) };
+      if (b.t <= 0) { b.sub = 1; b.t = 0.2; }
+    } else if (b.sub === 1) {
+      poseArg = { on: true, t: 0.25 + 0.2 * clamp(1 - b.t / 0.2, 0, 1) };
+      if (b.t <= 0) {
+        b.sub = 2; b.t = 2.6; sfx.slam(); S.shake = 0.35;
+        const sx = b.x + Math.sin(b.dir) * 1.7, sz = b.z + Math.cos(b.dir) * 1.7;
+        ringFx(sx, sz, 1.5, 0xff5a2e); burst(sx, 0.25, sz, 0xf2a03d, 8, 3);
+        if (hyp(p.x - sx, p.z - sz) < 1.45) hurtPlayer(2, b.x, b.z, false);
+      }
+    } else {
+      b.vuln = true;
+      poseArg = { on: true, t: 0.6 };
+      b.g.rotation.z = Math.sin(t * 10) * 0.05;
+      if (b.t <= 0) { b.g.rotation.z = 0; b.state = 'idle'; b.t = phase2 ? 0.55 : 0.8; }
+    }
+  } else if (b.state === 'storm') {
+    if (b.sub === 0) {
+      if (b.t <= 0) { b.sub = 1; b.t = 2.6; b.stormAngle = 0; b.volleys = 0; }
+    } else if (b.sub === 1) {
+      b.dir += dt * 7; b.stormAngle -= dt * 0.65;
+      if (b.stormAngle <= 0) {
+        b.stormAngle = 0.65; b.volleys++;
+        for (let k = 0; k < 8; k++) { const a = b.volleys * 0.4 + k / 8 * TAU; shoot(b.x + Math.sin(a) * 1.2, b.z + Math.cos(a) * 1.2, a, 4.2, 0.2, 1, 0xe6cb96); }
+        burst(b.x, 0.7, b.z, 0xe6cb96, 8, 3.5); sfx.shoot();
+      }
+      if (b.t <= 0) { b.sub = 2; b.t = 1.6; }
+    } else {
+      b.vuln = true;
+      b.g.rotation.z = Math.sin(t * 12) * 0.1;
+      if (b.t <= 0) { b.g.rotation.z = 0; b.state = 'idle'; b.t = 0.7; }
+    }
+  }
+  if (b.root.visible && b.y > -0.5 && d < b.r + p.r + 0.01) {
+    const R = b.r + p.r + 0.01, ux = dx / d, uz = dz / d;
+    for (const a of [0, 0.5, -0.5, 1.05, -1.05, 1.57, -1.57]) {
+      const c = Math.cos(a), s = Math.sin(a), tx = b.x + (ux * c - uz * s) * R, tz = b.z + (ux * s + uz * c) * R;
+      if (freeAt(tx, tz, p.r)) { const k = Math.min(1, 0.12 / Math.max(1e-4, hyp(tx - p.x, tz - p.z))); moveEnt(p, (tx - p.x) * k, (tz - p.z) * k); break; }
+    }
+    if (b.state !== 'sting' || b.sub !== 2) hurtPlayer(1, b.x, b.z);
+  }
+  b.pose(t, poseArg);
+  b.ring.visible = false;
+  b.eyes.scale.y = lerp(b.eyes.scale.y, t % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+  b.root.position.set(b.x - scr.ox, b.y, b.z - scr.oz); b.root.rotation.y = turn(b.root.rotation.y, b.dir, dt * 8);
+  glow(b.mats, b.flash > 0 ? 0xffffff : 0x000000, b.flash > 0 ? 0.9 : 0);
+  if (b.flash <= 0) { b.mats[0].emissive.setHex(0xffd23c); b.mats[0].emissiveIntensity = b.vuln ? 0.25 + 0.18 * Math.sin(t * 9) : 0; }
+  b.mark.visible = b.state === 'burrow' && b.sub === 1;
+  if (b.mark.visible) { b.mark.position.set(b.tx, 0.1, b.tz); b.mark.scale.setScalar(2.2 + 0.15 * Math.sin(t * 20)); }
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+}
+function hitEscorpion(b, dmg) {
+  damageEnemy(b, dmg, 0, 0, true);
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  if (b.dead) {
+    b.state = 'dying'; b.t = 2.2; b.mark.visible = false; b.root.visible = true; b.y = 0; sfx.roar(); S.shake = 0.7;
+    S.flags.escorpionDead = true; S.flags.ambar = true;
+    if (b.duel) grantPacifico('este');
+    $('bossbar').classList.add('hidden');
+    setLook(b.scr); Sound.play(THEMES[b.scr.kind].song);
+    for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false);
+    for (const q of S.proj) q.life = 0;
+    saveGame();
+  }
+}
+
 // One entry per boss: the name on the bar, the flag that keeps him from coming back, and how to build him.
 const BOSSES = {
   rey: { name: 'REY GLOOMCROWN', flag: 'bossDead', make: makeBoss },
   baron: { name: 'BARÓN CORNAMUSGO', flag: 'ramDead', make: makeBaron },
+  escorpion: { name: 'ESCORPIÓN DE LAS DUNAS', flag: 'escorpionDead', make: makeEscorpion },
 };
 const bossAlive = (s) => !!s.bossKind && !S.flags[BOSSES[s.bossKind].flag];   // a beaten boss leaves his room an ordinary dungeon
 function idleBoss(b) {   // waiting in a neighbouring screen: blinks and sways his crown, nothing else
@@ -200,26 +325,40 @@ function hitBoss(b, dmg) {
     saveGame();
   }
 }
-function returnToVillage() {   // al vencer o calmar al Rey, Pip vuelve a la plaza frente a la fuente con la gema encendida y los otros portales abiertos
+function returnToVillage(gemKey = 'selva') {   // al vencer o calmar a un Guardián, Pip vuelve a la plaza frente a la fuente con la gema encendida
   S.fade = { t: 0, to: SCREENS.find(d => d.id === 'V'), done: false, at: [10, 9], dir: Math.PI, after() {
-    const f = S.screen.fountains[0];
-    if (f) { burst(f.x, 1.0, f.z, REGION_COLORS.selva, 16, 3.5); ringFx(f.x, f.z, 2.2, REGION_COLORS.selva); }
-    sfx.seal(); toast('¡La gema verde brilla en la fuente! Se abrieron los otros portales.', 3.4);
+    const f = S.screen.fountains[0], col = REGION_COLORS[gemKey] || REGION_COLORS.selva;
+    if (f) { burst(f.x, 1.0, f.z, col, 16, 3.5); ringFx(f.x, f.z, 2.2, col); }
+    sfx.seal();
+    const msg = gemKey === 'selva'
+      ? '¡La gema verde brilla en la fuente! Se abrieron los otros portales.'
+      : '¡La gema amarilla brilla en la fuente!';
+    toast(msg, 3.4);
   } };
 }
-function kingReward(pacifico, fought = !pacifico) {   // vencer o calmar al Rey ya no termina el juego: da la gema verde, habilita el dash y vuelve al pueblo
+function guardianReward(rid, pacifico, fought = !pacifico) {
   const s = S.screen, b = s.boss;
-  S.flags.bossDead = true;
-  if (pacifico) grantPacifico('norte');
+  const g = GUARDIAN_REGIONS[rid] || GUARDIAN_REGIONS.norte;
+  S.flags[g.bossFlag] = true;
+  if (rid === 'este') S.flags.ambar = true;
+  if (pacifico) grantPacifico(rid);
   if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
   $('bossbar').classList.add('hidden');
   for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); freeEnemy(e); }
   s.enemies.length = 0;
   setLook(s); Sound.play(THEMES[s.kind].song);
   sfx.win(); updateHUD(); setObjective(); saveGame();
+  if (rid === 'este') {
+    const lines = ['¡Ganaste la gema amarilla! ¡Y encontraste ámbar!'];
+    if (pacifico) lines.push('¡Hay ropa nueva en la tienda de Mila!');
+    const premio = () => say('¡Premio!', lines, () => returnToVillage('desierto'));
+    if (fought) say('Escorpión', ['Ssss… ganaste. La gema es tuya.'], premio); else premio();
+    return;
+  }
   const lines = ['¡Ganaste la gema verde!', '¡Aprendiste el Súper Salto Rápido! Apretá el botón nuevo.'];
   if (pacifico) lines.push('¡Hay ropa nueva en la tienda de Mila!');
-  const premio = () => say('¡Premio!', lines, returnToVillage);
+  const premio = () => say('¡Premio!', lines, () => returnToVillage('selva'));
   if (fought) say('Rey Gloomcrown', ['Está bien, me ganaste. Tomá la gema.'], premio); else premio();
 }
+const kingReward = (pacifico, fought = !pacifico) => guardianReward('norte', pacifico, fought);
 

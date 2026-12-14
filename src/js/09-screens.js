@@ -62,6 +62,11 @@ function enterScreen(scr, instant) {
   Sound.play(THEMES[bossAlive(scr) ? 'boss' : scr.kind].song);
   if (scr.entered) S.flags.entered = true;
   if (scr.selvaEntry) S.flags.selva = true;
+  if (scr.timedPlates.length && !scr.solved) {
+    const nearGate = scr.gates.some(g => hyp(S.p.x - g.x, S.p.z - g.z) < 1.5);
+    scr.gateTimer = nearGate ? Math.max(scr.gateTimer, 1.8) : 0; setTimedGate(scr, nearGate);
+    if (instant) for (const g of scr.gates) { g.sink = nearGate ? 1 : 0; g.mesh.visible = !nearGate; g.mesh.position.y = nearGate ? -1.25 : 0; }
+  }
   if (instant) S.cam.snap = true;   // a teleport (tp, continue, respawn) moves the camera with Pip; walking across an edge glides
   showOnly(scr);
   S.solids = S.screens.filter(s => s.group.visible).flatMap(s => [...s.npcs, ...s.chests, ...s.signs, ...s.blocks, ...s.props]);   // what is in view collides, border or no border

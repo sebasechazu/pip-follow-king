@@ -29,12 +29,15 @@ function mmPunto(g, cx, cy, r, color, borde) {
 function minimapaTerreno(g, W, H) {   // las pantallas: visitadas con su terreno, el resto oscuro; la actual con borde
   const { c, ox, oy, x0, z0, list } = minimapaGeo(W, H);
   for (const s of list) {
-    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c, vista = S.visited.includes(s.id), selva = s.kind === 'selva';
+    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c, vista = S.visited.includes(s.id), selva = s.kind === 'selva', des = s.kind === 'desierto', pir = s.kind === 'piramide';
     if (vista) {
       const m = mapaFilas(s), tw = c / SW, th = c / SH;   // una casilla es un rectángulo de color plano
       for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) {
         const ch = m[r][k];
-        g.fillStyle = selva && ch === '.' ? '#3b7a34' : selva && (ch === '#' || ch === 't') ? '#224d20' : (MAPA_COL[ch] || MAPA_COL['.']);
+        if (selva) g.fillStyle = ch === '.' ? '#3b7a34' : (ch === '#' || ch === 't') ? '#224d20' : (MAPA_COL[ch] || '#3b7a34');
+        else if (des) g.fillStyle = ch === '.' ? '#d9b574' : ch === ',' ? '#b88b4a' : ch === 'b' ? '#8a7a3a' : (ch === '#' || ch === 't' || ch === 'r') ? '#9c6638' : (MAPA_COL[ch] || '#d9b574');
+        else if (pir) g.fillStyle = ch === '#' ? '#5c4324' : ch === 'X' ? '#f2a03d' : ch === '.' ? '#8a6c44' : (MAPA_COL[ch] || '#8a6c44');
+        else g.fillStyle = MAPA_COL[ch] || MAPA_COL['.'];
         g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5);
       }
     } else { g.fillStyle = '#1b2030'; g.fillRect(x + 1, y + 1, c - 2, c - 2); }
@@ -104,7 +107,9 @@ function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
   });
   if (juego) {   // la región actual resaltada y las gemas (encendidas las de los jefes ya vencidos), en el hueco de arriba a la izquierda
     const rid = S.region ? S.region.id : 'centro';
-    const bloques = rid === 'norte' && S.screen ? (zoneOf(S.screen) === 1 ? [[7, 0, 3, 4]] : [[7, 4, 3, 3]]) : (REGION_BLOQUES[rid] || []);
+    const bloques = rid === 'norte' && S.screen ? (zoneOf(S.screen) === 1 ? [[7, 0, 3, 4]] : [[7, 4, 3, 3]])
+      : rid === 'este' && S.screen ? (zoneOf(S.screen) === 1 ? [[13, 7, 4, 3]] : [[10, 7, 3, 3]])
+      : (REGION_BLOQUES[rid] || []);
     for (const [x, y, w, h] of bloques) { g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(x), Y(y), w * c, h * c); }
     g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));
     const enc = gemasEncendidas();

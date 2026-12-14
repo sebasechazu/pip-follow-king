@@ -27,14 +27,15 @@ function addJungleTree(B, x, z, tall, rnd) {
 }
 
 function buildScreen(def, idx) {
-  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, clueMesh: null, boss: null, enemies: [] };
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], timedPlates: [], gateTimer: 0, gateBeep: 0, gateDur: def.gateTime || 4.0, gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, clueMesh: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
-  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon', selva = def.kind === 'selva';   // HB: houses (see-through material), DB: their doors (never cut)
+  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = isDungeon(def.kind), selva = def.kind === 'selva', desierto = def.kind === 'desierto', pir = def.kind === 'piramide';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
   const pRow = def.portal ? def.map.findIndex(r => r.includes('O')) : -1, pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla (solo en las pantallas con portal)
   const nearPortal = (x, z) => pCol >= 0 && ((x === pCol && Math.abs(z - pRow) <= 3) || (z === pRow && Math.abs(x - pCol) <= 3));   // alrededor del portal no hay ni árboles ni arbustos
   const mCol = (!dun && def.sz === 4) ? [...rows[0]].findIndex(ch => !SOLID_CH.has(ch)) : -1;   // boca del templo en el acantilado norte
   const nearMouth = (x, z) => mCol >= 0 && z <= 2 && Math.abs(x - mCol) <= 2;
+  const nearPirMouth = (x, z) => desierto && def.sx === 2 && x >= SW - 2 && Math.abs(z - 7) <= 2;
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
   // Mazmorra: qué casillas del muro norte llevan estatua y cuáles enredaderas, según la semilla de la pantalla, para que las 12 salas no salgan calcadas
@@ -57,15 +58,16 @@ function buildScreen(def, idx) {
     const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
     S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) && !(NPC_CH.has(ch) && !(ch === 'O' && def.portal)) ? 1 : 0;   // people walk around: they collide as entities, not as their start tile (pero O con portal sí es sólido)
     const put = (m) => { m.position.set(lx, 0, lz); scr.group.add(m); return m; };
-    if (ENEMY_CH.has(ch)) scr.spawns.push({ id: tileId(scr, wx, wz), type: +ch, x: wx, z: wz, left: 0 });   // any character with an entry in the enemy table
+    if (ENEMY_CH.has(ch)) scr.spawns.push({ id: tileId(scr, wx, wz), type: isNaN(+ch) ? ch : +ch, x: wx, z: wz, left: 0 });   // any character with an entry in the enemy table
     else switch (ch) {
       case 'P': S.start = { x: wx, z: wz }; break;
       case 'a': addItem(scr, 'acorn', wx, wz, true); break;
       case 'k': addItem(scr, 'key', wx, wz, true); break;
       case 'S': { put(plateBase()); const s = { gx, gz, x: wx, z: wz, pressed: false, mesh: put(mk(GEO.cyl, mat(0xe5484d), 0, 0.07, 0, 0.33, 0.12, 0.33)) }; s.mesh.castShadow = false; scr.switches.push(s); break; }
       case 'R': { put(plateBase()); const m = put(mk(GEO.cyl, mat(0x9c6ade), 0, 0.08, 0, 0.33, 0.14, 0.33)); m.castShadow = false; scr.resets.push({ gx, gz }); break; }
+      case 'X': { put(plateBase()); const m = put(mk(GEO.cyl, mat(0xf2a03d), 0, 0.07, 0, 0.34, 0.12, 0.34)); m.castShadow = false; scr.timedPlates.push({ gx, gz, x: wx, z: wz, mesh: m }); break; }
       case '#':
-        if (dun) {   // templo antiguo: sillares en el perímetro, columnas talladas adentro, estatuas, relieves y enredaderas según la semilla de la pantalla
+        if (dun) {   // templo antiguo / pirámide: sillares en el perímetro, columnas talladas adentro, estatuas, relieves y enredaderas (sin enredaderas ni musgo en pirámide)
           const low = walk(x, z - 1), h = low ? 0.45 : z === 0 ? 2.0 : 1.5, border = x === 0 || z === 0 || x === SW - 1 || z === SH - 1;   // el muro norte es más alto
           if (!border) templePillar(B, lx, lz, low, rnd);
           else {
@@ -77,23 +79,35 @@ function buildScreen(def, idx) {
               if (!low && rnd() < 0.13) templeRuin(B, lx, lz, h, rnd);
               if (z === 0 && !low && walk(x, 1) && x % 3 === 1) templeRelief(B, lx, lz, (x % 2) === 1, 1.05);
             }
-            if (!low && vinesN.has(x)) templeVines(B, lx, h, lz + 0.54, true, rnd);   // pocas y grandes
-            if (!low && x === 0 && vinesW.has(z)) templeVines(B, 1.04, h, lz, false, rnd);
-            if (!low && x === SW - 1 && vinesE.has(z)) templeVines(B, SW - 1.04, h, lz, false, rnd);
+            if (!pir) {
+              if (!low && vinesN.has(x)) templeVines(B, lx, h, lz + 0.54, true, rnd);
+              if (!low && x === 0 && vinesW.has(z)) templeVines(B, 1.04, h, lz, false, rnd);
+              if (!low && x === SW - 1 && vinesE.has(z)) templeVines(B, SW - 1.04, h, lz, false, rnd);
+              if (rnd() < 0.4) B.add(GEO.lump, T_MOSS[(rnd() * 3) | 0], lx + (rnd() - 0.5) * 0.7, low ? h + 0.15 : 0.05, lz + (low ? 0.1 : 0.47), 0.17, 0.06, 0.1, rnd() * 3);
+            } else if (rnd() < 0.35) {
+              B.add(GEO.lump, 0xd4ae6c, lx + (rnd() - 0.5) * 0.65, low ? h + 0.14 : 0.05, lz + (low ? 0.1 : 0.45), 0.2, 0.07, 0.14, rnd() * 3);
+            }
             if (rnd() < 0.3) B.add(GEO.lump, tStone(rnd), lx + (rnd() - 0.5) * 0.6, low ? h + 0.16 : 0.06, lz + (low ? 0 : 0.46), 0.11, 0.08, 0.1, rnd() * 3);   // escombro chico
-            if (rnd() < 0.4) B.add(GEO.lump, T_MOSS[(rnd() * 3) | 0], lx + (rnd() - 0.5) * 0.7, low ? h + 0.15 : 0.05, lz + (low ? 0.1 : 0.47), 0.17, 0.06, 0.1, rnd() * 3);   // musgo al pie
           }
-        } else if (!dun && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
-        else if (nearPortal(x, z) || nearMouth(x, z)) { /* despejado: el portal y la boca del templo tienen que verse enteros */ }
+        } else if (selva && def.sz === 4 && z === 0) { /* cliff */ }
+        else if (!dun && !selva && !desierto && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
+        else if (nearPortal(x, z) || nearMouth(x, z) || nearPirMouth(x, z)) { /* despejado */ }
+        else if (desierto) {
+          if (def.sx === 2 && x === SW - 1) B.add(GEO.box, (z % 2 ? 0xd8b57a : 0xc9a468), lx, 0.9, lz, 0.98, 1.8, 0.98).add(GEO.box, 0xe0c48f, lx + 0.18, 1.9, lz, 0.64, 0.6, 0.98);
+          else if (rnd() < 0.35) cactus(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, 1.3 + rnd() * 0.7, rnd);
+          else rocaDesierto(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, rnd);
+        }
         else if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
       case '~': water.push([x, z]); break;
       case 'u': us.push([x, z]); break;
-      case 't': if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, false, rnd);
+      case 't': if (desierto) cactus(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, 1.2 + rnd() * 0.65, rnd);
+        else if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, false, rnd);
         else addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4);
         break;
       case 'r': if (dun) B.add(GEO.lump, tStone(rnd), lx, 0.24, lz, 0.42, 0.3, 0.38, rnd() * 3).add(GEO.lump, tStone(rnd), lx + 0.24, 0.14, lz + 0.16, 0.2, 0.15, 0.2, rnd() * 3);   // roca de la misma piedra del templo
+        else if (desierto) rocaDesierto(B, lx, lz, rnd);
         else addRock(B, lx, lz, rnd, true);
         break;
       case 'h': {
@@ -117,7 +131,7 @@ function buildScreen(def, idx) {
       }
       case 'f': addFence(B, x, z, tile); break;
       case 'b': { if (nearPortal(x, z)) break; const m = put(new THREE.Mesh(BUSH_GEOS[(rnd() * BUSH_GEOS.length) | 0], MAT.static)); m.rotation.y = (rnd() - 0.5) * 0.8; m.castShadow = m.receiveShadow = true; scr.bushes.set(gi, { mesh: m, x: wx, z: wz }); break; }
-      case 'G': { const g = { gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeGate()) }; g.mesh.rotation.y = Math.PI / 2; scr.gates.push(g); break; }
+      case 'G': { const g = { gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeGate()) }; g.mesh.rotation.y = (x === 0 || x === SW - 1) ? 0 : Math.PI / 2; scr.gates.push(g); break; }
       case 'D': {
         B.add(GEO.box, T_STONE[3], lx - 0.47, 0.85, lz, 0.18, 1.7, 0.56).add(GEO.box, T_STONE[3], lx + 0.47, 0.85, lz, 0.18, 1.7, 0.56).add(GEO.box, T_CAP[0], lx, 1.8, lz, 1.16, 0.22, 0.64).add(GEO.box, T_GOLD, lx, 1.8, lz + 0.33, 0.2, 0.26, 0.04);   // marco de piedra del templo con clave dorada
         const d = { kind: 'door', gi, x: wx, z: wz, open: false, sink: 0, mesh: put(makeTempleDoor()), label: 'Examinar' };
@@ -130,7 +144,7 @@ function buildScreen(def, idx) {
       case 'w': { addWell(B, lx, lz); const b = put(mk(GEO.cyl, mat(0x9a6b3c), 0, 0, 0, 0.13, 0.2, 0.13)); b.position.y = 0.95; b.add(mk(GEO.cyl, mat(0xd9c9a0), 0, 0.35, 0, 0.015, 0.5, 0.015)); scr.wells.push(b); break; }
       case 'm': addCrates(B, lx, lz, rnd); break;
       case 'l': addLamp(B, lx, lz); break;
-      case 'o': addStump(B, lx, lz, rnd); break;
+      case 'o': if (desierto) { if (rnd() < 0.5) huesos(B, lx, lz, rnd); else vasija(B, lx, lz); } else addStump(B, lx, lz, rnd); break;
       case 'p': {
         const m = put(buildArbolPienso()), fruits = new THREE.Group();
         for (const [fx, fy, fz] of [[-0.42, 1.28, 0.35], [0.38, 1.32, 0.28], [0.02, 1.48, 0.56]]) {
@@ -140,7 +154,7 @@ function buildScreen(def, idx) {
         scr.interact.push({ kind: 'piensoTree', x: wx, z: wz, open: false, mesh: m, fruits, label: 'Recoger' });
         break;
       }
-      case 'M': case 'N': case 'O': case 'T': case 'L': case 'U': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
+      case 'M': case 'N': case 'O': case 'T': case 'L': case 'U': case 'K': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
         if (ch === 'O' && def.portal) {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia dentro de la pantalla
           const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
           pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
@@ -150,14 +164,20 @@ function buildScreen(def, idx) {
         put(n.root); scr.npcs.push(n); scr.interact.push(n);
         if (ch === 'U' && !S.flags.panuelo) {
           const cl = buildPanueloProp(); cl.position.set(lx + 0.65, 0, lz + 0.45);
-          cl.userData.wx = wx + 0.65; cl.userData.wz = wz + 0.45;
+          cl.userData.wx = wx + 0.65; cl.userData.wz = wz + 0.45; cl.userData.flag = 'panuelo';
+          scr.group.add(cl); scr.clueMesh = cl;
+        } else if (ch === 'K' && !S.flags.brujula) {
+          const cl = buildBrujulaProp(); cl.position.set(lx + 0.65, 0, lz + 0.45);
+          cl.userData.wx = wx + 0.65; cl.userData.wz = wz + 0.45; cl.userData.flag = 'brujula';
           scr.group.add(cl); scr.clueMesh = cl;
         }
         break;
       }
     }
     if (!dun && ch === '.') {   // grass tufts and flowers on walkable grass
-      if (selva) {
+      if (desierto) {
+        if (!nearPortal(x, z) && !nearPirMouth(x, z) && rnd() < 0.025) B.add(GEO.lump, 0xc07148, lx + (rnd() - 0.5) * 0.5, 0.04, lz + (rnd() - 0.5) * 0.5, 0.14, 0.06, 0.12, rnd() * 3);
+      } else if (selva) {
         if (rnd() < 0.7) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.85 + rnd() * 0.65, rnd() * TAU]);
         if (!nearPortal(x, z) && !nearMouth(x, z)) {
           if (rnd() < 0.045) helecho(B, lx + (rnd() - 0.5) * 0.3, lz + (rnd() - 0.5) * 0.3, rnd);
@@ -169,7 +189,7 @@ function buildScreen(def, idx) {
       }
     }
   }
-  if (!dun && def.sz === 4) {   // the cliff that closes the forest/selva to the north: one continuous wall, open only where the cave/temple mouth or portal is
+  if (!dun && !desierto && def.sz === 4) {   // the cliff that closes the forest/selva to the north: one continuous wall, open only where the cave/temple mouth or portal is
     const p = rows[0].indexOf('O'), hole = mCol >= 0 ? mCol : p;
     cliffWall(B, 0, SW, scr.ox, 0.5, hole >= 0 ? { x: scr.ox + hole + 0.5, rx: 1.62, ry: 2.3 } : null);
   }
@@ -217,10 +237,11 @@ function buildScreen(def, idx) {
 // Scenery beyond the playable cells, one group per zone: only the zone Pip is in is drawn.
 // Outside, where the dungeon sits there is a hillside of earth and rock rising to the north, with the cave mouth in the F3 passage column.
 // Inside, the dungeon is walled in by solid rock, kept low to the south so it never hides Pip, and the way out to the forest glows with daylight.
-const zoneOf = (s) => s.kind === 'dungeon' ? 1 : 0;
 function buildOutskirts() {
+  const reg = S.region;
+  if (reg.id === 'este') { buildOutskirtsEste(reg); return; }
   // Solo se arma el decorado de la zona que la región tiene: roca y salida del templo si hay mazmorra, bosque y cerro si hay afuera.
-  const reg = S.region, wantIn = reg.screens.some(d => d.kind === 'dungeon'), wantOut = reg.screens.some(d => d.kind !== 'dungeon');
+  const wantIn = reg.screens.some(d => isDungeon(d.kind)), wantOut = reg.screens.some(d => !isDungeon(d.kind));
   const regPortals = reg.screens.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
   const mouthScr = reg.screens.find(d => d.kind !== 'dungeon' && d.sz === 4 && [...d.map[0]].some(ch => !SOLID_CH.has(ch)));
   const mouthX = mouthScr ? mouthScr.sx * SW + [...mouthScr.map[0]].findIndex(ch => !SOLID_CH.has(ch)) + 0.5 : null;
@@ -313,6 +334,71 @@ function buildOutskirts() {
   spill.rotation.x = -Math.PI / 2; spill.position.set(10.5, 0.03, 58.4);
   inn.add(glow, spill);
   }
+  S.scenery = { in: inn, out };
+  world.add(inn, out);
+}
+
+function buildOutskirtsEste(reg) {   // alrededores del Desierto (sx 0..2, sz 0..2) y de la Pirámide (sx 3..6, sz 0..2)
+  const out = new THREE.Group(), inn = new THREE.Group();
+  const regPortals = reg.screens.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
+  const SAND = [0xd4ae6c, 0xc49a58, 0xe3c68b, 0xba8f4e], PYR_ROCK = [0x4a3418, 0x5c4222, 0x3b2812, 0x6b4e28];
+  const duneH = (x, z) => 0.45 + 0.35 * Math.sin(x * 0.35 + z * 0.25) + 0.2 * Math.sin(x * 0.9 - z * 0.7);
+  const duneC = (x, z, c) => { const b = Math.floor((x * 0.3 + z * 0.25 + Math.sin(x * 0.4)) * 1.4); c.setHex(SAND[((b % 4) + 4) % 4]); };
+  const pyrH = (x, z) => 1.7 + 0.2 * Math.sin(x * 0.6 + z * 0.7) + 0.12 * Math.sin(x * 1.5 - z * 1.1);
+  const pyrC = (x, z, c) => { const b = Math.floor((z + 0.6 * Math.sin(x * 0.45)) * 0.9); c.setHex(PYR_ROCK[((b % 4) + 4) % 4]); };
+  // Afuera: dunas alrededor de E1-E9 (salvo sx=3, donde va la Pirámide)
+  for (let sz = -1; sz <= 3; sz++) for (let sx = -1; sx <= 2; sx++) {
+    if (reg.screens.some(d => d.sx === sx && d.sz === sz)) continue;
+    const B = new Builder(), rnd = rng(9201 + sx * 31 + sz * 137), wx = sx * SW, wz = sz * SH;
+    B.raw(relief(0, 0, SW, SH, 1.0, (x, z) => duneH(wx + x, wz + z), duneC, 2));
+    for (let z = 1.5; z < SH; z += 3.5) for (let x = 1.5; x < SW; x += 3.5) {
+      const px = x + (rnd() - 0.5) * 1.4, pz = z + (rnd() - 0.5) * 1.4, y = duneH(wx + px, wz + pz);
+      if (regPortals.some(t => Math.abs(t.x - (wx + px)) < 4 && Math.abs(t.z - (wz + pz)) < 4)) continue;
+      if (rnd() < 0.45) { B.add(GEO.cyl, 0x4f8a3a, px, y + 0.75, pz, 0.16, 1.5, 0.16); B.add(GEO.sph, 0x3a6a2b, px, y + 1.45, pz, 0.15, 0.12, 0.15); }
+      else if (rnd() < 0.8) B.add(GEO.lump, 0xa85a34, px, y + 0.25, pz, 0.45, 0.3, 0.4, rnd() * 3);
+    }
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(wx, 0, wz); out.add(g);
+  }
+  // Gran Pirámide exterior en sx = 3 (x = 60..76, z = 0..45) con puerta oscura en E6 (x = 60, z = 22.5)
+  const PB = new Builder(), PR = rng(7310), SILLS = [0xd8b57a, 0xc9a468, 0xe0c48f];
+  PB.raw(relief(60, -15, 78, 60, 1.5, duneH, duneC, 1));
+  for (let lv = 0; lv < 10; lv++) {
+    const x0 = 60 + lv * 1.3, w = 18 - lv * 1.3, z0 = 22.5, d = 45 - lv * 2.8, y = 0.7 + lv * 1.4;
+    if (lv < 2) {   // deja abierta la boca central en z = 22.5 (de 20.5 a 24.5)
+      PB.add(GEO.box, SILLS[lv % 3], x0 + w / 2, y, 10.25, w, 1.4, 20.5);
+      PB.add(GEO.box, SILLS[(lv + 1) % 3], x0 + w / 2, y, 34.75, w, 1.4, 20.5);
+    } else {
+      PB.add(GEO.box, SILLS[lv % 3], x0 + w / 2, y, z0, w, 1.4, d);
+    }
+  }
+  PB.add(GEO.box, 0x020203, 60.9, 1.25, 22.5, 2.2, 2.5, 2.8)
+    .add(GEO.box, T_STONE[2], 60.5, 0.03, 22.5, 2.4, 0.06, 3.0)
+    .add(GEO.box, T_CAP[0], 59.9, 1.3, 20.7, 0.7, 2.6, 0.7)
+    .add(GEO.box, T_CAP[0], 59.9, 1.3, 24.3, 0.7, 2.6, 0.7)
+    .add(GEO.box, T_CAP[1], 59.9, 2.75, 22.5, 0.85, 0.55, 4.4)
+    .add(GEO.box, T_GOLD, 59.48, 2.75, 22.5, 0.08, 0.35, 0.5);
+  for (let i = 0; i < 24; i++) PB.add(GEO.lump, 0xa85a34, 60.4 + PR() * 12, 0.25, PR() * 45, 0.4 + PR() * 0.3, 0.25, 0.4, PR() * 3);
+  const pg = PB.buildChunks(CHUNK); pg.traverse(o => { o.castShadow = false; }); out.add(pg);
+  // Adentro de la Pirámide (sx 3..6, sz 0..2): roca oscura alrededor y suelo bajo al sur para no tapar a Pip
+  for (let sz = -1; sz <= 3; sz++) for (let sx = 2; sx <= 7; sx++) {
+    if (reg.screens.some(d => d.sx === sx && d.sz === sz)) continue;
+    const B = new Builder(), rnd = rng(9401 + sx * 17 + sz * 131), wx = sx * SW, wz = sz * SH;
+    const low = sz === 3;
+    B.raw(relief(0, 0, SW, SH, low ? 1.0 : 0.8, (x, z) => low ? 0.36 + 0.1 * Math.sin((wx + x) * 0.7 + (wz + z) * 0.9) : pyrH(wx + x, wz + z), pyrC, low ? 0 : 2));
+    for (let i = 0; i < 16; i++) { const x = 1 + rnd() * (SW - 2), z = 1 + rnd() * (SH - 2), s = 0.4 + rnd() * 0.45; B.add(GEO.lump, 0x8a6c44, x, (low ? 0.38 : pyrH(wx + x, wz + z)) + s * 0.2, z, s, s * 0.55, s * 0.75, rnd() * 3); }
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(wx, 0, wz); inn.add(g);
+  }
+  // Arco de salida de P1 (x = 60, z = 22.5) con brillo cálido del desierto
+  const EX = new Builder();
+  for (const z of [21.5, 23.5]) EX.add(GEO.box, T_STONE[3], 60.4, 0.6, z, 0.95, 1.2, 0.5);
+  for (let i = 0; i <= 6; i++) { const a = Math.PI * i / 6; EX.add(GEO.box, i === 3 ? T_GOLD : i % 2 ? T_CAP[0] : T_STONE[1], 60.4, 0.6 + Math.sin(a) * 0.62, 22.5 - Math.cos(a) * 1.0, 0.95, 0.42, 0.56, Math.atan2(0.62 * Math.cos(a), 1.0 * Math.sin(a))); }
+  const eg = EX.buildChunks(CHUNK); eg.traverse(o => { o.castShadow = false; }); inn.add(eg);
+  const glow = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0xffe6a8 })); glow.position.set(60.05, 0.5, 22.5); glow.scale.set(0.12, 1.0, 1.5);
+  const gc = document.createElement('canvas'); gc.width = gc.height = 64;
+  const gg = gc.getContext('2d'), gr = gg.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, 'rgba(255,214,130,0.9)'); gr.addColorStop(1, 'rgba(255,214,130,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64);
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  spill.rotation.x = -Math.PI / 2; spill.position.set(61.6, 0.03, 22.5);
+  inn.add(glow, spill);
   S.scenery = { in: inn, out };
   world.add(inn, out);
 }

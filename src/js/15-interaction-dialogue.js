@@ -4,7 +4,13 @@ function setPortal(s, open) {   // el portal cambia de aspecto: cerrado (gris, s
   pt.open = open; s.group.remove(pt.mesh);
   pt.mesh = buildPortal(open ? REGION_COLORS[pt.region] : null); pt.mesh.position.set(pt.x - s.ox, 0, pt.z - s.oz); pt.mesh.rotation.y = pt.rot; s.group.add(pt.mesh);
 }
-function openPortal() { const s = S.screens.find(x => x.portal && x.portal.region === 'selva'); if (s) { setPortal(s, true); saveGame(); } }
+function openPortal() {
+  for (const s of S.screens) if (s.portal) {
+    const on = s.region !== 'centro' || (s.portal.region === 'selva' ? !!(S.flags.quest || S.flags.bossDead) : !!S.flags.bossDead);
+    setPortal(s, on);
+  }
+  saveGame();
+}
 const portalHasDest = (scr) => CRUCES.some(c => c.de === scr.id && c.portal && c.a);
 const TABLON_REGIONS = [
   { id: 'norte', nombre: 'la selva', flag: 'tablon_norte' },
@@ -14,7 +20,7 @@ const TABLON_REGIONS = [
 ];
 const tablonActive = (r) => {
   const reg = REGIONS[r.id];
-  if (!reg || !reg.screens.some(d => d.kind !== 'dungeon')) return false;
+  if (!reg || !reg.screens.some(d => !isDungeon(d.kind))) return false;
   return r.id === 'norte' || !!S.flags.bossDead;
 };
 const hasNewClothes = () => SHOP.some(c => c.items.some(it => it.need && S.flags[it.need] && !S.p.owned.includes(it.id)));
@@ -76,7 +82,7 @@ function doInteract(it) {
     saveGame();
   } else if (it.kind === 'door') {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
-    it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
+    it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags[S.screen.doorFlag || 'door'] = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'portal') say('Portal', [it.open ? 'Todavía no se puede pasar.' : 'Este portal está apagado.']);
   else if (it.kind === 'tablon') {
     const pendientes = TABLON_REGIONS.filter(r => tablonActive(r) && !S.flags[r.flag]);
@@ -117,6 +123,13 @@ function doInteract(it) {
     ]);
   } else if (it.kind === 'boss') {
     const b = S.screen.boss; if (!b) return;
+    if (S.screen.bossKind === 'escorpion') {
+      say('Escorpión', ['Ssss… No me gusta que me molesten. ¿Qué querés?'], null, [
+        { label: 'Pedir la gema', action: () => say('Escorpión', ['Sos bueno con los míos. Tomá la gema.'], () => guardianReward('este', true, false)) },
+        { label: 'Pelear', alt: true, action: () => say('Escorpión', ['¡A ver si sos tan rápido!'], () => { b.duel = true; b.state = 'idle'; b.sub = 0; b.t = 0.9; b.y = 0; b.root.visible = true; b.mark.visible = false; S.grace = 0.8; }) },
+      ]);
+      return;
+    }
     say('Rey Gloomcrown', [
       '¿Querés hablar? Nadie me habla sin gritar.',
       'Vi que cuidaste a mis bichos. ¿Qué buscás?',

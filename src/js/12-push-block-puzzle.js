@@ -30,13 +30,18 @@ function checkSwitches(scr) {
     if (on !== s.pressed) { s.pressed = on; s.mesh.material.color.set(on ? 0x4cd964 : 0xe5484d); s.mesh.position.y = on ? 0.02 : 0.04; sfx.click(); }
     if (!on) all = false;
   }
+  if (scr.timedPlates.length && !scr.switches.length && !scr.clear) all = false;   // las salas solo con placa de tiempo no marcan solved permanente
   if (all && !scr.solved && scr.gates.length) {
     scr.solved = true;
     for (const g of scr.gates) { g.open = true; S.solid[g.gi] = 0; }
     if (S.screen === scr) { sfx.gate(); toast('¡La reja se abre con un chirrido!'); S.shake = 0.3; saveGame(); }   // solved from the next room over: it opens quietly, the save comes when Pip walks in
   }
 }
-function updatePlates() {   // stepping on the purple plate sends the blocks home
+function setTimedGate(scr, open) {
+  for (const g of scr.gates) { g.open = open; S.solid[g.gi] = open ? 0 : 1; }
+  for (const tp of scr.timedPlates) { tp.mesh.material.color.set(open ? 0x4cd964 : 0xf2a03d); tp.mesh.position.y = open ? 0.02 : 0.07; }
+}
+function updatePlates(dt = 0) {   // placas violeta (reinicio) y placas ámbar con tiempo (abren la reja por unos segundos)
   const p = S.p, scr = S.screen, tx = Math.floor(p.x), tz = Math.floor(p.z);
   for (const r of scr.resets) {
     if (r.gx !== tx || r.gz !== tz || scr.solved || scr.blocks.every(b => b.x === b.home.x && b.z === b.home.z)) continue;
@@ -46,6 +51,32 @@ function updatePlates() {   // stepping on the purple plate sends the blocks hom
       S.solid[Math.floor(b.z) * GW + Math.floor(b.x)] = 1;
     }
     checkSwitches(scr); sfx.gate(); toast('Los bloques vuelven a su lugar.');
+  }
+  for (const tp of scr.timedPlates) {
+    if (tp.gx === tx && tp.gz === tz) {
+      const wasOff = scr.gateTimer <= 0;
+      scr.gateTimer = scr.gateDur; scr.gateBeep = 0.35;
+      setTimedGate(scr, true);
+      if (wasOff) { sfx.gate(); S.shake = Math.max(S.shake, 0.15); }
+    }
+  }
+  for (const s of S.screens) {
+    if (!s.group.visible || !s.timedPlates.length || s.solved) continue;
+    if (s !== scr && s.gateTimer <= 0 && s.gates.some(g => !g.open && hyp(p.x - g.x, p.z - g.z) < 1.15)) {
+      s.gateTimer = 2.2; s.gateBeep = 0.35; setTimedGate(s, true); sfx.gate();
+    }
+    if (s.gateTimer <= 0) continue;
+    s.gateTimer -= dt;
+    if (s === scr && s.gateTimer < 1.3 && s.gateTimer > 0) {
+      s.gateBeep -= dt;
+      if (s.gateBeep <= 0) { s.gateBeep = 0.32; sfx.click(); }
+      const blink = Math.floor(s.gateTimer * 8) % 2 === 0;
+      for (const tp of s.timedPlates) tp.mesh.material.color.set(blink ? 0xffd23c : 0xe5484d);
+    }
+    if (s.gateTimer <= 0) {
+      if (s.gates.some(g => hyp(p.x - g.x, p.z - g.z) < 0.72)) { s.gateTimer = 0.15; continue; }
+      s.gateTimer = 0; setTimedGate(s, false); sfx.gate();
+    }
   }
 }
 
