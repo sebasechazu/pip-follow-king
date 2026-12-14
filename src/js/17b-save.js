@@ -25,6 +25,7 @@ function cleanRegion(st) {   // the state of a region from the save, with the ju
   for (const k of ['chests', 'doors', 'gates', 'bushes', 'pacified', 'dead']) if (Array.isArray(st[k])) out[k] = st[k].filter(x => typeof x === 'string');
   if (typeof st.seal === 'boolean') out.seal = st.seal;
   if (typeof st.ofrenda === 'boolean') out.ofrenda = st.ofrenda;
+  if (typeof st.bushCut === 'number' && isFinite(st.bushCut)) out.bushCut = Math.max(0, Math.round(st.bushCut));
   if (st.blocks && typeof st.blocks === 'object') out.blocks = st.blocks;
   if (Array.isArray(st.items)) out.items = st.items.filter(it => Array.isArray(it) && it.length === 4);
   return out;
@@ -78,7 +79,8 @@ function snapshot() {
     regions[id] = { ...(regions[id] || emptyRegion()),
       pacified: S.pacified.filter(x => regionOf(x.split(':')[0]) === id),
       dead: S.dead.filter(x => regionOf(x.split(':')[0]) === id),
-      ofrenda: !!S.ofrenda[id] };
+      ofrenda: !!S.ofrenda[id],
+      bushCut: Math.max(S.bushCut[id] || 0, regions[id]?.bushCut || 0) };
   }
   return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, pienso: p.pienso, weapon: p.weapon, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
@@ -113,12 +115,14 @@ function nearestFree(scr, x, z) {   // closest tile of the screen where Pip fits
   return best;
 }
 function applyRegionState(st) {   // aplica a la región armada lo que se conservó de ella: cofres, puertas, sello, rejas, bloques, arbustos e ítems ya recogidos
-  const chests = new Set(st.chests || []), doors = new Set(st.doors || []), gates = new Set(st.gates || []), bushes = st.bushes ? new Set(st.bushes) : null;
+  const chests = new Set(st.chests || []), doors = new Set(st.doors || []), gates = new Set(st.gates || []);
+  const bushes = (st.bushes && (typeof st.bushCut === 'number' || st.bushes.length > 0)) ? new Set(st.bushes) : null;
   for (const s of S.screens) {
     s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
     for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
     for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
-    if (s.portal) setPortal(s, s.portal.region === 'selva' ? (st.seal === true || !!S.flags.quest || !!S.flags.bossDead) : !!S.flags.bossDead);   // norte: sello/Marla; los otros tres se abren al vencer o calmar al Rey
+    if (s.portal) setPortal(s, s.region !== 'centro' || (s.portal.region === 'selva' ? (st.seal === true || !!S.flags.quest || !!S.flags.bossDead) : !!S.flags.bossDead));   // norte: sello/Marla; los otros tres se abren al vencer o calmar al Rey; en regiones exteriores siempre abierto para volver
+    if (s.clueMesh && S.flags.panuelo) { s.group.remove(s.clueMesh); s.clueMesh = null; }
     if (s.fountain) syncFountain(s);
     if (gates.has(s.id)) solvePuzzle(s);
     else {
@@ -159,7 +163,11 @@ function applySave(d, home) {   // put a save into the freshly built world; home
     for (const id in d.regions) if (byReg[id]) byReg[id] = { ...byReg[id], ...cleanRegion(d.regions[id]) };
   }
   S.ofrenda = {};
-  for (const id in byReg) if (byReg[id].ofrenda) S.ofrenda[id] = true;
+  S.bushCut = {};
+  for (const id in byReg) {
+    if (byReg[id].ofrenda) S.ofrenda[id] = true;
+    if (typeof byReg[id].bushCut === 'number') S.bushCut[id] = byReg[id].bushCut;
+  }
   for (const r of Object.values(REGIONS)) if (r.id !== rid) S.regionState[r.id] = byReg[r.id];   // el estado de las regiones no armadas no se pierde
   for (const s of S.screens) if (s.populated) depopulate(s);   // newGame already filled the screens around the village; enterScreen fills them again without the dead
   applyRegionState(byReg[rid]);

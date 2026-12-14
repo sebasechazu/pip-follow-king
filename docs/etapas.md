@@ -78,7 +78,7 @@ En cada una, "afuera" son 9 pantallas y la mazmorra 12.
 | 3 ✔ | Casa de Pip, nota, escena que se puede saltear, textos nuevos, título "Pip y los 4 Guardianes". | Solo aparece en "Nueva partida"; al continuar no. |
 | 4a ✔ | Garrote, cambio de arma, dormir, pienso, aureola. | Los tres estados se ven como en la muestra y sobreviven a recargar. |
 | 4b ✔ | Charla con el jefe con **dos botones de opción** (hoy el diálogo no tiene), duelo, ofrenda, prenda pacífica de la selva. Quita el encargo de 30 monedas como vía pacífica. | Con las condiciones del plan aparece "Hablar"; sin ellas, no. |
-| 5a/5b | Selva: afuera; mono, serpiente, Tula, pista, tablón. | La región se completa de punta a punta. |
+| 5a/5b ✔ | Selva: afuera; mono, serpiente, Tula, pista, tablón. | La región se completa de punta a punta. |
 | 6a–6d | Desierto: afuera; enemigos y placas con tiempo; pirámide; Escorpión y ámbar. | Se completa por las dos vías (pelea y pacífica). |
 | 7a–7d | Nieve (hielo, pingüino, lobos, Oso). | Ídem. |
 | 7e–7h | Costa (agua, gaviota, pulpo, Cangrejo). | Ídem. |
@@ -94,7 +94,7 @@ Cada etapa se publica y se juega, así que:
 
 ## Decisiones tomadas durante la corrida
 
-Corrida frenada después de la 1b (2026-12-10, pedido del dueño). 2a, 2b, 3, 4a y 4b listas; sigue la 5a.
+Corrida frenada después de la 1b (2026-12-10, pedido del dueño). 2a, 2b, 3, 4a, 4b y 5a/5b listas (`pip-v99`); sigue la 6a.
 
 - El portal norte está en `F1` (10,1), una casilla al sur del acantilado, para que el aro se lea entero.
 - Este y oeste miran a la cámara, no al costado.

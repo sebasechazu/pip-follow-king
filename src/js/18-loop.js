@@ -258,11 +258,19 @@ function update(dt) {
     if (ns && zoneOf(ns) !== zoneOf(scr)) S.fade = { t: 0, to: ns, done: false };   // into the cave or out of it: black out first
     else if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
   }
-  // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal; abierto → fundido a negro y se arma la otra región; apagado → aviso (una vez por toque).
-  const lx = p.x - scr.ox, lz = p.z - scr.oz, cr = CRUCES.find(c => c.de === scr.id && ((c.x === Math.floor(lx) && c.z === Math.floor(lz)) || (c.x === Math.floor(lx + Math.sin(p.dir) * c.p) && c.z === Math.floor(lz + Math.cos(p.dir) * c.p))));
+  // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira el arco del portal; abierto → fundido a negro y se arma la otra región; apagado → aviso (una vez por toque).
+  const lx = p.x - scr.ox, lz = p.z - scr.oz, cr = CRUCES.find(c => {
+    if (c.de !== scr.id) return false;
+    const sx = lx + Math.sin(p.dir) * c.p, sz = lz + Math.cos(p.dir) * c.p;
+    if (c.portal) {
+      const ew = c.x === 0 || c.x === SW - 1;
+      return Math.abs(sx - (c.x + 0.5)) < (ew ? 0.68 : 1.1) && Math.abs(sz - (c.z + 0.5)) < (ew ? 1.1 : 0.68);
+    }
+    return (c.x === Math.floor(lx) && c.z === Math.floor(lz)) || (c.x === Math.floor(sx) && c.z === Math.floor(sz));
+  });
   if (cr && !S.toque) {
     S.toque = true;
-    if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz] };
+    if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz], dir: cr.dir };
     else if (cr.portal && scr.portal.open && !cr.a) say('Portal', ['Todavía no se puede pasar.']);
     else say('Portal', ['Este portal está apagado.']);
   } else if (!cr) S.toque = false;

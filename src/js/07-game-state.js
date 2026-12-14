@@ -38,9 +38,9 @@ function updateFx(dt) {
 
 // ---- regiones: solo se arma la región en la que está Pip; al salir se suelta y se guarda su estado ----
 let regionMs = 0;   // cuánto tardó en armarse la región actual (se muestra en la pausa)
-const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT, AURA_RING_GEO, AURA_HALO_GEO]);   // lo cacheado y compartido: no se libera al soltar una región
+const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, JUNGLE_GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT, AURA_RING_GEO, AURA_HALO_GEO, ARROW_GEO, BAT_SHADOW_GEO, BAT_SHADOW_MAT]);   // lo cacheado y compartido: no se libera al soltar una región
 const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías y materiales que se crean después de arrancar
-  if (SHARED_RES.has(r) || r === GLINT_MAT || (Z_TEX && r === Z_TEX)) return true;
+  if (SHARED_RES.has(r) || r === GLINT_MAT || (Z_TEX && r === Z_TEX) || (typeof ARROW_MAT !== 'undefined' && r === ARROW_MAT)) return true;
   for (const g of PART_GEOS.values()) if (g === r) return true;
   for (const m of pmats.values()) if (m === r) return true;
   for (const t of SWIRL_TEX.values()) if (t === r) return true;
@@ -60,6 +60,7 @@ function regionState() {   // lo que se conserva de la región armada al soltarl
   st.pacified = S.pacified.filter(id => regionOf(id.split(':')[0]) === S.region.id);
   st.dead = S.dead.filter(id => regionOf(id.split(':')[0]) === S.region.id);   // los enemigos muertos en esta región
   st.ofrenda = !!S.ofrenda[S.region.id];
+  st.bushCut = S.bushCut[S.region.id] || 0;
   return st;
 }
 function dropRegion() {   // saca de la escena la región armada y libera sus geometrías, materiales y texturas propias
@@ -99,7 +100,7 @@ function newGame() {
     });
     world.clear();
   }
-  S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [],
+  S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [], bushCut: {},
         shake: 0, hitstop: 0, grace: 0, fade: null, fadeIn: 0, inHouse: false, houseFade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], pacified: [], ofrenda: {}, p: null, cam: { x: 0, z: 0, snap: true } };
   armRegion('centro');
   const h = buildHero();

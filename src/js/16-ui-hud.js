@@ -23,7 +23,7 @@ function toast(msg, dur = 2.6) { toastEl.textContent = msg; toastEl.classList.ad
 const REGION_MISSIONS = {
   centro: [
     { texto: 'Hablá con Marla', hecha: (f) => f.quest },
-    { texto: 'Cruzá el portal verde, al norte', hecha: (f) => f.entered || f.bossDead },
+    { texto: 'Cruzá el portal verde, al norte', hecha: (f) => f.selva || f.entered || f.bossDead },
   ],
   norte: [
     { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.door || f.bossDead },
@@ -71,7 +71,7 @@ function restart() {
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)
   if (on && S.mode === 'map') mapaCerrar();   // el mapa grande se cierra antes de la pausa
-  if (on && S.mode !== 'play') return;
+  if (on && (S.mode !== 'play' || S.fade || S.houseFade)) return;
   if (!on && S.mode !== 'pause') return;
   S.mode = on ? 'pause' : 'play';
   keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the pause

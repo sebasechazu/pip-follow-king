@@ -173,6 +173,9 @@ function buildHouseInterior() {
   parts.pip.root.visible = false; parts.espada.visible = false; parts.escudo.visible = false;
   const mat = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.03, 0.36), new THREE.MeshStandardMaterial({ color: 0xb9834f, roughness: 0.9 }));
   mat.position.set(0, 0.015, 1.92); mat.receiveShadow = true; houseScene.add(mat);
+  if (S && S.flags && S.flags.panuelo) {
+    const pan = buildPanueloProp(); pan.position.set(0.45, 0.805, 0.52); houseScene.add(pan);
+  }
   houseCam = new THREE.PerspectiveCamera(FOV, camera.aspect, 0.1, 100);
 }
 function disposeHouse() {

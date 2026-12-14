@@ -119,6 +119,7 @@ function makeWater(scr, tiles, full) {
   return new THREE.Mesh(geo, full ? WATER_FULL_MAT : WATER_MAT);
 }
 
+const JUNGLE_GRASS_GEO = new Builder().add(GEO.cone, 0x2f7a35, 0, 0.2, 0, 0.055, 0.4, 0.055).add(GEO.cone, 0x3f8a3a, 0.09, 0.16, 0.03, 0.045, 0.32, 0.045, 0, 0, -0.32).add(GEO.cone, 0x256329, -0.08, 0.17, -0.04, 0.045, 0.34, 0.045, 0, 0, 0.3).geometry();
 const GRASS_GEO = new Builder().add(GEO.cone, 0x4fb53a, 0, 0.18, 0, 0.05, 0.36, 0.05).add(GEO.cone, 0x66cc4c, 0.08, 0.14, 0.03, 0.04, 0.28, 0.04, 0, 0, -0.3).add(GEO.cone, 0x58bf43, -0.07, 0.15, -0.04, 0.04, 0.3, 0.04, 0, 0, 0.28).geometry();
 const GRASS_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.3 });
 GRASS_MAT.onBeforeCompile = (sh) => {   // sway each tuft in the vertex shader; the root stays put
@@ -133,12 +134,13 @@ function chunked(list, size, make) {   // one instanced mesh per block of tiles,
   for (const l of cells.values()) { const m = make(l); m.computeBoundingSphere(); grp.add(m); }
   return grp;
 }
-function makeGrass(list) {
-  const m = new THREE.InstancedMesh(GRASS_GEO, GRASS_MAT, list.length), d = new THREE.Object3D();
+function makeGrass(list, geo = GRASS_GEO) {
+  const m = new THREE.InstancedMesh(geo, GRASS_MAT, list.length), d = new THREE.Object3D();
   list.forEach(([x, z, s, r], i) => { d.position.set(x, 0, z); d.rotation.y = r; d.scale.setScalar(s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
   m.receiveShadow = true; m.computeBoundingSphere();
   return m;
 }
+const makeJungleGrass = (list) => makeGrass(list, JUNGLE_GRASS_GEO);
 const FLOWER_GEO = new Builder().add(GEO.sph, 0xffffff, 0, 0.1, 0, 0.085, 0.06, 0.085).add(GEO.sph, 0x7a4a21, 0, 0.14, 0, 0.04).geometry();
 const FLOWER_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
 const plateBase = () => piece(partGeo('plateBase', () => new Builder().add(GEO.cyl, 0x2a2118, 0, 0.025, 0, 0.47, 0.05, 0.47).add(GEO.tor, 0xf5c542, 0, 0.06, 0, 0.42, 0.42, 0.12, 0, Math.PI / 2)), MAT.static);   // stone ring under a floor switch, shared by both kinds

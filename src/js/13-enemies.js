@@ -9,6 +9,8 @@ const ENEMY_TYPES = {
   4: { build: buildBat, update: updBat, r: 0.3, hp: 1 },
   5: { build: buildShielder, update: updShielder, r: 0.38, hp: 3, spin: 0, guard: (e, nx, nz) => -(Math.sin(e.dir) * nx + Math.cos(e.dir) * nz) / (hyp(nx, nz) || 1) > 0.25 },
   6: { build: buildSpider, update: updSpider, r: 0.46, hp: 2, miniR: 0.24, split: true },
+  7: { build: buildMono, update: updMono, r: 0.34, hp: 2 },
+  8: { build: buildSerpiente, update: updSerpiente, r: 0.34, hp: 1 },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
 const GUARDIAN_REGIONS = {
@@ -64,8 +66,14 @@ function sleepHitEnemy(e, nx, nz) {
   e.kx = nx / d * 5; e.kz = nz / d * 5;
   if (e.sleepHp <= 0) putToSleep(e);
 }
+function resetEnemyPose(e) {
+  if (e.pose) e.pose(0, { on: false, t: 0 });
+  if (e.enMano) e.enMano.visible = true;
+  if (e.neck) e.g.scale.setScalar(1);
+}
 function putToSleep(e) {
   clearPeaceExtras(e);
+  resetEnemyPose(e);
   e.peace = 'sleep'; e.sleepT = SLEEP_DUR; e.kx = e.kz = 0; e.state = 'idle';
   e.g.scale.setScalar(1); e.g.rotation.set(0, 0, -1.35); e.g.position.set(0, e.type === 4 ? 0.28 : 0.35, 0);
   if (e.eyes) e.eyes.visible = false;
@@ -75,6 +83,7 @@ function putToSleep(e) {
 }
 function wakeEnemy(e, angry) {
   clearPeaceExtras(e);
+  resetEnemyPose(e);
   e.peace = 'hostile'; e.sleepHp = e.maxHp; e.sleepT = 0;
   e.g.scale.setScalar(1); e.g.rotation.set(0, 0, 0); e.g.position.set(0, e.type === 4 ? 0.85 : 0, 0);
   if (e.eyes) e.eyes.visible = true;
@@ -84,6 +93,7 @@ function feedEnemy(e) {
   if (!e || e.dead || e.peace !== 'sleep' || S.p.pienso <= 0) return;
   S.p.pienso -= 1; updateHUD();
   clearPeaceExtras(e);
+  resetEnemyPose(e);
   e.peace = 'eat'; e.eatT = EAT_DUR; e.sleepT = 0;
   e.g.scale.setScalar(1); e.g.rotation.set(0.35, 0, 0); e.g.position.set(0, 0, 0);
   if (e.eyes) e.eyes.visible = true;
@@ -93,6 +103,7 @@ function feedEnemy(e) {
 }
 function pacifyEnemy(e, fromSave) {
   clearPeaceExtras(e);
+  resetEnemyPose(e);
   e.peace = 'pacified'; e.eatT = 0; e.sleepT = 0; e.kx = e.kz = 0;
   e.g.scale.setScalar(1); e.g.rotation.set(0, 0, 0); e.g.position.set(0, e.type === 4 ? 0.85 : 0, 0);
   if (e.eyes) e.eyes.visible = true;
@@ -137,11 +148,22 @@ function damageEnemy(e, dmg, nx, nz, boss) {
     if (e.scr.clear) checkSwitches(e.scr);   // the room may have just been cleared
   }
 }
+function animateJungleCalm(e) {
+  if (e.type === 7) {
+    e.head.rotation.set(0, Math.sin(e.ph * 0.5) * 0.35, 0);
+    e.armL.rotation.set(-0.35, 0, 0.25); e.armR.rotation.set(-0.45, 0, -0.1);
+  } else if (e.type === 8) {
+    e.g.scale.setScalar(1);
+    e.neck.scale.y = 1; e.neck.position.z = 0; e.neck.rotation.set(0.15, Math.sin(e.ph * 0.5) * 0.35, 0);
+    e.jaw.rotation.x = 0; e.tongueM.scale.z = 0.5 + Math.max(0, Math.sin(e.ph * 2.2)) * 0.5;
+  }
+}
 function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes and blinks; harmless until its screen is the current one
   e.ph += dt * 3;
   e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
   e.eyes.scale.y = (timeU.value + e.ph) % 3 < 0.12 ? 0.15 : 1;
   if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+  animateJungleCalm(e);
   if (e.peace === 'pacified' && e.aura) { e.aura.rotation.y = timeU.value * 0.8; e.aura.userData.halo.scale.setScalar(1 + Math.sin(timeU.value * 2.4) * 0.08); }
 }
 function updateEnemies(dt) {
@@ -174,6 +196,7 @@ function updateEnemies(dt) {
       e.ph += dt * 3;
       e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
       if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+      animateJungleCalm(e);
       if (e.aura) { e.aura.rotation.y = now * 0.8; e.aura.userData.halo.scale.setScalar(1 + Math.sin(now * 2.4) * 0.08); }
     } else {
       t.update(e, dt);
@@ -323,6 +346,104 @@ function splitSpider(e) {
     e.scr.enemies.push(makeEnemy(e.scr, e.type, x, z, true, e.sp));
   }
 }
+// Mono (Selva): mantiene distancia media, se rasca mirando a los lados y tira cocos en arco con sombra en el piso.
+function updMono(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
+  e.cd -= dt; let k = 0;
+  if (e.state === 'throw') {
+    e.t -= dt; e.dir = Math.atan2(dx, dz);
+    const u = clamp(1 - e.t / 0.45, 0, 1);
+    e.g.position.y = 0;
+    e.head.rotation.set(0, 0, 0);
+    e.armL.rotation.set(-0.4, 0, 0.35);
+    e.armR.rotation.set(lerp(-0.5, -2.8, u), 0, -0.1);
+    e.enMano.visible = true;
+    if (e.t <= 0) {
+      shootCoco(e.x + Math.sin(e.dir) * 0.35, e.z + Math.cos(e.dir) * 0.35, p.x, p.z);
+      sfx.shoot(); e.enMano.visible = false; e.state = 'recover'; e.t = 0.45; e.cd = 2.1 + Math.random() * 0.5;
+    }
+  } else if (e.state === 'recover') {
+    e.t -= dt; const u = clamp(1 - e.t / 0.45, 0, 1);
+    e.armR.rotation.set(lerp(-1.0, -0.5, u), 0, -0.1);
+    if (e.t <= 0) { e.enMano.visible = true; e.state = 'idle'; }
+  } else {
+    if (d < 8.2 && e.cd <= 0 && !p.dead) { e.state = 'throw'; e.t = 0.45; sfx.windup(); }
+    else if (d < 2.6 && !p.dead) { k = -1.35; e.dir = Math.atan2(dx, dz); }
+    else if (d > 6.2 && d < 9.5 && !p.dead) { k = 0.8; e.dir = Math.atan2(dx, dz); }
+    else { e.t -= dt; if (e.t <= 0) { e.t = 1.4 + Math.random() * 2; e.dir = Math.random() * TAU; e.wander = Math.random() < 0.45; } k = e.wander ? 0.65 : 0; }
+    if (k !== 0) {
+      e.ph += dt * 10;
+      e.g.position.y = Math.abs(Math.sin(e.ph)) * 0.1;
+      e.armL.rotation.set(-0.4 + Math.sin(e.ph) * 0.4, 0, 0.25);
+      e.armR.rotation.set(-0.5 - Math.sin(e.ph) * 0.3, 0, -0.1);
+      e.head.rotation.set(0, 0, 0);
+    } else {
+      e.ph += dt * 1.7;
+      e.g.position.y = 0;
+      e.head.rotation.set(0, Math.sin(e.ph) * 0.7, 0);
+      e.armL.rotation.set(-2.5 + Math.sin(timeU.value * 11) * 0.22, 0, 0.35);
+      e.armR.rotation.set(-0.5, 0, -0.1);
+    }
+  }
+  moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Serpiente (Selva): escondida en el pasto, se levanta al pasar Pip y muerde hacia adelante.
+function updSerpiente(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
+  e.cd = Math.max(0, e.cd - dt); let k = 0;
+  if (e.state === 'coil') {
+    e.t -= dt; e.dir = Math.atan2(dx, dz);
+    const u = clamp(1 - e.t / 0.36, 0, 1);
+    e.g.scale.set(1, lerp(0.55, 1.08, u), 1);
+    e.neck.scale.y = 1 + u * 0.5; e.neck.position.z = 0; e.neck.rotation.set(lerp(0.15, -0.35, u), 0, 0);
+    e.jaw.rotation.x = u * 0.35; e.tongueM.scale.z = 1.1;
+    if (e.t <= 0) { e.state = 'bite'; e.t = 0.26; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir); }
+  } else if (e.state === 'bite') {
+    e.t -= dt;
+    moveEnt(e, (e.cx * 5.6 + e.kx) * dt, (e.cz * 5.6 + e.kz) * dt);
+    e.g.scale.setScalar(1);
+    e.neck.scale.y = 1.45; e.neck.position.z = 0.28; e.neck.rotation.set(0.95, 0, 0);
+    e.jaw.rotation.x = 0.75; e.tongueM.scale.z = 1.3;
+    if (e.t <= 0) { e.state = 'cool'; e.t = 0.65; e.cd = 1.15; }
+  } else if (e.state === 'cool') {
+    e.t -= dt; const u = clamp(e.t / 0.65, 0, 1);
+    moveEnt(e, e.kx * dt, e.kz * dt);
+    e.neck.scale.y = 1 + u * 0.35; e.neck.position.z = u * 0.2; e.neck.rotation.set(lerp(0.15, 0.6, u), 0, 0);
+    e.jaw.rotation.x = u * 0.3;
+    if (e.t <= 0) e.state = 'idle';
+  } else {
+    if (d < 3.5 && !p.dead) e.seen = true;
+    else if (d > 5.8) e.seen = false;
+    if (!e.seen && d >= 3.5) {
+      e.g.scale.set(1.05, 0.52, 1.05);
+      e.neck.scale.y = 0.85; e.neck.position.z = 0; e.neck.rotation.set(0.25, Math.sin(timeU.value * 1.6 + e.ph) * 0.45, 0);
+      e.jaw.rotation.x = 0; e.tongueM.scale.z = 0.4 + Math.max(0, Math.sin(timeU.value * 7 + e.ph)) * 0.7;
+    } else if (d < 3.2 && e.cd <= 0 && !p.dead) {
+      e.state = 'coil'; e.t = 0.36; e.dir = Math.atan2(dx, dz); sfx.windup();
+    } else {
+      e.dir = Math.atan2(dx, dz); k = 1.25; e.g.scale.setScalar(1); e.ph += dt * 7;
+      e.neck.scale.y = 1; e.neck.position.z = 0; e.neck.rotation.set(0.15, Math.sin(e.ph) * 0.45, 0);
+      e.jaw.rotation.x = 0; e.tongueM.scale.z = 0.5 + Math.max(0, Math.sin(e.ph * 2)) * 0.6;
+    }
+  }
+  if (e.state === 'idle' || e.state === 'coil') moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+  if (d < e.r + p.r + 0.06) {
+    const res = hurtPlayer(1, e.x, e.z);
+    if (res === 'blocked' && e.state === 'bite') { e.state = 'cool'; e.t = 0.7; e.kx = -e.cx * 6; e.kz = -e.cz * 6; }
+  }
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.2 < 0.12 ? 0.15 : 1, 0.5);
+}
+function shootCoco(sx, sz, tx, tz) {
+  const grp = new THREE.Group(); grp.position.set(sx, 0, sz);
+  const ball = piece(partGeo('coco'), MAT.static, 0, 0.85, 0);
+  const sh = new THREE.Mesh(BAT_SHADOW_GEO, BAT_SHADOW_MAT);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(0.55);
+  grp.add(ball, sh); world.add(grp);
+  const dx = tx - sx, dz = tz - sz, rawD = hyp(dx, dz) || 1, dist = clamp(rawD, 1.6, 6.8), dur = clamp(dist / 5.4, 0.48, 1.15);
+  S.proj.push({ x: sx, z: sz, r: 0.2, vx: (dx / rawD) * dist / dur, vz: (dz / rawD) * dist / dur, life: dur, maxLife: dur, arc: true, ball, sh, y: 0.85, dmg: 1, color: 0x5c3a1e, mesh: grp });
+}
 const ARROW_MAT = enemyMat({ rough: 0.4 });
 function shootArrow(x, z, a, speed, r, dmg) {   // an arrow that points where it flies (the same geometry the archer nocks)
   const m = new THREE.Mesh(ARROW_GEO, ARROW_MAT); m.position.set(x, 0.5, z); m.rotation.y = a; m.castShadow = true; world.add(m);
@@ -335,10 +456,23 @@ function shoot(x, z, a, speed, r, dmg, color) {
 function updateProjectiles(dt) {
   const p = S.p;
   for (let i = S.proj.length - 1; i >= 0; i--) {
-    const q = S.proj[i]; q.life -= dt; q.x += q.vx * dt; q.z += q.vz * dt; q.mesh.position.set(q.x, 0.45, q.z);
-    let gone = q.life <= 0 || solidTile(Math.floor(q.x), Math.floor(q.z));
-    if (!gone && hyp(p.x - q.x, p.z - q.z) < q.r + p.r && hurtPlayer(q.dmg, q.x - q.vx, q.z - q.vz) !== 'none') gone = true;
-    if (gone) { burst(q.x, 0.45, q.z, q.mesh.material.color.getHex(), 4, 2); world.remove(q.mesh); S.proj.splice(i, 1); }
+    const q = S.proj[i]; q.life -= dt; q.x += q.vx * dt; q.z += q.vz * dt;
+    let gone = false;
+    if (q.arc) {
+      const u = clamp(1 - q.life / q.maxLife, 0, 1);
+      q.y = lerp(0.85, 0.14, u) + 1.45 * 4 * u * (1 - u);
+      q.mesh.position.set(q.x, 0, q.z); q.ball.position.y = q.y; q.ball.rotation.x += dt * 10;
+      q.sh.scale.setScalar(0.65 - Math.min(0.3, (q.y - 0.14) * 0.14));
+      const tx = Math.floor(q.x), tz = Math.floor(q.z), ch = (tx < 0 || tz < 0 || tx >= GW || tz >= GH) ? '#' : S.map[tz * GW + tx];
+      gone = q.life <= 0 || ch === '#' || ch === 'D';
+      if (!gone && q.y < 0.95 && hyp(p.x - q.x, p.z - q.z) < q.r + p.r && hurtPlayer(q.dmg, q.x - q.vx, q.z - q.vz) !== 'none') gone = true;
+      if (gone) { burst(q.x, q.y, q.z, q.color, 5, 2.2); world.remove(q.mesh); S.proj.splice(i, 1); }
+    } else {
+      q.mesh.position.set(q.x, 0.45, q.z);
+      gone = q.life <= 0 || solidTile(Math.floor(q.x), Math.floor(q.z));
+      if (!gone && hyp(p.x - q.x, p.z - q.z) < q.r + p.r && hurtPlayer(q.dmg, q.x - q.vx, q.z - q.vz) !== 'none') gone = true;
+      if (gone) { burst(q.x, 0.45, q.z, q.color ?? q.mesh.material.color.getHex(), 4, 2); world.remove(q.mesh); S.proj.splice(i, 1); }
+    }
   }
 }
 

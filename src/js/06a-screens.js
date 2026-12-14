@@ -192,10 +192,164 @@ const SCREENS = [
     '#..t.....,,,......c#',
     '####################'
   ] },
+  // Selva (región norte, afuera): 9 pantallas al sur del templo. Van al final para conservar las semillas anteriores.
+  { id: 'S1', sx: 0, sz: 4, kind: 'selva', sign: ['El templo está adelante. ¡Cuidado con los cocos!'], map: [
+    '##########,#########',
+    '#t.......,,,.....t.#',
+    '#...b....,,,...b...#',
+    '#..7.....,,,....7..#',
+    '#t.......,,,........',
+    '#...r....,,,s...b...',
+    '#........,,,..8.....',
+    '#..b.....,,,,,,,,,,,',
+    '#........,,,..b.....',
+    '#...t....,,,.....t..',
+    '#......r.,,,........',
+    '#t.......,,,..b....#',
+    '#..b.....,,,....r..#',
+    '#t.......,,,.....t.#',
+    '######...,,,..######'
+  ] },
+  { id: 'S2', sx: 1, sz: 4, kind: 'selva', map: [
+    '####################',
+    '#...t....b.....t...#',
+    '#..7............8..#',
+    '#.....b.....b......#',
+    '.t........p........#',
+    '.....b.........t....',
+    '.........r..........',
+    ',,,,,,,,,,,,,,,,,,,,',
+    '......8..,...b......',
+    '...b.....,..........',
+    '.........,........t#',
+    '#..t.....,....b....#',
+    '#........,.........#',
+    '#....r...,...t.....#',
+    '#######..,...#######'
+  ] },
+  { id: 'S3', sx: 2, sz: 4, kind: 'selva', map: [
+    '####################',
+    '#..t....~~~~...b...#',
+    '#......~~~~~~......#',
+    '#..7...~~~~~~...7..#',
+    '#......~~~~~~......#',
+    '....b...~~~~...t...#',
+    '...................#',
+    ',,,,,,,,,,,........#',
+    '..........,,,,,....#',
+    '....8.....,........#',
+    '#........b,....t...#',
+    '#..t......,,,,,c...#',
+    '#....b....,....r...#',
+    '#.........,..b.....#',
+    '########..,.########'
+  ] },
+  { id: 'S4', sx: 0, sz: 5, kind: 'selva', map: [
+    '######...,,,..######',
+    '#t.......,,,......t#',
+    '#...b....,,,...8...#',
+    '#........,,,.......#',
+    '#..7.....,,,..b.....',
+    '#........,,,.....t..',
+    '#........,,,,,,,,,,,',
+    '#t.......,,,,,,,,,,,',
+    '#..r.....,,,,,,,,,,,',
+    '#...b.....,....b....',
+    '#.........,..8......',
+    '#..c,,,,,,,........#',
+    '#....b....,....r...#',
+    '#t........,..b....t#',
+    '########..,.########'
+  ] },
+  { id: 'S5', sx: 1, sz: 5, kind: 'selva', map: [
+    '#######..,...#######',
+    '#..t.....,....t....#',
+    '#....b...,..7......#',
+    '#........,.....b...#',
+    '.........,.........#',
+    '.....r...,..........',
+    ',,,,,,,,,,,,........',
+    ',,,,,,,,,,,,,,,,,,,,',
+    ',,,,,,,,,,,,...b....',
+    '.........,,,........',
+    '...b.....,,,....r..#',
+    '#..8.....,,,..b....#',
+    '#........,,,.......#',
+    '#t...b...,,,....t..#',
+    '######...,,,..######'
+  ] },
+  { id: 'S6', sx: 2, sz: 5, kind: 'selva', map: [
+    '########..,.########',
+    '#..t......,...b....#',
+    '#.....7...,........#',
+    '#...b.....,....7...#',
+    '#.........,........#',
+    '..........,...t....#',
+    '.....r....,.b......#',
+    ',,,,,,,,,,,...p....#',
+    '..........,...b....#',
+    '....8.....,........#',
+    '#.........,....r...#',
+    '#..t..b...,........#',
+    '#.........,....b...#',
+    '#..r......,.....t..#',
+    '########..,.########'
+  ] },
+  { id: 'S7', sx: 0, sz: 6, kind: 'selva', map: [
+    '########..,.########',
+    '#..t......,....b...#',
+    '#....b....,....t...#',
+    '#..7......,........#',
+    '#........r,........#',
+    '#.........,....b....',
+    '#...~~~...,.........',
+    '#...~~~...,,,,,,,,,,',
+    '#....~~.....b.......',
+    '#........8..........',
+    '#..t..........b....#',
+    '#.....b............#',
+    '#........r......t..#',
+    '#t............b....#',
+    '####################'
+  ] },
+  { id: 'S8', sx: 1, sz: 6, kind: 'selva', portal: 'selva', selvaEntry: true, map: [
+    '######...,,,..######',
+    '#t.......,,,.....t.#',
+    '#...b....,,,...b...#',
+    '#........,,,.......#',
+    '#..t.....,,,....t..#',
+    '.........,,,........',
+    '....b....,,,...b....',
+    ',,,,,,,,,,,,,,,,,,,,',
+    '.........,,,........',
+    '....r....,,,....r...',
+    '#......U.,,,.......#',
+    '#..t.....,,,....b..#',
+    '#........,,,.......#',
+    '#t.......,,,.....t.#',
+    '##########O#########'
+  ] },
+  { id: 'S9', sx: 2, sz: 6, kind: 'selva', map: [
+    '########..,.########',
+    '#...t.....,....b...#',
+    '#.....8...,....t...#',
+    '#...b.....,........#',
+    '#.........,....7...#',
+    '..........,...b....#',
+    '.....r....,........#',
+    ',,,,,,,,,,,........#',
+    '..........,,,,,....#',
+    '....b.........,....#',
+    '#........8....,....#',
+    '#..t..........,c...#',
+    '#....b.......r.....#',
+    '#t........b......t.#',
+    '####################'
+  ] },
 ];
 // Regiones: cada pantalla pertenece a una. El orden del array no cambia: el índice es la semilla del aspecto de cada pantalla.
 // Cada región tiene su propia grilla (celdas sx/sz desde z0, cols × rows); las de mazmorra pueden tener zona de afuera y zona de adentro.
-const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5', 'F6', 'F7', 'F8'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12'] };
+const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5', 'F6', 'F7', 'F8'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'] };
 const REGIONS = {};
 for (const d of SCREENS) {
   const rid = Object.keys(REGION_SCREENS).find(k => REGION_SCREENS[k].includes(d.id));
@@ -206,19 +360,20 @@ for (const d of SCREENS) {
 }
 // La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
 const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
-const SOLID_CH = new Set('#~trhHfbGDcsBMNOTLwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso, H: casa de Pip
+const SOLID_CH = new Set('#~trhHfbGDcsBMNOTLUwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso, H: casa de Pip, U: Tula
 // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
 const CRUCES = [
-  { de: 'F1', x: 10, z: 1, a: 'D1', tx: 10, tz: 13, portal: true, p: 0.9 },   // portal norte: del acantilado a la puerta del templo
-  { de: 'D1', x: 10, z: 14, a: 'F1', tx: 10, tz: 2, p: 0.45 },                     // la salida del templo: se vuelve junto al portal
-  { de: 'F4', x: 0, z: 7, a: null, portal: true, p: 0.9 },                            // portal oeste: apagado hasta que exista su región
-  { de: 'F5', x: 19, z: 7, a: null, portal: true, p: 0.9 },                           // portal este
-  { de: 'F7', x: 10, z: 14, a: null, portal: true, p: 0.9 },                          // portal sur
+  { de: 'F1', x: 10, z: 1, a: 'S8', tx: 10, tz: 12, dir: Math.PI, portal: true, p: 0.9 },   // portal norte: de F1 a la selva (S8)
+  { de: 'S8', x: 10, z: 14, a: 'F1', tx: 10, tz: 2, dir: 0, portal: true, p: 0.9 },         // portal de vuelta al centro
+  { de: 'F4', x: 0, z: 7, a: null, portal: true, p: 0.9 },                                  // portal oeste: apagado hasta que exista su región
+  { de: 'F5', x: 19, z: 7, a: null, portal: true, p: 0.9 },                                 // portal este
+  { de: 'F7', x: 10, z: 14, a: null, portal: true, p: 0.9 },                                // portal sur
 ];
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
   village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
   forest: { sky: 0xf4ffe8, gnd: 0x7fae5a, hi: 0.95, sun: 0xfff4c8, si: 2.5, bg: 0x3f9a3a, song: 'village' },
+  selva: { ...REGION_LUZ.selva, song: 'forest' },
   dungeon: { sky: 0xe8dcc0, gnd: 0x2a2118, hi: 0.75, sun: 0xffe6c4, si: 1.5, bg: 0x14100c, song: 'dungeon' },   // luz cálida: la piedra del templo no admite tinte azul
   boss: { sky: 0xe0b0c8, gnd: 0x2c1820, hi: 0.75, sun: 0xffd0e0, si: 1.5, bg: 0x1c1014, song: 'boss' },
 };
@@ -246,6 +401,13 @@ const NPCS = {
   L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
     after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
   mila: { name: 'Mila', still: true, top: 0x7c5cbf, bottom: 0x4a3b2a, hair: 0x2b1d14, acc: 0xffd23c, hat: 'bandana', apron: true, skin: 0xe8b98c, after: openShop },   // the vendor: not a map tile, she stands at the stall
+  U: { name: 'Tula', roam: 0.6, build: buildTula,
+    after() {
+      if (S.flags.panuelo) return;
+      S.flags.panuelo = true;
+      for (const s of S.screens) if (s.clueMesh) { burst(s.clueMesh.userData.wx, 0.35, s.clueMesh.userData.wz, 0xffd23c, 12, 2.8); s.group.remove(s.clueMesh); s.clueMesh = null; }
+      sfx.key(); toast('¡Recibiste el pañuelo de papá!', 3.2); saveGame();
+    } },
 };
 const TALK = {
   M() {
@@ -279,10 +441,18 @@ const TALK = {
     : !f.odo1 && p.acorns >= 3 ? ['¡Tres bellotas! Tomá tu corazón.']
     : f.odo1 ? ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme las que faltan y te doy otro corazón. Tenés ${p.acorns}.`]
     : ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme tres y te doy un corazón. Tenés ${p.acorns}.`]; },
+  U() {
+    if (!S.flags.panuelo) return S.flags.bossDead
+      ? ['¡Hola! Soy Tula, exploradora.', 'Vi pasar a tu papá. Se le cayó este pañuelo.']
+      : ['¡Hola! Soy Tula, exploradora.', 'El Rey se despertó y su templo está lleno de bichos.', 'Vi pasar a tu papá. Se le cayó este pañuelo.'];
+    return S.flags.bossDead
+      ? ['¡Hola! Soy Tula, exploradora.']
+      : ['¡Hola! Soy Tula, exploradora.', 'El Rey se despertó y su templo está lleno de bichos.'];
+  },
 };
 
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
-const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L']);
+const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L', 'U']);
 const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G']);   // what a border tile may face in the neighbouring screen
 // Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime. Cada región se valida en su propia grilla.
 function validateScreens() {
@@ -320,7 +490,9 @@ function validateScreens() {
       }
     }
   }
-  if (portales.length !== 4 || !portales.every(p => p.endsWith('(centro)'))) fail(`Tienen que haber exactamente 4 portales en el centro; hay ${portales.length}${portales.length ? ' (' + portales.join(', ') + ')' : ''}`);
+  const centroPortales = portales.filter(p => p.endsWith('(centro)'));
+  if (centroPortales.length !== 4) fail(`Tienen que haber exactamente 4 portales en el centro; hay ${centroPortales.length}${centroPortales.length ? ' (' + centroPortales.join(', ') + ')' : ''}`);
+  for (const r of Object.values(REGIONS)) if (r.id !== 'centro' && r.screens.filter(d => d.portal).length > 1) fail(`La región ${r.id} tiene más de un portal`);
   for (const d of SCREENS.filter(x => x.portal)) if (!d.map.some(r => r.includes('O'))) fail(`Pantalla ${d.id}: tiene portal pero no tiene casilla O`);
   if (starts.length !== 1 || !starts[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una casilla P en todo el mundo, en el centro; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
 }

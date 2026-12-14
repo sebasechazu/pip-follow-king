@@ -142,12 +142,36 @@ function makeFloor(scr) {
         }
       }
     }
+  } else if (scr.kind === 'selva') {   // selva húmeda: piso continuo en coordenadas de mundo, senderos de tierra húmeda, hojas caídas y orilla de agua
+    const P = REGION_PISO.selva;
+    g.fillStyle = P.base; g.fillRect(0, 0, cv.width, cv.height);
+    const PP = 56, PR = 150;
+    for (let cz = Math.floor((scr.oz * px - PR) / PP); cz <= Math.floor((scr.oz * px + cv.height + PR) / PP); cz++)
+      for (let cx = Math.floor((scr.ox * px - PR) / PP); cx <= Math.floor((scr.ox * px + cv.width + PR) / PP); cx++) {
+        const q = rng(1301 + cx * 7919 + cz * 104729), x = (cx + q()) * PP - scr.ox * px, y = (cz + q()) * PP - scr.oz * px, r = 40 + q() * 110;
+        parcheColor(g, x, y, r, q() < 0.5 ? P.claro : P.sombra, 0.22);
+      }
+    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+      if (scr.map[z][x] === ',') { g.fillStyle = rnd() < 0.5 ? '#b58c52' : '#a67e46'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }
+    }
+    for (let i = 0; i < 1000; i++) {
+      const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
+      if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(92,62,24,0.32)' : 'rgba(220,185,120,0.28)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 2.8, 0, TAU); g.fill(); }
+      else if (ch === '.') { g.strokeStyle = rnd() < 0.4 ? 'rgba(120,180,85,0.32)' : 'rgba(18,50,18,0.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 5, y - 4 - rnd() * 6); g.stroke(); }
+    }
+    for (let i = 0; i < 55; i++) {
+      const x = rnd() * cv.width, y = rnd() * cv.height;
+      if (at(Math.floor(x / px), Math.floor(y / px)) !== '.') continue;
+      g.fillStyle = rnd() < 0.5 ? 'rgba(158,116,42,0.48)' : 'rgba(112,80,30,0.42)';
+      g.beginPath(); g.ellipse(x, y, 5 + rnd() * 4, 2.5, rnd() * TAU, 0, TAU); g.fill();
+    }
+    drawShore(g, scr, px);
   } else {   // grass: one continuous surface with soft patches, no grid
     // one surface for the whole world, so screens that open into each other show no seam: the colour follows the distance to the village and the patches sit on a world grid
     const low = document.createElement('canvas'); low.width = SW * 4; low.height = SH * 4;
-    const lg = low.getContext('2d'), img = lg.createImageData(low.width, low.height), vil = SCREENS.find(d => d.kind === 'village');
+    const lg = low.getContext('2d'), img = lg.createImageData(low.width, low.height), vil = S.screens.find(d => d.kind === 'village');
     for (let j = 0; j < low.height; j++) for (let i = 0; i < low.width; i++) {
-      const k = villageMix(scr.ox + (i + 0.5) / 4, scr.oz + (j + 0.5) / 4, vil), o = (j * low.width + i) * 4;
+      const k = vil ? villageMix(scr.ox + (i + 0.5) / 4, scr.oz + (j + 0.5) / 4, vil) : 0, o = (j * low.width + i) * 4;
       img.data[o] = 95 + 21 * k; img.data[o + 1] = 194 + 16 * k; img.data[o + 2] = 72 + 6 * k; img.data[o + 3] = 255;
     }
     lg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, cv.width, cv.height);

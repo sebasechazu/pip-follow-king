@@ -9,36 +9,48 @@ const mapaFilas = (s) => s.map;
 
 // El minimapa: la región actual con el terreno simplificado (los colores del plano del centro, sin detalles).
 // Solo las pantallas visitadas; el resto queda oscuro. La actual con borde y Pip como punto.
+const mmScreens = () => {
+  if (!S || !S.screens.length) return [];
+  const z = S.screen ? zoneOf(S.screen) : 0, list = S.screens.filter(s => zoneOf(s) === z);
+  return list.length ? list : S.screens;
+};
 function minimapaGeo(W, H) {
-  const reg = S.region, p = W * 0.05;
-  const c = Math.min((W - p * 2) / reg.cols, (H - p * 2) / reg.rows);
-  return { c, ox: (W - c * reg.cols) / 2, oy: (H - c * reg.rows) / 2 };
+  const list = mmScreens(), p = W * 0.05;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const s of list) { x0 = Math.min(x0, s.sx); x1 = Math.max(x1, s.sx); z0 = Math.min(z0, s.sz); z1 = Math.max(z1, s.sz); }
+  const cols = Math.max(1, x1 - x0 + 1), rows = Math.max(1, z1 - z0 + 1);
+  const c = Math.min((W - p * 2) / cols, (H - p * 2) / rows);
+  return { c, ox: (W - c * cols) / 2, oy: (H - c * rows) / 2, x0, z0, list };
 }
 function mmPunto(g, cx, cy, r, color, borde) {
   g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = color; g.fill();
   g.lineWidth = Math.max(1, r * 0.35); g.strokeStyle = borde; g.stroke();
 }
 function minimapaTerreno(g, W, H) {   // las pantallas: visitadas con su terreno, el resto oscuro; la actual con borde
-  const { c, ox, oy } = minimapaGeo(W, H), reg = S.region;
-  for (const s of S.screens) {
-    const x = ox + s.sx * c, y = oy + (s.sz - reg.z0) * c, vista = S.visited.includes(s.id);
+  const { c, ox, oy, x0, z0, list } = minimapaGeo(W, H);
+  for (const s of list) {
+    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c, vista = S.visited.includes(s.id), selva = s.kind === 'selva';
     if (vista) {
       const m = mapaFilas(s), tw = c / SW, th = c / SH;   // una casilla es un rectángulo de color plano
-      for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) { g.fillStyle = MAPA_COL[m[r][k]] || MAPA_COL['.']; g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5); }
+      for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) {
+        const ch = m[r][k];
+        g.fillStyle = selva && ch === '.' ? '#3b7a34' : selva && (ch === '#' || ch === 't') ? '#224d20' : (MAPA_COL[ch] || MAPA_COL['.']);
+        g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5);
+      }
     } else { g.fillStyle = '#1b2030'; g.fillRect(x + 1, y + 1, c - 2, c - 2); }
     g.lineWidth = 1; g.strokeStyle = vista ? '#e6ebf7' : '#454d66'; g.strokeRect(x + 1.5, y + 1.5, c - 3, c - 3);
     if (s.id === S.screen.id) { g.lineWidth = Math.max(2, c * 0.1); g.strokeStyle = '#ffd23c'; g.strokeRect(x + 1, y + 1, c - 2, c - 2); }
   }
 }
 function minimapaMarcas(g, W, H) {   // Pip, los portales que se vieron y la sala del jefe
-  const { c, ox, oy } = minimapaGeo(W, H), reg = S.region, scr = S.screen;
-  for (const s of S.screens) {
+  const { c, ox, oy, x0, z0, list } = minimapaGeo(W, H), scr = S.screen;
+  for (const s of list) {
     if (!S.visited.includes(s.id)) continue;   // lo que no se vio no aparece
-    const x = ox + s.sx * c, y = oy + (s.sz - reg.z0) * c;
+    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c;
     if (s.portal) mmPunto(g, x + clamp((s.portal.x - s.ox) / SW, 0, 1) * c, y + clamp((s.portal.z - s.oz) / SH, 0, 1) * c, c * 0.2, s.portal.open ? cssHex(REGION_COLORS[s.portal.region]) : cssHex(GEM_OFF), '#fff');
     if (SCREENS.find(d => d.id === s.id)?.isBoss) mmPunto(g, x + c * 0.82, y + c * 0.18, c * 0.15, '#ff5c7a', '#fff');   // la sala del jefe, en la esquina: Pip no la tapa
   }
-  mmPunto(g, ox + scr.sx * c + clamp((S.p.x - scr.ox) / SW, 0, 1) * c, oy + (scr.sz - reg.z0) * c + clamp((S.p.z - scr.oz) / SH, 0, 1) * c, Math.max(3, c * 0.18), '#ffd23c', '#fff');
+  mmPunto(g, ox + (scr.sx - x0) * c + clamp((S.p.x - scr.ox) / SW, 0, 1) * c, oy + (scr.sz - z0) * c + clamp((S.p.z - scr.oz) / SH, 0, 1) * c, Math.max(3, c * 0.18), '#ffd23c', '#fff');
 }
 function drawMinimapa(g, W, H) { minimapaTerreno(g, W, H); minimapaMarcas(g, W, H); }
 
@@ -91,7 +103,9 @@ function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
     g.lineWidth = 2; g.strokeStyle = abierto ? '#fff' : '#8a90a8'; g.stroke();
   });
   if (juego) {   // la región actual resaltada y las gemas (encendidas las de los jefes ya vencidos), en el hueco de arriba a la izquierda
-    for (const [x, y, w, h] of (REGION_BLOQUES[S.region ? S.region.id : 'centro'] || [])) { g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(x), Y(y), w * c, h * c); }
+    const rid = S.region ? S.region.id : 'centro';
+    const bloques = rid === 'norte' && S.screen ? (zoneOf(S.screen) === 1 ? [[7, 0, 3, 4]] : [[7, 4, 3, 3]]) : (REGION_BLOQUES[rid] || []);
+    for (const [x, y, w, h] of bloques) { g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(x), Y(y), w * c, h * c); }
     g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));
     const enc = gemasEncendidas();
     REGION_ORDER.forEach((k, i) => { g.beginPath(); g.arc(X(0.55 + i * 0.8), Y(2.4), c * 0.3, 0, TAU); g.fillStyle = enc.includes(k) ? cssHex(C[k]) : cssHex(GEM_OFF); g.fill(); g.lineWidth = 1.5; g.strokeStyle = enc.includes(k) ? '#fff' : '#8a90a8'; g.stroke(); });

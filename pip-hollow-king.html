@@ -1190,7 +1190,7 @@ function buildMono() {   // mono: cuerpo marrón, cara clara, cola enroscada y u
   const mkArm = (s) => { const a = new THREE.Group(); a.position.set(s * 0.27, 0.58, 0); a.add(piece(armG, M)); g.add(a); return a; };
   const armL = mkArm(-1), armR = mkArm(1);
   const cocoG = partGeo('coco', () => new Builder().add(GEO.sph, coco, 0, 0, 0, 0.12, 0.13, 0.12).add(GEO.sph, dark, -0.035, 0.05, 0.1, 0.025).add(GEO.sph, dark, 0.035, 0.05, 0.1, 0.025));
-  const enMano = piece(cocoG, M, 0, -0.44, 0.04), volando = piece(cocoG, M); armR.add(enMano); g.add(volando);
+  const enMano = piece(cocoG, M, 0, -0.44, 0.04), volando = piece(cocoG, M); volando.visible = false; armR.add(enMano); g.add(volando);
   const pose = (t, a) => {
     const p = a.t % 2;
     g.rotation.z = a.on ? 0 : Math.sin(t * 1.7) * 0.04;
@@ -1202,7 +1202,7 @@ function buildMono() {   // mono: cuerpo marrón, cara clara, cola enroscada y u
     enMano.visible = p < 0.4; volando.visible = p >= 0.4;
     volando.position.set(0.3, lerp(0.95, 0.13, s) + 1.1 * s * (1 - s), lerp(0.05, 1.7, s)); volando.rotation.x = s * 7;
   };
-  return { root, g, head, armL, armR, eyes, mats, pose, color: fur };
+  return { root, g, head, armL, armR, enMano, eyes, mats, pose, color: fur };
 }
 
 function buildSerpiente() {   // serpiente verde con manchas, enroscada y con lengua: ondula en reposo y se levanta para morder hacia adelante
@@ -1233,7 +1233,7 @@ function buildSerpiente() {   // serpiente verde con manchas, enroscada y con le
     neck.scale.y = 1 + up * 0.55; neck.position.z = bite * 0.3; neck.rotation.set(lerp(0.15, -0.3, up) + bite * 1.35, 0, 0);
     head.rotation.y = 0; jaw.rotation.x = bite * 0.75; tongueM.scale.z = 0.5 + bite;
   };
-  return { root, g, eyes, mats, pose, color: green };
+  return { root, g, neck, head, jaw, tongueM, eyes, mats, pose, color: green };
 }
 
 function buildEscarabajo() {   // escarabajo de caparazón oscuro y brillante con cuernito: mueve las antenas y, en el ataque, se hace bola y rueda
@@ -1929,11 +1929,8 @@ function buildSilbato() {
   root.add(piece(partGeo('m5-silbato-cord', () => cord), M));
   return root;
 }
-// Las pistas del papá: un pañuelo, una brújula, una página de la nota y su silbato, del mismo tamaño para que se reconozcan.
-function buildPistasPapa() {
-  const root = new THREE.Group(), M = enemyMat();
-  const panuelo = new THREE.Group(); panuelo.position.set(-1.35, 0, 0); panuelo.rotation.y = -0.7;   // de costado, para que se lea la tela y no una punta
-  panuelo.add(piece(partGeo('m5-panuelo', () => {
+function panueloGeo() {
+  return partGeo('m5-panuelo', () => {
     const B = new Builder(), rojo = 0xbe4a42, rojoOsc = 0xa33b35, crema = 0xefe2c6;
     // el paño: un triángulo de tela casi plano, con el pliegue marcado y el nudo en la punta de atrás
     const K = [0, 0.022, -0.26], L = [-0.33, 0.016, 0.17], M = [0, 0.014, 0.23], R = [0.33, 0.016, 0.17], Q = [0, 0.032, 0];
@@ -1952,7 +1949,18 @@ function buildPistasPapa() {
     for (const [x, y, z] of [[-0.09, 0.028, -0.03], [-0.09, 0.021, 0.11], [0.09, 0.028, -0.03], [0.09, 0.021, 0.11], [0, 0.027, 0.1], [0, 0.03, -0.12]])
       B.add(GEO.cyl, crema, x, y, z, 0.032, 0.012, 0.032);
     return B;
-  }), M));
+  });
+}
+function buildPanueloProp() {
+  const g = new THREE.Group(), m = piece(panueloGeo(), MAT.static);
+  m.rotation.y = -0.7; g.add(m);
+  return g;
+}
+// Las pistas del papá: un pañuelo, una brújula, una página de la nota y su silbato, del mismo tamaño para que se reconozcan.
+function buildPistasPapa() {
+  const root = new THREE.Group(), M = enemyMat();
+  const panuelo = new THREE.Group(); panuelo.position.set(-1.35, 0, 0); panuelo.rotation.y = -0.7;   // de costado, para que se lea la tela y no una punta
+  panuelo.add(piece(panueloGeo(), M));
   root.add(panuelo);
   const brujula = new THREE.Group(); brujula.position.set(-0.45, 0, 0);
   brujula.add(piece(partGeo('m5-brujula', () => new Builder()
@@ -2367,10 +2375,164 @@ const SCREENS = [
     '#..t.....,,,......c#',
     '####################'
   ] },
+  // Selva (región norte, afuera): 9 pantallas al sur del templo. Van al final para conservar las semillas anteriores.
+  { id: 'S1', sx: 0, sz: 4, kind: 'selva', sign: ['El templo está adelante. ¡Cuidado con los cocos!'], map: [
+    '##########,#########',
+    '#t.......,,,.....t.#',
+    '#...b....,,,...b...#',
+    '#..7.....,,,....7..#',
+    '#t.......,,,........',
+    '#...r....,,,s...b...',
+    '#........,,,..8.....',
+    '#..b.....,,,,,,,,,,,',
+    '#........,,,..b.....',
+    '#...t....,,,.....t..',
+    '#......r.,,,........',
+    '#t.......,,,..b....#',
+    '#..b.....,,,....r..#',
+    '#t.......,,,.....t.#',
+    '######...,,,..######'
+  ] },
+  { id: 'S2', sx: 1, sz: 4, kind: 'selva', map: [
+    '####################',
+    '#...t....b.....t...#',
+    '#..7............8..#',
+    '#.....b.....b......#',
+    '.t........p........#',
+    '.....b.........t....',
+    '.........r..........',
+    ',,,,,,,,,,,,,,,,,,,,',
+    '......8..,...b......',
+    '...b.....,..........',
+    '.........,........t#',
+    '#..t.....,....b....#',
+    '#........,.........#',
+    '#....r...,...t.....#',
+    '#######..,...#######'
+  ] },
+  { id: 'S3', sx: 2, sz: 4, kind: 'selva', map: [
+    '####################',
+    '#..t....~~~~...b...#',
+    '#......~~~~~~......#',
+    '#..7...~~~~~~...7..#',
+    '#......~~~~~~......#',
+    '....b...~~~~...t...#',
+    '...................#',
+    ',,,,,,,,,,,........#',
+    '..........,,,,,....#',
+    '....8.....,........#',
+    '#........b,....t...#',
+    '#..t......,,,,,c...#',
+    '#....b....,....r...#',
+    '#.........,..b.....#',
+    '########..,.########'
+  ] },
+  { id: 'S4', sx: 0, sz: 5, kind: 'selva', map: [
+    '######...,,,..######',
+    '#t.......,,,......t#',
+    '#...b....,,,...8...#',
+    '#........,,,.......#',
+    '#..7.....,,,..b.....',
+    '#........,,,.....t..',
+    '#........,,,,,,,,,,,',
+    '#t.......,,,,,,,,,,,',
+    '#..r.....,,,,,,,,,,,',
+    '#...b.....,....b....',
+    '#.........,..8......',
+    '#..c,,,,,,,........#',
+    '#....b....,....r...#',
+    '#t........,..b....t#',
+    '########..,.########'
+  ] },
+  { id: 'S5', sx: 1, sz: 5, kind: 'selva', map: [
+    '#######..,...#######',
+    '#..t.....,....t....#',
+    '#....b...,..7......#',
+    '#........,.....b...#',
+    '.........,.........#',
+    '.....r...,..........',
+    ',,,,,,,,,,,,........',
+    ',,,,,,,,,,,,,,,,,,,,',
+    ',,,,,,,,,,,,...b....',
+    '.........,,,........',
+    '...b.....,,,....r..#',
+    '#..8.....,,,..b....#',
+    '#........,,,.......#',
+    '#t...b...,,,....t..#',
+    '######...,,,..######'
+  ] },
+  { id: 'S6', sx: 2, sz: 5, kind: 'selva', map: [
+    '########..,.########',
+    '#..t......,...b....#',
+    '#.....7...,........#',
+    '#...b.....,....7...#',
+    '#.........,........#',
+    '..........,...t....#',
+    '.....r....,.b......#',
+    ',,,,,,,,,,,...p....#',
+    '..........,...b....#',
+    '....8.....,........#',
+    '#.........,....r...#',
+    '#..t..b...,........#',
+    '#.........,....b...#',
+    '#..r......,.....t..#',
+    '########..,.########'
+  ] },
+  { id: 'S7', sx: 0, sz: 6, kind: 'selva', map: [
+    '########..,.########',
+    '#..t......,....b...#',
+    '#....b....,....t...#',
+    '#..7......,........#',
+    '#........r,........#',
+    '#.........,....b....',
+    '#...~~~...,.........',
+    '#...~~~...,,,,,,,,,,',
+    '#....~~.....b.......',
+    '#........8..........',
+    '#..t..........b....#',
+    '#.....b............#',
+    '#........r......t..#',
+    '#t............b....#',
+    '####################'
+  ] },
+  { id: 'S8', sx: 1, sz: 6, kind: 'selva', portal: 'selva', selvaEntry: true, map: [
+    '######...,,,..######',
+    '#t.......,,,.....t.#',
+    '#...b....,,,...b...#',
+    '#........,,,.......#',
+    '#..t.....,,,....t..#',
+    '.........,,,........',
+    '....b....,,,...b....',
+    ',,,,,,,,,,,,,,,,,,,,',
+    '.........,,,........',
+    '....r....,,,....r...',
+    '#......U.,,,.......#',
+    '#..t.....,,,....b..#',
+    '#........,,,.......#',
+    '#t.......,,,.....t.#',
+    '##########O#########'
+  ] },
+  { id: 'S9', sx: 2, sz: 6, kind: 'selva', map: [
+    '########..,.########',
+    '#...t.....,....b...#',
+    '#.....8...,....t...#',
+    '#...b.....,........#',
+    '#.........,....7...#',
+    '..........,...b....#',
+    '.....r....,........#',
+    ',,,,,,,,,,,........#',
+    '..........,,,,,....#',
+    '....b.........,....#',
+    '#........8....,....#',
+    '#..t..........,c...#',
+    '#....b.......r.....#',
+    '#t........b......t.#',
+    '####################'
+  ] },
 ];
 // Regiones: cada pantalla pertenece a una. El orden del array no cambia: el índice es la semilla del aspecto de cada pantalla.
 // Cada región tiene su propia grilla (celdas sx/sz desde z0, cols × rows); las de mazmorra pueden tener zona de afuera y zona de adentro.
-const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5', 'F6', 'F7', 'F8'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12'] };
+const REGION_SCREENS = { centro: ['F3', 'F1', 'F2', 'V', 'F4', 'F5', 'F6', 'F7', 'F8'], norte: ['D5', 'D4', 'D1', 'D2', 'D3', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'] };
 const REGIONS = {};
 for (const d of SCREENS) {
   const rid = Object.keys(REGION_SCREENS).find(k => REGION_SCREENS[k].includes(d.id));
@@ -2381,19 +2543,20 @@ for (const d of SCREENS) {
 }
 // La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
 const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
-const SOLID_CH = new Set('#~trhHfbGDcsBMNOTLwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso, H: casa de Pip
+const SOLID_CH = new Set('#~trhHfbGDcsBMNOTLUwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso, H: casa de Pip, U: Tula
 // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
 const CRUCES = [
-  { de: 'F1', x: 10, z: 1, a: 'D1', tx: 10, tz: 13, portal: true, p: 0.9 },   // portal norte: del acantilado a la puerta del templo
-  { de: 'D1', x: 10, z: 14, a: 'F1', tx: 10, tz: 2, p: 0.45 },                     // la salida del templo: se vuelve junto al portal
-  { de: 'F4', x: 0, z: 7, a: null, portal: true, p: 0.9 },                            // portal oeste: apagado hasta que exista su región
-  { de: 'F5', x: 19, z: 7, a: null, portal: true, p: 0.9 },                           // portal este
-  { de: 'F7', x: 10, z: 14, a: null, portal: true, p: 0.9 },                          // portal sur
+  { de: 'F1', x: 10, z: 1, a: 'S8', tx: 10, tz: 12, dir: Math.PI, portal: true, p: 0.9 },   // portal norte: de F1 a la selva (S8)
+  { de: 'S8', x: 10, z: 14, a: 'F1', tx: 10, tz: 2, dir: 0, portal: true, p: 0.9 },         // portal de vuelta al centro
+  { de: 'F4', x: 0, z: 7, a: null, portal: true, p: 0.9 },                                  // portal oeste: apagado hasta que exista su región
+  { de: 'F5', x: 19, z: 7, a: null, portal: true, p: 0.9 },                                 // portal este
+  { de: 'F7', x: 10, z: 14, a: null, portal: true, p: 0.9 },                                // portal sur
 ];
 const TORCH_X = [4, 15];   // default torch columns of a dungeon screen (def.torchX overrides it)
 const THEMES = {
   village: { sky: 0xffffff, gnd: 0x9bbf6b, hi: 1.0, sun: 0xfff0d8, si: 2.6, bg: 0x3f9a3a, song: 'village' },
   forest: { sky: 0xf4ffe8, gnd: 0x7fae5a, hi: 0.95, sun: 0xfff4c8, si: 2.5, bg: 0x3f9a3a, song: 'village' },
+  selva: { ...REGION_LUZ.selva, song: 'forest' },
   dungeon: { sky: 0xe8dcc0, gnd: 0x2a2118, hi: 0.75, sun: 0xffe6c4, si: 1.5, bg: 0x14100c, song: 'dungeon' },   // luz cálida: la piedra del templo no admite tinte azul
   boss: { sky: 0xe0b0c8, gnd: 0x2c1820, hi: 0.75, sun: 0xffd0e0, si: 1.5, bg: 0x1c1014, song: 'boss' },
 };
@@ -2421,6 +2584,13 @@ const NPCS = {
   L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
     after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
   mila: { name: 'Mila', still: true, top: 0x7c5cbf, bottom: 0x4a3b2a, hair: 0x2b1d14, acc: 0xffd23c, hat: 'bandana', apron: true, skin: 0xe8b98c, after: openShop },   // the vendor: not a map tile, she stands at the stall
+  U: { name: 'Tula', roam: 0.6, build: buildTula,
+    after() {
+      if (S.flags.panuelo) return;
+      S.flags.panuelo = true;
+      for (const s of S.screens) if (s.clueMesh) { burst(s.clueMesh.userData.wx, 0.35, s.clueMesh.userData.wz, 0xffd23c, 12, 2.8); s.group.remove(s.clueMesh); s.clueMesh = null; }
+      sfx.key(); toast('¡Recibiste el pañuelo de papá!', 3.2); saveGame();
+    } },
 };
 const TALK = {
   M() {
@@ -2454,10 +2624,18 @@ const TALK = {
     : !f.odo1 && p.acorns >= 3 ? ['¡Tres bellotas! Tomá tu corazón.']
     : f.odo1 ? ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme las que faltan y te doy otro corazón. Tenés ${p.acorns}.`]
     : ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme tres y te doy un corazón. Tenés ${p.acorns}.`]; },
+  U() {
+    if (!S.flags.panuelo) return S.flags.bossDead
+      ? ['¡Hola! Soy Tula, exploradora.', 'Vi pasar a tu papá. Se le cayó este pañuelo.']
+      : ['¡Hola! Soy Tula, exploradora.', 'El Rey se despertó y su templo está lleno de bichos.', 'Vi pasar a tu papá. Se le cayó este pañuelo.'];
+    return S.flags.bossDead
+      ? ['¡Hola! Soy Tula, exploradora.']
+      : ['¡Hola! Soy Tula, exploradora.', 'El Rey se despertó y su templo está lleno de bichos.'];
+  },
 };
 
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
-const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L']);
+const NPC_CH = new Set(['M', 'N', 'O', 'T', 'L', 'U']);
 const BASE_PASS_CH = new Set(['.', ',', 'P', 'a', 'k', 'S', 'R', 'D', 'G']);   // what a border tile may face in the neighbouring screen
 // Fails fast, before anything is built, so a broken screen shows up at boot instead of at runtime. Cada región se valida en su propia grilla.
 function validateScreens() {
@@ -2495,7 +2673,9 @@ function validateScreens() {
       }
     }
   }
-  if (portales.length !== 4 || !portales.every(p => p.endsWith('(centro)'))) fail(`Tienen que haber exactamente 4 portales en el centro; hay ${portales.length}${portales.length ? ' (' + portales.join(', ') + ')' : ''}`);
+  const centroPortales = portales.filter(p => p.endsWith('(centro)'));
+  if (centroPortales.length !== 4) fail(`Tienen que haber exactamente 4 portales en el centro; hay ${centroPortales.length}${centroPortales.length ? ' (' + centroPortales.join(', ') + ')' : ''}`);
+  for (const r of Object.values(REGIONS)) if (r.id !== 'centro' && r.screens.filter(d => d.portal).length > 1) fail(`La región ${r.id} tiene más de un portal`);
   for (const d of SCREENS.filter(x => x.portal)) if (!d.map.some(r => r.includes('O'))) fail(`Pantalla ${d.id}: tiene portal pero no tiene casilla O`);
   if (starts.length !== 1 || !starts[0].endsWith('(centro)')) fail(`Tiene que haber exactamente una casilla P en todo el mundo, en el centro; hay ${starts.length}${starts.length ? ' (' + starts.join(', ') + ')' : ''}`);
 }
@@ -2643,12 +2823,36 @@ function makeFloor(scr) {
         }
       }
     }
+  } else if (scr.kind === 'selva') {   // selva húmeda: piso continuo en coordenadas de mundo, senderos de tierra húmeda, hojas caídas y orilla de agua
+    const P = REGION_PISO.selva;
+    g.fillStyle = P.base; g.fillRect(0, 0, cv.width, cv.height);
+    const PP = 56, PR = 150;
+    for (let cz = Math.floor((scr.oz * px - PR) / PP); cz <= Math.floor((scr.oz * px + cv.height + PR) / PP); cz++)
+      for (let cx = Math.floor((scr.ox * px - PR) / PP); cx <= Math.floor((scr.ox * px + cv.width + PR) / PP); cx++) {
+        const q = rng(1301 + cx * 7919 + cz * 104729), x = (cx + q()) * PP - scr.ox * px, y = (cz + q()) * PP - scr.oz * px, r = 40 + q() * 110;
+        parcheColor(g, x, y, r, q() < 0.5 ? P.claro : P.sombra, 0.22);
+      }
+    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+      if (scr.map[z][x] === ',') { g.fillStyle = rnd() < 0.5 ? '#b58c52' : '#a67e46'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }
+    }
+    for (let i = 0; i < 1000; i++) {
+      const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
+      if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(92,62,24,0.32)' : 'rgba(220,185,120,0.28)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 2.8, 0, TAU); g.fill(); }
+      else if (ch === '.') { g.strokeStyle = rnd() < 0.4 ? 'rgba(120,180,85,0.32)' : 'rgba(18,50,18,0.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 5, y - 4 - rnd() * 6); g.stroke(); }
+    }
+    for (let i = 0; i < 55; i++) {
+      const x = rnd() * cv.width, y = rnd() * cv.height;
+      if (at(Math.floor(x / px), Math.floor(y / px)) !== '.') continue;
+      g.fillStyle = rnd() < 0.5 ? 'rgba(158,116,42,0.48)' : 'rgba(112,80,30,0.42)';
+      g.beginPath(); g.ellipse(x, y, 5 + rnd() * 4, 2.5, rnd() * TAU, 0, TAU); g.fill();
+    }
+    drawShore(g, scr, px);
   } else {   // grass: one continuous surface with soft patches, no grid
     // one surface for the whole world, so screens that open into each other show no seam: the colour follows the distance to the village and the patches sit on a world grid
     const low = document.createElement('canvas'); low.width = SW * 4; low.height = SH * 4;
-    const lg = low.getContext('2d'), img = lg.createImageData(low.width, low.height), vil = SCREENS.find(d => d.kind === 'village');
+    const lg = low.getContext('2d'), img = lg.createImageData(low.width, low.height), vil = S.screens.find(d => d.kind === 'village');
     for (let j = 0; j < low.height; j++) for (let i = 0; i < low.width; i++) {
-      const k = villageMix(scr.ox + (i + 0.5) / 4, scr.oz + (j + 0.5) / 4, vil), o = (j * low.width + i) * 4;
+      const k = vil ? villageMix(scr.ox + (i + 0.5) / 4, scr.oz + (j + 0.5) / 4, vil) : 0, o = (j * low.width + i) * 4;
       img.data[o] = 95 + 21 * k; img.data[o + 1] = 194 + 16 * k; img.data[o + 2] = 72 + 6 * k; img.data[o + 3] = 255;
     }
     lg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(low, 0, 0, cv.width, cv.height);
@@ -2929,6 +3133,7 @@ function makeWater(scr, tiles, full) {
   return new THREE.Mesh(geo, full ? WATER_FULL_MAT : WATER_MAT);
 }
 
+const JUNGLE_GRASS_GEO = new Builder().add(GEO.cone, 0x2f7a35, 0, 0.2, 0, 0.055, 0.4, 0.055).add(GEO.cone, 0x3f8a3a, 0.09, 0.16, 0.03, 0.045, 0.32, 0.045, 0, 0, -0.32).add(GEO.cone, 0x256329, -0.08, 0.17, -0.04, 0.045, 0.34, 0.045, 0, 0, 0.3).geometry();
 const GRASS_GEO = new Builder().add(GEO.cone, 0x4fb53a, 0, 0.18, 0, 0.05, 0.36, 0.05).add(GEO.cone, 0x66cc4c, 0.08, 0.14, 0.03, 0.04, 0.28, 0.04, 0, 0, -0.3).add(GEO.cone, 0x58bf43, -0.07, 0.15, -0.04, 0.04, 0.3, 0.04, 0, 0, 0.28).geometry();
 const GRASS_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.3 });
 GRASS_MAT.onBeforeCompile = (sh) => {   // sway each tuft in the vertex shader; the root stays put
@@ -2943,12 +3148,13 @@ function chunked(list, size, make) {   // one instanced mesh per block of tiles,
   for (const l of cells.values()) { const m = make(l); m.computeBoundingSphere(); grp.add(m); }
   return grp;
 }
-function makeGrass(list) {
-  const m = new THREE.InstancedMesh(GRASS_GEO, GRASS_MAT, list.length), d = new THREE.Object3D();
+function makeGrass(list, geo = GRASS_GEO) {
+  const m = new THREE.InstancedMesh(geo, GRASS_MAT, list.length), d = new THREE.Object3D();
   list.forEach(([x, z, s, r], i) => { d.position.set(x, 0, z); d.rotation.y = r; d.scale.setScalar(s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); });
   m.receiveShadow = true; m.computeBoundingSphere();
   return m;
 }
+const makeJungleGrass = (list) => makeGrass(list, JUNGLE_GRASS_GEO);
 const FLOWER_GEO = new Builder().add(GEO.sph, 0xffffff, 0, 0.1, 0, 0.085, 0.06, 0.085).add(GEO.sph, 0x7a4a21, 0, 0.14, 0, 0.04).geometry();
 const FLOWER_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
 const plateBase = () => piece(partGeo('plateBase', () => new Builder().add(GEO.cyl, 0x2a2118, 0, 0.025, 0, 0.47, 0.05, 0.47).add(GEO.tor, 0xf5c542, 0, 0.06, 0, 0.42, 0.42, 0.12, 0, Math.PI / 2)), MAT.static);   // stone ring under a floor switch, shared by both kinds
@@ -3073,13 +3279,25 @@ function syncFountain(scr) {   // enciende o apaga las cuatro gemas de la fuente
   }
 }
 
+function addJungleTree(B, x, z, tall, rnd) {
+  if (rnd() < 0.45) {
+    palmera(B, x, z, tall ? 2.3 + rnd() * 0.55 : 1.75 + rnd() * 0.35, rnd);
+  } else {
+    const h = tall ? 2.1 + rnd() * 0.5 : 1.55 + rnd() * 0.3;
+    arbolAncho(B, x, z, h, rnd);
+    if (tall && rnd() < 0.35) liana(B, x + (rnd() - 0.5) * 0.36, h * 0.78, z + 0.28, 0.9 + rnd() * 0.3, rnd);
+  }
+}
+
 function buildScreen(def, idx) {
-  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, boss: null, enemies: [] };
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, clueMesh: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
-  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon';   // HB: houses (see-through material), DB: their doors (never cut)
+  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = def.kind === 'dungeon', selva = def.kind === 'selva';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
   const pRow = def.portal ? def.map.findIndex(r => r.includes('O')) : -1, pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla (solo en las pantallas con portal)
   const nearPortal = (x, z) => pCol >= 0 && ((x === pCol && Math.abs(z - pRow) <= 3) || (z === pRow && Math.abs(x - pCol) <= 3));   // alrededor del portal no hay ni árboles ni arbustos
+  const mCol = (!dun && def.sz === 4) ? [...rows[0]].findIndex(ch => !SOLID_CH.has(ch)) : -1;   // boca del templo en el acantilado norte
+  const nearMouth = (x, z) => mCol >= 0 && z <= 2 && Math.abs(x - mCol) <= 2;
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
   // Mazmorra: qué casillas del muro norte llevan estatua y cuáles enredaderas, según la semilla de la pantalla, para que las 12 salas no salgan calcadas
@@ -3100,7 +3318,7 @@ function buildScreen(def, idx) {
   }
   for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
     const ch = rows[z][x], gx = scr.ox + x, gz = scr.oz + z, gi = gz * GW + gx, lx = x + 0.5, lz = z + 0.5, wx = gx + 0.5, wz = gz + 0.5;
-    S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) && !NPC_CH.has(ch) ? 1 : 0;   // people walk around: they collide as entities, not as their start tile
+    S.map[gi] = ch; S.solid[gi] = SOLID_CH.has(ch) && !(NPC_CH.has(ch) && !(ch === 'O' && def.portal)) ? 1 : 0;   // people walk around: they collide as entities, not as their start tile (pero O con portal sí es sólido)
     const put = (m) => { m.position.set(lx, 0, lz); scr.group.add(m); return m; };
     if (ENEMY_CH.has(ch)) scr.spawns.push({ id: tileId(scr, wx, wz), type: +ch, x: wx, z: wz, left: 0 });   // any character with an entry in the enemy table
     else switch (ch) {
@@ -3129,12 +3347,15 @@ function buildScreen(def, idx) {
             if (rnd() < 0.4) B.add(GEO.lump, T_MOSS[(rnd() * 3) | 0], lx + (rnd() - 0.5) * 0.7, low ? h + 0.15 : 0.05, lz + (low ? 0.1 : 0.47), 0.17, 0.06, 0.1, rnd() * 3);   // musgo al pie
           }
         } else if (!dun && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
-        else if (nearPortal(x, z)) { /* despejado: el portal tiene que verse entero */ }
+        else if (nearPortal(x, z) || nearMouth(x, z)) { /* despejado: el portal y la boca del templo tienen que verse enteros */ }
+        else if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
       case '~': water.push([x, z]); break;
       case 'u': us.push([x, z]); break;
-      case 't': addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4); break;
+      case 't': if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, false, rnd);
+        else addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4);
+        break;
       case 'r': if (dun) B.add(GEO.lump, tStone(rnd), lx, 0.24, lz, 0.42, 0.3, 0.38, rnd() * 3).add(GEO.lump, tStone(rnd), lx + 0.24, 0.14, lz + 0.16, 0.2, 0.15, 0.2, rnd() * 3);   // roca de la misma piedra del templo
         else addRock(B, lx, lz, rnd, true);
         break;
@@ -3182,27 +3403,44 @@ function buildScreen(def, idx) {
         scr.interact.push({ kind: 'piensoTree', x: wx, z: wz, open: false, mesh: m, fruits, label: 'Recoger' });
         break;
       }
-      case 'M': case 'N': case 'O': case 'T': case 'L': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
+      case 'M': case 'N': case 'O': case 'T': case 'L': case 'U': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
         if (ch === 'O' && def.portal) {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia dentro de la pantalla
           const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
           pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
         }
-        const def2 = NPCS[ch], m = buildPerson(def2), n = { ...m, kind: 'npc', id: ch, name: def2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: def2.after,
+        const def2 = NPCS[ch], m = def2.build ? def2.build() : buildPerson(def2), n = { ...m, kind: 'npc', id: ch, name: def2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: def2.after,
           home: { x: wx, z: wz }, roam: def2.roam, st: 'idle', t: rnd() * 2, ph: 0, wave: 0, tx: wx, tz: wz };
-        put(n.root); scr.npcs.push(n); scr.interact.push(n); break;
+        put(n.root); scr.npcs.push(n); scr.interact.push(n);
+        if (ch === 'U' && !S.flags.panuelo) {
+          const cl = buildPanueloProp(); cl.position.set(lx + 0.65, 0, lz + 0.45);
+          cl.userData.wx = wx + 0.65; cl.userData.wz = wz + 0.45;
+          scr.group.add(cl); scr.clueMesh = cl;
+        }
+        break;
       }
     }
     if (!dun && ch === '.') {   // grass tufts and flowers on walkable grass
-      if (rnd() < (def.kind === 'forest' ? 0.75 : 0.3)) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.8 + rnd() * 0.7, rnd() * TAU]);
-      if (rnd() < (def.kind === 'forest' ? 0.12 : 0.3)) flowers.push([lx + (rnd() - 0.5) * 0.7, lz + (rnd() - 0.5) * 0.7, rnd()]);
+      if (selva) {
+        if (rnd() < 0.7) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.85 + rnd() * 0.65, rnd() * TAU]);
+        if (!nearPortal(x, z) && !nearMouth(x, z)) {
+          if (rnd() < 0.045) helecho(B, lx + (rnd() - 0.5) * 0.3, lz + (rnd() - 0.5) * 0.3, rnd);
+          else if (rnd() < 0.055) florFuerte(B, lx + (rnd() - 0.5) * 0.4, lz + (rnd() - 0.5) * 0.4, [0xe5484d, 0xff8a00, 0xd94fd0, 0xff5aa8, 0xffd23c, 0x9a3fe0][(rnd() * 6) | 0]);
+        }
+      } else {
+        if (rnd() < (def.kind === 'forest' ? 0.75 : 0.3)) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.8 + rnd() * 0.7, rnd() * TAU]);
+        if (rnd() < (def.kind === 'forest' ? 0.12 : 0.3)) flowers.push([lx + (rnd() - 0.5) * 0.7, lz + (rnd() - 0.5) * 0.7, rnd()]);
+      }
     }
   }
-  if (!dun && def.sz === 4) {   // the cliff that closes the forest to the north: one continuous wall, open only where the cave mouth is
-    const p = rows[0].indexOf('O');
-    cliffWall(B, 0, SW, scr.ox, 0.5, p >= 0 ? { x: scr.ox + p + 0.5, rx: 1.62, ry: 2.3 } : null);
+  if (!dun && def.sz === 4) {   // the cliff that closes the forest/selva to the north: one continuous wall, open only where the cave/temple mouth or portal is
+    const p = rows[0].indexOf('O'), hole = mCol >= 0 ? mCol : p;
+    cliffWall(B, 0, SW, scr.ox, 0.5, hole >= 0 ? { x: scr.ox + hole + 0.5, rx: 1.62, ry: 2.3 } : null);
   }
   if (def.kind === 'village') {
     addDecor(B, scr);
+    const tb = buildTablon(); tb.position.set(12.85, 0, 7.5); scr.group.add(tb);
+    scr.props.push({ x: scr.ox + 12.85, z: scr.oz + 7.5, hx: 0.72, hz: 0.22 });
+    scr.interact.push({ kind: 'tablon', x: scr.ox + 12.85, z: scr.oz + 7.5, label: 'Leer' });
     {   // Mila in front of the west end of the stall, in the open: the awning and the counter would hide her, and from there the sign is never the nearest thing to talk to
       const d2 = NPCS.mila, m = buildPerson(d2), wx = scr.ox + 13.7, wz = scr.oz + 4.75;
       const n = { ...m, kind: 'npc', id: 'mila', name: d2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: d2.after,
@@ -3232,7 +3470,7 @@ function buildScreen(def, idx) {
   scr.group.add(B.buildChunks(CHUNK));
   if (HB.parts.length) scr.group.add(HB.buildChunks(CHUNK, HOUSE_MAT));
   if (DB.parts.length) scr.group.add(DB.buildChunks(CHUNK));
-  if (tufts.length) scr.group.add(chunked(tufts, CHUNK * 2, makeGrass));   // tufts and flowers are small: blocks twice as big keep the draw calls down
+  if (tufts.length) scr.group.add(chunked(tufts, CHUNK * 2, selva ? makeJungleGrass : makeGrass));   // tufts and flowers are small: blocks twice as big keep the draw calls down
   if (flowers.length) scr.group.add(chunked(flowers, CHUNK * 2, makeFlowers));
   scr.group.visible = false;
   world.add(scr.group);
@@ -3246,44 +3484,54 @@ const zoneOf = (s) => s.kind === 'dungeon' ? 1 : 0;
 function buildOutskirts() {
   // Solo se arma el decorado de la zona que la región tiene: roca y salida del templo si hay mazmorra, bosque y cerro si hay afuera.
   const reg = S.region, wantIn = reg.screens.some(d => d.kind === 'dungeon'), wantOut = reg.screens.some(d => d.kind !== 'dungeon');
+  const regPortals = reg.screens.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
+  const mouthScr = reg.screens.find(d => d.kind !== 'dungeon' && d.sz === 4 && [...d.map[0]].some(ch => !SOLID_CH.has(ch)));
+  const mouthX = mouthScr ? mouthScr.sx * SW + [...mouthScr.map[0]].findIndex(ch => !SOLID_CH.has(ch)) + 0.5 : null;
   const out = new THREE.Group(), inn = new THREE.Group();
   const SOIL = [0x2a211a, 0x3d3026, 0x221a14, 0x4a3a2c], SLAB = [0x7d7064, 0x8a7c6e, 0x6b5f53, 0x94867a];   // the rock the dungeon is dug into: dark warm earth in strata, lighter stones
   const rockH = (x, z) => 1.75 + 0.22 * Math.sin(x * 0.6 + z * 0.8) + 0.14 * Math.sin(x * 1.7 - z * 1.1 + 1.3) + 0.08 * Math.sin(x * 3.1 + z * 2.7);
   const rockC = (x, z, c) => { const b = Math.floor((z + 0.8 * Math.sin(x * 0.45) + 0.4 * Math.sin(x * 1.3 + 1)) * 0.9); c.setHex(SOIL[((b % 4) + 4) % 4]); };
   for (let sz = -1; sz <= GH / SH; sz++) for (let sx = -1; sx <= GW / SW; sx++) {   // one mesh per cell, so the off-screen ones are culled
-    if (SCREENS.some(d => d.sx === sx && d.sz === sz) || (sz <= 3 ? !wantIn : !wantOut)) continue;   // shortcut: sz <= 3 es la zona de mazmorra de la grilla actual
+    if (reg.screens.some(d => d.sx === sx && d.sz === sz) || (sz <= 3 ? !wantIn : !wantOut)) continue;   // shortcut: sz <= 3 es la zona de mazmorra de la grilla actual
     const B = new Builder(), rnd = rng(9001 + sx * 17 + (sz > 3 ? sz - 2 : sz) * 131);   // the outside rows moved 2 cells north: same seeds as before
     if (sz <= 3) {   // dungeon side: the same dark rock as the south, as one mass taller than the walls instead of blocks that look like floor tiles
       const wx = sx * SW, wz = sz * SH;
       B.raw(relief(0, 0, SW, SH, 0.5, (x, z) => rockH(wx + x, wz + z), rockC, 2));
       for (let i = 0; i < 30; i++) { const x = 0.6 + rnd() * (SW - 1.2), z = 0.6 + rnd() * (SH - 1.2), s = rnd() < 0.5 ? 0.4 + rnd() * 0.3 : 0.8 + rnd() * 0.5; B.add(GEO.lump, SLAB[(rnd() * 4) | 0], x, rockH(wx + x, wz + z) + s * 0.3, z, s, s * 0.62, s * 0.8, rnd() * 3); }
     }
-    else for (let z = sz === 4 ? 1.5 : 0; z < SH; z += 1.5) for (let x = 0; x < SW; x += 1.5) {   // forest side: pines only: cheap, and they read as thick forest from a distance
-      const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, px = x + 0.75 + (rnd() - 0.5) * 0.6, pz = z + 0.75 + (rnd() - 0.5) * 0.6, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
-      if (PORTAL_TILES.some(t => Math.abs(t.x - (sx * SW + px)) < 3.5 && Math.abs(t.z - (sz * SH + pz)) < 3.5)) {   // los pinos de afuera no tapan los portales, pero el terreno no queda una franja lisa: matas, arbustos y piedras
-        const k = rnd();
-        if (k < 0.6) { const s = 0.9 + rnd() * 0.9; for (const [dx, dz] of [[0, 0], [0.3, 0.14], [-0.24, 0.2], [0.12, -0.26]]) B.add(GEO.pyr, GREENS[(rnd() * GREENS.length) | 0], px + dx * s, 0.22 * s, pz + dz * s, 0.1 * s, 0.55 * s, 0.1 * s, rnd() * 3, 0.3); }   // matas de pasto
-        else if (k < 0.88) { const s = 0.5 + rnd() * 0.45; B.add(GEO.lump, GREENS[(rnd() * GREENS.length) | 0], px, s * 0.25, pz, s, s * 0.55, s, rnd() * 3); }   // arbustos
-        else { const s = 0.35 + rnd() * 0.3; B.add(GEO.lump, STONE[(rnd() * 4) | 0], px, s * 0.2, pz, s, s * 0.5, s * 0.8, rnd() * 3); }   // piedras
-        continue;
+    else {
+      const step = reg.id === 'norte' ? 2.2 : 1.5;
+      for (let z = sz === 4 ? 1.5 : 0; z < SH; z += step) for (let x = 0; x < SW; x += step) {
+        const px = x + step * 0.5 + (rnd() - 0.5) * 0.6, pz = z + step * 0.5 + (rnd() - 0.5) * 0.6;
+        if (regPortals.some(t => Math.abs(t.x - (sx * SW + px)) < 3.5 && Math.abs(t.z - (sz * SH + pz)) < 3.5)) {   // los árboles de afuera no tapan los portales, pero el terreno no queda una franja lisa
+          const k = rnd();
+          if (k < 0.6) { const s = 0.9 + rnd() * 0.9; for (const [dx, dz] of [[0, 0], [0.3, 0.14], [-0.24, 0.2], [0.12, -0.26]]) B.add(GEO.pyr, GREENS[(rnd() * GREENS.length) | 0], px + dx * s, 0.22 * s, pz + dz * s, 0.1 * s, 0.55 * s, 0.1 * s, rnd() * 3, 0.3); }
+          else if (k < 0.88) { const s = 0.5 + rnd() * 0.45; B.add(GEO.lump, GREENS[(rnd() * GREENS.length) | 0], px, s * 0.25, pz, s, s * 0.55, s, rnd() * 3); }
+          else { const s = 0.35 + rnd() * 0.3; B.add(GEO.lump, STONE[(rnd() * 4) | 0], px, s * 0.2, pz, s, s * 0.5, s * 0.8, rnd() * 3); }
+          continue;
+        }
+        if (reg.id === 'norte') addJungleTree(B, px, pz, true, rnd);
+        else {
+          const h = 1.5 + rnd() * 0.7, w = 1.0 + rnd() * 0.3, g1 = GREENS[(rnd() * GREENS.length) | 0], g2 = GREENS[(rnd() * GREENS.length) | 0];
+          B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
+          for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
+        }
       }
-      B.add(GEO.cyl, 0x8a5a2b, px, h * 0.22, pz, 0.13, h * 0.44, 0.13);
-      for (let i = 0; i < 3; i++) { const r = (0.62 - i * 0.14) * w; B.add(GEO.cone, i & 1 ? g2 : g1, px, h * (0.5 + i * 0.2), pz, r, h * 0.36, r); }
     }
     if (sz === 4) cliffWall(B, 0, SW, sx * SW, 0.5);   // the cliff goes on past the sides of the world, into the forest edge
     const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(sx * SW, 0, sz * SH); (sz <= 3 ? inn : out).add(g);
   }
   if (wantOut) {
   const H = new Builder(), hr = rng(5150);
-  const pnx = (PORTAL_TILES.find(t => t.id === 'F1') || { x: 30.5 }).x;   // la columna del portal norte, en el acantilado de F1   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
+  const pnx = (regPortals.find(t => t.id === 'F1') || { x: 30.5 }).x;   // la columna del portal norte, en el acantilado de F1   // the hill above the dungeon: rounded relief climbing to the north, cooler grass on top, rock where it is steep
   const CREST = [0x8a7a66, 0x7b6c5b];
   const hillH = (x, z) => { z -= 30; const d = 30.9 - z;   // the outside moved 30 tiles north: the hill keeps the shape and colours it had
   return cliffTop(x) - 0.2 + 8.2 * d * d / (d * d + 60) + Math.min(1, d / 3) * (0.9 * Math.sin(x * 0.42 + z * 0.31) + 0.5 * Math.sin(x * 0.83 - z * 0.57 + 2.1) + 0.22 * Math.sin(x * 1.5 + z * 1.3 + 0.7)); };
   const hillC = (x, z, c, sl) => { z -= 30; const n = Math.sin(x * 1.3 + z * 0.7) * Math.cos(x * 0.6 - z * 1.1); c.setHex(SUMMIT[n > 0.25 ? 1 : n < -0.3 ? 2 : 0]).lerp(_c.setHex(CREST[n > 0 ? 0 : 1]), clamp((sl - 0.55) / 0.45, 0, 1)); };
-  for (let x = -20; x < GW + 20; x += 10) for (let z = 10.9; z < 60; z += 10) H.raw(relief(x, z, x + 10, z + 10, 0.625, hillH, hillC, z + 10 >= 60.9 ? 1 : 0, () => false));
+  for (let x = -20; x < GW + 20; x += 10) for (let z = 10.9; z < 60; z += 10) H.raw(relief(x, z, x + 10, z + 10, 0.625, hillH, hillC, z + 10 >= 60.9 ? 1 : 0, mouthX !== null ? (x0) => Math.abs(x0 - mouthX) < 2.6 : () => false));
   const plant = (r, x, z) => {   // one tuft, rock, bush or tree on the relief; r = the stream of the stretch it belongs to
     const y = hillH(x, z), k = r();
-    if (Math.abs(x - pnx) < 3 && z > 59.3) return;
+    if ((Math.abs(x - pnx) < 3 || (mouthX !== null && Math.abs(x - mouthX) < 3)) && z > 59.3) return;
     if (k < 0.6) { const s = 0.7 + r() * 0.8; for (const [dx, dz] of [[0, 0], [0.1, 0.05], [-0.09, 0.06]]) H.add(GEO.pyr, SUMMIT[(r() * 3) | 0], x + dx * s, y + 0.15 * s, z + dz * s, 0.055 * s, 0.42 * s, 0.055 * s, r() * 3, 0.3); }
     else if (k < 0.8) { const s = 0.28 + r() * 0.6; H.add(GEO.lump, STONE[(r() * 4) | 0], x, y + s * 0.2, z, s, s * 0.7, s * 0.85, r() * 3); }
     else if (k < 0.88) { const s = 0.32 + r() * 0.24; H.add(GEO.lump, GREENS[(r() * GREENS.length) | 0], x, y + s * 0.6, z, s, s * 0.8, s, r() * 3).add(GEO.lump, GREENS[(r() * GREENS.length) | 0], x + s * 0.6, y + s * 0.45, z + 0.1, s * 0.7, s * 0.6, s * 0.7, r() * 3); }
@@ -3296,6 +3544,11 @@ function buildOutskirts() {
   };
   for (let i = 0; i < 300; i++) { const x = -20 + hr() * 100, z = i < 230 ? 51 + hr() * 9.5 : 36 + hr() * 15; plant(hr, x, z); }   // tufts, rocks, bushes and trees of different sizes
   H.add(GEO.box, SUMMIT[0], 20, 5.8, -7.5, 120, 11.6, 45);   // x from -40 (where it reached before) to GW + 20   // plateau behind the crest, so nothing behind the hill shows the void
+  if (mouthX !== null) {   // boca del templo en el acantilado norte de la selva
+    H.add(GEO.box, 0x020203, mouthX, 1.15, 59.9, 2.9, 2.3, 1.9).add(GEO.box, T_STONE[2], mouthX, 0.03, 60.3, 2.5, 0.06, 2.2).add(GEO.box, CLIFF[1], mouthX, 2.9, 60.4, 3.5, 1.2, 1.6, 0, 0.06);
+    for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; H.add(GEO.box, i === 6 ? T_GOLD : i % 2 ? T_CAP[0] : T_STONE[1], mouthX - Math.cos(a) * 1.62, 0.1 + Math.sin(a) * 2.3, 60.95, 0.58, 0.62, 1.15, 0, 0, Math.atan2(2.3 * Math.cos(a), 1.62 * Math.sin(a))); }
+    for (const [sx, sz] of [[mouthX - 2.0, 61.3], [mouthX + 2.1, 61.25]]) H.add(GEO.lump, T_MOSS[0], sx, 0.16, sz, 0.34, 0.2, 0.3);
+  }
   const hg = H.buildChunks(10); hg.traverse(o => { o.castShadow = false; }); out.add(hg);
   }
   if (wantIn) {
@@ -3366,9 +3619,9 @@ function updateFx(dt) {
 
 // ---- regiones: solo se arma la región en la que está Pip; al salir se suelta y se guarda su estado ----
 let regionMs = 0;   // cuánto tardó en armarse la región actual (se muestra en la pausa)
-const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT, AURA_RING_GEO, AURA_HALO_GEO]);   // lo cacheado y compartido: no se libera al soltar una región
+const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, JUNGLE_GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT, AURA_RING_GEO, AURA_HALO_GEO, ARROW_GEO, BAT_SHADOW_GEO, BAT_SHADOW_MAT]);   // lo cacheado y compartido: no se libera al soltar una región
 const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías y materiales que se crean después de arrancar
-  if (SHARED_RES.has(r) || r === GLINT_MAT || (Z_TEX && r === Z_TEX)) return true;
+  if (SHARED_RES.has(r) || r === GLINT_MAT || (Z_TEX && r === Z_TEX) || (typeof ARROW_MAT !== 'undefined' && r === ARROW_MAT)) return true;
   for (const g of PART_GEOS.values()) if (g === r) return true;
   for (const m of pmats.values()) if (m === r) return true;
   for (const t of SWIRL_TEX.values()) if (t === r) return true;
@@ -3388,6 +3641,7 @@ function regionState() {   // lo que se conserva de la región armada al soltarl
   st.pacified = S.pacified.filter(id => regionOf(id.split(':')[0]) === S.region.id);
   st.dead = S.dead.filter(id => regionOf(id.split(':')[0]) === S.region.id);   // los enemigos muertos en esta región
   st.ofrenda = !!S.ofrenda[S.region.id];
+  st.bushCut = S.bushCut[S.region.id] || 0;
   return st;
 }
 function dropRegion() {   // saca de la escena la región armada y libera sus geometrías, materiales y texturas propias
@@ -3427,7 +3681,7 @@ function newGame() {
     });
     world.clear();
   }
-  S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [],
+  S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [], bushCut: {},
         shake: 0, hitstop: 0, grace: 0, fade: null, fadeIn: 0, inHouse: false, houseFade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], pacified: [], ofrenda: {}, p: null, cam: { x: 0, z: 0, snap: true } };
   armRegion('centro');
   const h = buildHero();
@@ -3533,6 +3787,7 @@ function enterScreen(scr, instant) {
   setLook(scr, instant);
   Sound.play(THEMES[bossAlive(scr) ? 'boss' : scr.kind].song);
   if (scr.entered) S.flags.entered = true;
+  if (scr.selvaEntry) S.flags.selva = true;
   if (instant) S.cam.snap = true;   // a teleport (tp, continue, respawn) moves the camera with Pip; walking across an edge glides
   showOnly(scr);
   S.solids = S.screens.filter(s => s.group.visible).flatMap(s => [...s.npcs, ...s.chests, ...s.signs, ...s.blocks, ...s.props]);   // what is in view collides, border or no border
@@ -3712,11 +3967,12 @@ function swordHit() {
     const gi = (s.oz + gz) * GW + s.ox + gx;   // bushes on either side of an open border can be cut
     if (s.bushes.has(gi) && reach(s.ox + gx + 0.5, s.oz + gz + 0.5, 0.45)) cutBush(s, gi);
   }
-  for (const q of S.proj) if (reach(q.x, q.z, q.r)) q.life = 0;
+  for (const q of S.proj) if ((!q.arc || q.y < 1.15) && reach(q.x, q.z, q.r)) q.life = 0;
   if (any) { S.hitstop = 0.045; S.shake = Math.max(S.shake, 0.14); }
 }
 function cutBush(scr, gi) {
   const b = scr.bushes.get(gi); scr.bushes.delete(gi); scr.group.remove(b.mesh); S.solid[gi] = 0;
+  S.bushCut[scr.region] = (S.bushCut[scr.region] || 0) + 1;
   sfx.bush(); burst(b.x, 0.4, b.z, 0x37b24d, 9);
   const r = Math.random();
   if (r < 0.45) addItem(scr, 'coin', b.x, b.z); else if (r < 0.62) addItem(scr, 'heart', b.x, b.z);
@@ -3784,6 +4040,8 @@ const ENEMY_TYPES = {
   4: { build: buildBat, update: updBat, r: 0.3, hp: 1 },
   5: { build: buildShielder, update: updShielder, r: 0.38, hp: 3, spin: 0, guard: (e, nx, nz) => -(Math.sin(e.dir) * nx + Math.cos(e.dir) * nz) / (hyp(nx, nz) || 1) > 0.25 },
   6: { build: buildSpider, update: updSpider, r: 0.46, hp: 2, miniR: 0.24, split: true },
+  7: { build: buildMono, update: updMono, r: 0.34, hp: 2 },
+  8: { build: buildSerpiente, update: updSerpiente, r: 0.34, hp: 1 },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
 const GUARDIAN_REGIONS = {
@@ -3839,8 +4097,14 @@ function sleepHitEnemy(e, nx, nz) {
   e.kx = nx / d * 5; e.kz = nz / d * 5;
   if (e.sleepHp <= 0) putToSleep(e);
 }
+function resetEnemyPose(e) {
+  if (e.pose) e.pose(0, { on: false, t: 0 });
+  if (e.enMano) e.enMano.visible = true;
+  if (e.neck) e.g.scale.setScalar(1);
+}
 function putToSleep(e) {
   clearPeaceExtras(e);
+  resetEnemyPose(e);
   e.peace = 'sleep'; e.sleepT = SLEEP_DUR; e.kx = e.kz = 0; e.state = 'idle';
   e.g.scale.setScalar(1); e.g.rotation.set(0, 0, -1.35); e.g.position.set(0, e.type === 4 ? 0.28 : 0.35, 0);
   if (e.eyes) e.eyes.visible = false;
@@ -3850,6 +4114,7 @@ function putToSleep(e) {
 }
 function wakeEnemy(e, angry) {
   clearPeaceExtras(e);
+  resetEnemyPose(e);
   e.peace = 'hostile'; e.sleepHp = e.maxHp; e.sleepT = 0;
   e.g.scale.setScalar(1); e.g.rotation.set(0, 0, 0); e.g.position.set(0, e.type === 4 ? 0.85 : 0, 0);
   if (e.eyes) e.eyes.visible = true;
@@ -3859,6 +4124,7 @@ function feedEnemy(e) {
   if (!e || e.dead || e.peace !== 'sleep' || S.p.pienso <= 0) return;
   S.p.pienso -= 1; updateHUD();
   clearPeaceExtras(e);
+  resetEnemyPose(e);
   e.peace = 'eat'; e.eatT = EAT_DUR; e.sleepT = 0;
   e.g.scale.setScalar(1); e.g.rotation.set(0.35, 0, 0); e.g.position.set(0, 0, 0);
   if (e.eyes) e.eyes.visible = true;
@@ -3868,6 +4134,7 @@ function feedEnemy(e) {
 }
 function pacifyEnemy(e, fromSave) {
   clearPeaceExtras(e);
+  resetEnemyPose(e);
   e.peace = 'pacified'; e.eatT = 0; e.sleepT = 0; e.kx = e.kz = 0;
   e.g.scale.setScalar(1); e.g.rotation.set(0, 0, 0); e.g.position.set(0, e.type === 4 ? 0.85 : 0, 0);
   if (e.eyes) e.eyes.visible = true;
@@ -3912,11 +4179,22 @@ function damageEnemy(e, dmg, nx, nz, boss) {
     if (e.scr.clear) checkSwitches(e.scr);   // the room may have just been cleared
   }
 }
+function animateJungleCalm(e) {
+  if (e.type === 7) {
+    e.head.rotation.set(0, Math.sin(e.ph * 0.5) * 0.35, 0);
+    e.armL.rotation.set(-0.35, 0, 0.25); e.armR.rotation.set(-0.45, 0, -0.1);
+  } else if (e.type === 8) {
+    e.g.scale.setScalar(1);
+    e.neck.scale.y = 1; e.neck.position.z = 0; e.neck.rotation.set(0.15, Math.sin(e.ph * 0.5) * 0.35, 0);
+    e.jaw.rotation.x = 0; e.tongueM.scale.z = 0.5 + Math.max(0, Math.sin(e.ph * 2.2)) * 0.5;
+  }
+}
 function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes and blinks; harmless until its screen is the current one
   e.ph += dt * 3;
   e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
   e.eyes.scale.y = (timeU.value + e.ph) % 3 < 0.12 ? 0.15 : 1;
   if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+  animateJungleCalm(e);
   if (e.peace === 'pacified' && e.aura) { e.aura.rotation.y = timeU.value * 0.8; e.aura.userData.halo.scale.setScalar(1 + Math.sin(timeU.value * 2.4) * 0.08); }
 }
 function updateEnemies(dt) {
@@ -3949,6 +4227,7 @@ function updateEnemies(dt) {
       e.ph += dt * 3;
       e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
       if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+      animateJungleCalm(e);
       if (e.aura) { e.aura.rotation.y = now * 0.8; e.aura.userData.halo.scale.setScalar(1 + Math.sin(now * 2.4) * 0.08); }
     } else {
       t.update(e, dt);
@@ -4098,6 +4377,104 @@ function splitSpider(e) {
     e.scr.enemies.push(makeEnemy(e.scr, e.type, x, z, true, e.sp));
   }
 }
+// Mono (Selva): mantiene distancia media, se rasca mirando a los lados y tira cocos en arco con sombra en el piso.
+function updMono(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
+  e.cd -= dt; let k = 0;
+  if (e.state === 'throw') {
+    e.t -= dt; e.dir = Math.atan2(dx, dz);
+    const u = clamp(1 - e.t / 0.45, 0, 1);
+    e.g.position.y = 0;
+    e.head.rotation.set(0, 0, 0);
+    e.armL.rotation.set(-0.4, 0, 0.35);
+    e.armR.rotation.set(lerp(-0.5, -2.8, u), 0, -0.1);
+    e.enMano.visible = true;
+    if (e.t <= 0) {
+      shootCoco(e.x + Math.sin(e.dir) * 0.35, e.z + Math.cos(e.dir) * 0.35, p.x, p.z);
+      sfx.shoot(); e.enMano.visible = false; e.state = 'recover'; e.t = 0.45; e.cd = 2.1 + Math.random() * 0.5;
+    }
+  } else if (e.state === 'recover') {
+    e.t -= dt; const u = clamp(1 - e.t / 0.45, 0, 1);
+    e.armR.rotation.set(lerp(-1.0, -0.5, u), 0, -0.1);
+    if (e.t <= 0) { e.enMano.visible = true; e.state = 'idle'; }
+  } else {
+    if (d < 8.2 && e.cd <= 0 && !p.dead) { e.state = 'throw'; e.t = 0.45; sfx.windup(); }
+    else if (d < 2.6 && !p.dead) { k = -1.35; e.dir = Math.atan2(dx, dz); }
+    else if (d > 6.2 && d < 9.5 && !p.dead) { k = 0.8; e.dir = Math.atan2(dx, dz); }
+    else { e.t -= dt; if (e.t <= 0) { e.t = 1.4 + Math.random() * 2; e.dir = Math.random() * TAU; e.wander = Math.random() < 0.45; } k = e.wander ? 0.65 : 0; }
+    if (k !== 0) {
+      e.ph += dt * 10;
+      e.g.position.y = Math.abs(Math.sin(e.ph)) * 0.1;
+      e.armL.rotation.set(-0.4 + Math.sin(e.ph) * 0.4, 0, 0.25);
+      e.armR.rotation.set(-0.5 - Math.sin(e.ph) * 0.3, 0, -0.1);
+      e.head.rotation.set(0, 0, 0);
+    } else {
+      e.ph += dt * 1.7;
+      e.g.position.y = 0;
+      e.head.rotation.set(0, Math.sin(e.ph) * 0.7, 0);
+      e.armL.rotation.set(-2.5 + Math.sin(timeU.value * 11) * 0.22, 0, 0.35);
+      e.armR.rotation.set(-0.5, 0, -0.1);
+    }
+  }
+  moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Serpiente (Selva): escondida en el pasto, se levanta al pasar Pip y muerde hacia adelante.
+function updSerpiente(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1;
+  e.cd = Math.max(0, e.cd - dt); let k = 0;
+  if (e.state === 'coil') {
+    e.t -= dt; e.dir = Math.atan2(dx, dz);
+    const u = clamp(1 - e.t / 0.36, 0, 1);
+    e.g.scale.set(1, lerp(0.55, 1.08, u), 1);
+    e.neck.scale.y = 1 + u * 0.5; e.neck.position.z = 0; e.neck.rotation.set(lerp(0.15, -0.35, u), 0, 0);
+    e.jaw.rotation.x = u * 0.35; e.tongueM.scale.z = 1.1;
+    if (e.t <= 0) { e.state = 'bite'; e.t = 0.26; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir); }
+  } else if (e.state === 'bite') {
+    e.t -= dt;
+    moveEnt(e, (e.cx * 5.6 + e.kx) * dt, (e.cz * 5.6 + e.kz) * dt);
+    e.g.scale.setScalar(1);
+    e.neck.scale.y = 1.45; e.neck.position.z = 0.28; e.neck.rotation.set(0.95, 0, 0);
+    e.jaw.rotation.x = 0.75; e.tongueM.scale.z = 1.3;
+    if (e.t <= 0) { e.state = 'cool'; e.t = 0.65; e.cd = 1.15; }
+  } else if (e.state === 'cool') {
+    e.t -= dt; const u = clamp(e.t / 0.65, 0, 1);
+    moveEnt(e, e.kx * dt, e.kz * dt);
+    e.neck.scale.y = 1 + u * 0.35; e.neck.position.z = u * 0.2; e.neck.rotation.set(lerp(0.15, 0.6, u), 0, 0);
+    e.jaw.rotation.x = u * 0.3;
+    if (e.t <= 0) e.state = 'idle';
+  } else {
+    if (d < 3.5 && !p.dead) e.seen = true;
+    else if (d > 5.8) e.seen = false;
+    if (!e.seen && d >= 3.5) {
+      e.g.scale.set(1.05, 0.52, 1.05);
+      e.neck.scale.y = 0.85; e.neck.position.z = 0; e.neck.rotation.set(0.25, Math.sin(timeU.value * 1.6 + e.ph) * 0.45, 0);
+      e.jaw.rotation.x = 0; e.tongueM.scale.z = 0.4 + Math.max(0, Math.sin(timeU.value * 7 + e.ph)) * 0.7;
+    } else if (d < 3.2 && e.cd <= 0 && !p.dead) {
+      e.state = 'coil'; e.t = 0.36; e.dir = Math.atan2(dx, dz); sfx.windup();
+    } else {
+      e.dir = Math.atan2(dx, dz); k = 1.25; e.g.scale.setScalar(1); e.ph += dt * 7;
+      e.neck.scale.y = 1; e.neck.position.z = 0; e.neck.rotation.set(0.15, Math.sin(e.ph) * 0.45, 0);
+      e.jaw.rotation.x = 0; e.tongueM.scale.z = 0.5 + Math.max(0, Math.sin(e.ph * 2)) * 0.6;
+    }
+  }
+  if (e.state === 'idle' || e.state === 'coil') moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+  if (d < e.r + p.r + 0.06) {
+    const res = hurtPlayer(1, e.x, e.z);
+    if (res === 'blocked' && e.state === 'bite') { e.state = 'cool'; e.t = 0.7; e.kx = -e.cx * 6; e.kz = -e.cz * 6; }
+  }
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (timeU.value + e.ph) % 3.2 < 0.12 ? 0.15 : 1, 0.5);
+}
+function shootCoco(sx, sz, tx, tz) {
+  const grp = new THREE.Group(); grp.position.set(sx, 0, sz);
+  const ball = piece(partGeo('coco'), MAT.static, 0, 0.85, 0);
+  const sh = new THREE.Mesh(BAT_SHADOW_GEO, BAT_SHADOW_MAT);
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(0.55);
+  grp.add(ball, sh); world.add(grp);
+  const dx = tx - sx, dz = tz - sz, rawD = hyp(dx, dz) || 1, dist = clamp(rawD, 1.6, 6.8), dur = clamp(dist / 5.4, 0.48, 1.15);
+  S.proj.push({ x: sx, z: sz, r: 0.2, vx: (dx / rawD) * dist / dur, vz: (dz / rawD) * dist / dur, life: dur, maxLife: dur, arc: true, ball, sh, y: 0.85, dmg: 1, color: 0x5c3a1e, mesh: grp });
+}
 const ARROW_MAT = enemyMat({ rough: 0.4 });
 function shootArrow(x, z, a, speed, r, dmg) {   // an arrow that points where it flies (the same geometry the archer nocks)
   const m = new THREE.Mesh(ARROW_GEO, ARROW_MAT); m.position.set(x, 0.5, z); m.rotation.y = a; m.castShadow = true; world.add(m);
@@ -4110,10 +4487,23 @@ function shoot(x, z, a, speed, r, dmg, color) {
 function updateProjectiles(dt) {
   const p = S.p;
   for (let i = S.proj.length - 1; i >= 0; i--) {
-    const q = S.proj[i]; q.life -= dt; q.x += q.vx * dt; q.z += q.vz * dt; q.mesh.position.set(q.x, 0.45, q.z);
-    let gone = q.life <= 0 || solidTile(Math.floor(q.x), Math.floor(q.z));
-    if (!gone && hyp(p.x - q.x, p.z - q.z) < q.r + p.r && hurtPlayer(q.dmg, q.x - q.vx, q.z - q.vz) !== 'none') gone = true;
-    if (gone) { burst(q.x, 0.45, q.z, q.mesh.material.color.getHex(), 4, 2); world.remove(q.mesh); S.proj.splice(i, 1); }
+    const q = S.proj[i]; q.life -= dt; q.x += q.vx * dt; q.z += q.vz * dt;
+    let gone = false;
+    if (q.arc) {
+      const u = clamp(1 - q.life / q.maxLife, 0, 1);
+      q.y = lerp(0.85, 0.14, u) + 1.45 * 4 * u * (1 - u);
+      q.mesh.position.set(q.x, 0, q.z); q.ball.position.y = q.y; q.ball.rotation.x += dt * 10;
+      q.sh.scale.setScalar(0.65 - Math.min(0.3, (q.y - 0.14) * 0.14));
+      const tx = Math.floor(q.x), tz = Math.floor(q.z), ch = (tx < 0 || tz < 0 || tx >= GW || tz >= GH) ? '#' : S.map[tz * GW + tx];
+      gone = q.life <= 0 || ch === '#' || ch === 'D';
+      if (!gone && q.y < 0.95 && hyp(p.x - q.x, p.z - q.z) < q.r + p.r && hurtPlayer(q.dmg, q.x - q.vx, q.z - q.vz) !== 'none') gone = true;
+      if (gone) { burst(q.x, q.y, q.z, q.color, 5, 2.2); world.remove(q.mesh); S.proj.splice(i, 1); }
+    } else {
+      q.mesh.position.set(q.x, 0.45, q.z);
+      gone = q.life <= 0 || solidTile(Math.floor(q.x), Math.floor(q.z));
+      if (!gone && hyp(p.x - q.x, p.z - q.z) < q.r + p.r && hurtPlayer(q.dmg, q.x - q.vx, q.z - q.vz) !== 'none') gone = true;
+      if (gone) { burst(q.x, 0.45, q.z, q.color ?? q.mesh.material.color.getHex(), 4, 2); world.remove(q.mesh); S.proj.splice(i, 1); }
+    }
   }
 }
 
@@ -4350,6 +4740,18 @@ function setPortal(s, open) {   // el portal cambia de aspecto: cerrado (gris, s
 }
 function openPortal() { const s = S.screens.find(x => x.portal && x.portal.region === 'selva'); if (s) { setPortal(s, true); saveGame(); } }
 const portalHasDest = (scr) => CRUCES.some(c => c.de === scr.id && c.portal && c.a);
+const TABLON_REGIONS = [
+  { id: 'norte', nombre: 'la selva', flag: 'tablon_norte' },
+  { id: 'este', nombre: 'el desierto', flag: 'tablon_este' },
+  { id: 'oeste', nombre: 'la nieve', flag: 'tablon_oeste' },
+  { id: 'sur', nombre: 'la costa', flag: 'tablon_sur' },
+];
+const tablonActive = (r) => {
+  const reg = REGIONS[r.id];
+  if (!reg || !reg.screens.some(d => d.kind !== 'dungeon')) return false;
+  return r.id === 'norte' || !!S.flags.bossDead;
+};
+const hasNewClothes = () => SHOP.some(c => c.items.some(it => it.need && S.flags[it.need] && !S.p.owned.includes(it.id)));
 const BOSS_TALK = { kind: 'boss', label: 'Hablar', x: 0, z: 0 };   // one shared entry: the king moves, so x/z are refreshed every frame from the boss of the current screen
 const FEED_TARGET = { kind: 'feed', label: 'Dar pienso', enemy: null, x: 0, z: 0 };
 const FOUNTAIN_TARGET = { kind: 'fountain', label: 'Ofrenda', region: null, x: 0, z: 0 };
@@ -4410,6 +4812,27 @@ function doInteract(it) {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'portal') say('Portal', [it.open ? 'Todavía no se puede pasar.' : 'Este portal está apagado.']);
+  else if (it.kind === 'tablon') {
+    const pendientes = TABLON_REGIONS.filter(r => tablonActive(r) && !S.flags[r.flag]);
+    const listos = pendientes.filter(r => (S.bushCut[r.id] || 0) >= 15);
+    const nueva = hasNewClothes();
+    if (listos.length) {
+      const lines = ['¡Buen trabajo! Tomá tus monedas.'];
+      if (nueva) lines.push('¡Hay ropa nueva en la tienda de Mila!');
+      say('Tablón', lines, () => {
+        const premio = listos.length * 20;
+        p.coins += premio;
+        for (const r of listos) S.flags[r.flag] = true;
+        sfx.coin(); toast(`¡Ganaste ${premio} monedas!`); updateHUD(); saveGame();
+      });
+    } else if (pendientes.length) {
+      const r = pendientes[0], lines = [`Pedido de ${r.nombre}: cortá 15 arbustos. Premio: 20 monedas.`];
+      if (nueva) lines.push('¡Hay ropa nueva en la tienda de Mila!');
+      say('Tablón', lines);
+    } else {
+      say('Tablón', nueva ? ['¡Hay ropa nueva en la tienda de Mila!'] : ['¡Buen trabajo! No quedan pedidos por ahora.']);
+    }
+  }
   else if (it.kind === 'houseDoor') enterHouse();
   else if (it.kind === 'feed') {
     if (p.pienso <= 0) { toast('Te quedaste sin pienso.'); sfx.tink(); }
@@ -4822,6 +5245,9 @@ function buildHouseInterior() {
   parts.pip.root.visible = false; parts.espada.visible = false; parts.escudo.visible = false;
   const mat = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.03, 0.36), new THREE.MeshStandardMaterial({ color: 0xb9834f, roughness: 0.9 }));
   mat.position.set(0, 0.015, 1.92); mat.receiveShadow = true; houseScene.add(mat);
+  if (S && S.flags && S.flags.panuelo) {
+    const pan = buildPanueloProp(); pan.position.set(0.45, 0.805, 0.52); houseScene.add(pan);
+  }
   houseCam = new THREE.PerspectiveCamera(FOV, camera.aspect, 0.1, 100);
 }
 function disposeHouse() {
@@ -4948,7 +5374,7 @@ function toast(msg, dur = 2.6) { toastEl.textContent = msg; toastEl.classList.ad
 const REGION_MISSIONS = {
   centro: [
     { texto: 'Hablá con Marla', hecha: (f) => f.quest },
-    { texto: 'Cruzá el portal verde, al norte', hecha: (f) => f.entered || f.bossDead },
+    { texto: 'Cruzá el portal verde, al norte', hecha: (f) => f.selva || f.entered || f.bossDead },
   ],
   norte: [
     { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.door || f.bossDead },
@@ -4996,7 +5422,7 @@ function restart() {
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)
   if (on && S.mode === 'map') mapaCerrar();   // el mapa grande se cierra antes de la pausa
-  if (on && S.mode !== 'play') return;
+  if (on && (S.mode !== 'play' || S.fade || S.houseFade)) return;
   if (!on && S.mode !== 'pause') return;
   S.mode = on ? 'pause' : 'play';
   keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the pause
@@ -5023,36 +5449,48 @@ const mapaFilas = (s) => s.map;
 
 // El minimapa: la región actual con el terreno simplificado (los colores del plano del centro, sin detalles).
 // Solo las pantallas visitadas; el resto queda oscuro. La actual con borde y Pip como punto.
+const mmScreens = () => {
+  if (!S || !S.screens.length) return [];
+  const z = S.screen ? zoneOf(S.screen) : 0, list = S.screens.filter(s => zoneOf(s) === z);
+  return list.length ? list : S.screens;
+};
 function minimapaGeo(W, H) {
-  const reg = S.region, p = W * 0.05;
-  const c = Math.min((W - p * 2) / reg.cols, (H - p * 2) / reg.rows);
-  return { c, ox: (W - c * reg.cols) / 2, oy: (H - c * reg.rows) / 2 };
+  const list = mmScreens(), p = W * 0.05;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const s of list) { x0 = Math.min(x0, s.sx); x1 = Math.max(x1, s.sx); z0 = Math.min(z0, s.sz); z1 = Math.max(z1, s.sz); }
+  const cols = Math.max(1, x1 - x0 + 1), rows = Math.max(1, z1 - z0 + 1);
+  const c = Math.min((W - p * 2) / cols, (H - p * 2) / rows);
+  return { c, ox: (W - c * cols) / 2, oy: (H - c * rows) / 2, x0, z0, list };
 }
 function mmPunto(g, cx, cy, r, color, borde) {
   g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = color; g.fill();
   g.lineWidth = Math.max(1, r * 0.35); g.strokeStyle = borde; g.stroke();
 }
 function minimapaTerreno(g, W, H) {   // las pantallas: visitadas con su terreno, el resto oscuro; la actual con borde
-  const { c, ox, oy } = minimapaGeo(W, H), reg = S.region;
-  for (const s of S.screens) {
-    const x = ox + s.sx * c, y = oy + (s.sz - reg.z0) * c, vista = S.visited.includes(s.id);
+  const { c, ox, oy, x0, z0, list } = minimapaGeo(W, H);
+  for (const s of list) {
+    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c, vista = S.visited.includes(s.id), selva = s.kind === 'selva';
     if (vista) {
       const m = mapaFilas(s), tw = c / SW, th = c / SH;   // una casilla es un rectángulo de color plano
-      for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) { g.fillStyle = MAPA_COL[m[r][k]] || MAPA_COL['.']; g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5); }
+      for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) {
+        const ch = m[r][k];
+        g.fillStyle = selva && ch === '.' ? '#3b7a34' : selva && (ch === '#' || ch === 't') ? '#224d20' : (MAPA_COL[ch] || MAPA_COL['.']);
+        g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5);
+      }
     } else { g.fillStyle = '#1b2030'; g.fillRect(x + 1, y + 1, c - 2, c - 2); }
     g.lineWidth = 1; g.strokeStyle = vista ? '#e6ebf7' : '#454d66'; g.strokeRect(x + 1.5, y + 1.5, c - 3, c - 3);
     if (s.id === S.screen.id) { g.lineWidth = Math.max(2, c * 0.1); g.strokeStyle = '#ffd23c'; g.strokeRect(x + 1, y + 1, c - 2, c - 2); }
   }
 }
 function minimapaMarcas(g, W, H) {   // Pip, los portales que se vieron y la sala del jefe
-  const { c, ox, oy } = minimapaGeo(W, H), reg = S.region, scr = S.screen;
-  for (const s of S.screens) {
+  const { c, ox, oy, x0, z0, list } = minimapaGeo(W, H), scr = S.screen;
+  for (const s of list) {
     if (!S.visited.includes(s.id)) continue;   // lo que no se vio no aparece
-    const x = ox + s.sx * c, y = oy + (s.sz - reg.z0) * c;
+    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c;
     if (s.portal) mmPunto(g, x + clamp((s.portal.x - s.ox) / SW, 0, 1) * c, y + clamp((s.portal.z - s.oz) / SH, 0, 1) * c, c * 0.2, s.portal.open ? cssHex(REGION_COLORS[s.portal.region]) : cssHex(GEM_OFF), '#fff');
     if (SCREENS.find(d => d.id === s.id)?.isBoss) mmPunto(g, x + c * 0.82, y + c * 0.18, c * 0.15, '#ff5c7a', '#fff');   // la sala del jefe, en la esquina: Pip no la tapa
   }
-  mmPunto(g, ox + scr.sx * c + clamp((S.p.x - scr.ox) / SW, 0, 1) * c, oy + (scr.sz - reg.z0) * c + clamp((S.p.z - scr.oz) / SH, 0, 1) * c, Math.max(3, c * 0.18), '#ffd23c', '#fff');
+  mmPunto(g, ox + (scr.sx - x0) * c + clamp((S.p.x - scr.ox) / SW, 0, 1) * c, oy + (scr.sz - z0) * c + clamp((S.p.z - scr.oz) / SH, 0, 1) * c, Math.max(3, c * 0.18), '#ffd23c', '#fff');
 }
 function drawMinimapa(g, W, H) { minimapaTerreno(g, W, H); minimapaMarcas(g, W, H); }
 
@@ -5105,7 +5543,9 @@ function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
     g.lineWidth = 2; g.strokeStyle = abierto ? '#fff' : '#8a90a8'; g.stroke();
   });
   if (juego) {   // la región actual resaltada y las gemas (encendidas las de los jefes ya vencidos), en el hueco de arriba a la izquierda
-    for (const [x, y, w, h] of (REGION_BLOQUES[S.region ? S.region.id : 'centro'] || [])) { g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(x), Y(y), w * c, h * c); }
+    const rid = S.region ? S.region.id : 'centro';
+    const bloques = rid === 'norte' && S.screen ? (zoneOf(S.screen) === 1 ? [[7, 0, 3, 4]] : [[7, 4, 3, 3]]) : (REGION_BLOQUES[rid] || []);
+    for (const [x, y, w, h] of bloques) { g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(x), Y(y), w * c, h * c); }
     g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));
     const enc = gemasEncendidas();
     REGION_ORDER.forEach((k, i) => { g.beginPath(); g.arc(X(0.55 + i * 0.8), Y(2.4), c * 0.3, 0, TAU); g.fillStyle = enc.includes(k) ? cssHex(C[k]) : cssHex(GEM_OFF); g.fill(); g.lineWidth = 1.5; g.strokeStyle = enc.includes(k) ? '#fff' : '#8a90a8'; g.stroke(); });
@@ -5264,6 +5704,7 @@ function cleanRegion(st) {   // the state of a region from the save, with the ju
   for (const k of ['chests', 'doors', 'gates', 'bushes', 'pacified', 'dead']) if (Array.isArray(st[k])) out[k] = st[k].filter(x => typeof x === 'string');
   if (typeof st.seal === 'boolean') out.seal = st.seal;
   if (typeof st.ofrenda === 'boolean') out.ofrenda = st.ofrenda;
+  if (typeof st.bushCut === 'number' && isFinite(st.bushCut)) out.bushCut = Math.max(0, Math.round(st.bushCut));
   if (st.blocks && typeof st.blocks === 'object') out.blocks = st.blocks;
   if (Array.isArray(st.items)) out.items = st.items.filter(it => Array.isArray(it) && it.length === 4);
   return out;
@@ -5317,7 +5758,8 @@ function snapshot() {
     regions[id] = { ...(regions[id] || emptyRegion()),
       pacified: S.pacified.filter(x => regionOf(x.split(':')[0]) === id),
       dead: S.dead.filter(x => regionOf(x.split(':')[0]) === id),
-      ofrenda: !!S.ofrenda[id] };
+      ofrenda: !!S.ofrenda[id],
+      bushCut: Math.max(S.bushCut[id] || 0, regions[id]?.bushCut || 0) };
   }
   return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, pienso: p.pienso, weapon: p.weapon, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
@@ -5352,12 +5794,14 @@ function nearestFree(scr, x, z) {   // closest tile of the screen where Pip fits
   return best;
 }
 function applyRegionState(st) {   // aplica a la región armada lo que se conservó de ella: cofres, puertas, sello, rejas, bloques, arbustos e ítems ya recogidos
-  const chests = new Set(st.chests || []), doors = new Set(st.doors || []), gates = new Set(st.gates || []), bushes = st.bushes ? new Set(st.bushes) : null;
+  const chests = new Set(st.chests || []), doors = new Set(st.doors || []), gates = new Set(st.gates || []);
+  const bushes = (st.bushes && (typeof st.bushCut === 'number' || st.bushes.length > 0)) ? new Set(st.bushes) : null;
   for (const s of S.screens) {
     s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
     for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
     for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
-    if (s.portal) setPortal(s, s.portal.region === 'selva' ? (st.seal === true || !!S.flags.quest || !!S.flags.bossDead) : !!S.flags.bossDead);   // norte: sello/Marla; los otros tres se abren al vencer o calmar al Rey
+    if (s.portal) setPortal(s, s.region !== 'centro' || (s.portal.region === 'selva' ? (st.seal === true || !!S.flags.quest || !!S.flags.bossDead) : !!S.flags.bossDead));   // norte: sello/Marla; los otros tres se abren al vencer o calmar al Rey; en regiones exteriores siempre abierto para volver
+    if (s.clueMesh && S.flags.panuelo) { s.group.remove(s.clueMesh); s.clueMesh = null; }
     if (s.fountain) syncFountain(s);
     if (gates.has(s.id)) solvePuzzle(s);
     else {
@@ -5398,7 +5842,11 @@ function applySave(d, home) {   // put a save into the freshly built world; home
     for (const id in d.regions) if (byReg[id]) byReg[id] = { ...byReg[id], ...cleanRegion(d.regions[id]) };
   }
   S.ofrenda = {};
-  for (const id in byReg) if (byReg[id].ofrenda) S.ofrenda[id] = true;
+  S.bushCut = {};
+  for (const id in byReg) {
+    if (byReg[id].ofrenda) S.ofrenda[id] = true;
+    if (typeof byReg[id].bushCut === 'number') S.bushCut[id] = byReg[id].bushCut;
+  }
   for (const r of Object.values(REGIONS)) if (r.id !== rid) S.regionState[r.id] = byReg[r.id];   // el estado de las regiones no armadas no se pierde
   for (const s of S.screens) if (s.populated) depopulate(s);   // newGame already filled the screens around the village; enterScreen fills them again without the dead
   applyRegionState(byReg[rid]);
@@ -5681,11 +6129,19 @@ function update(dt) {
     if (ns && zoneOf(ns) !== zoneOf(scr)) S.fade = { t: 0, to: ns, done: false };   // into the cave or out of it: black out first
     else if (ns && p.x - ns.ox > EDGE && ns.ox + SW - p.x > EDGE && p.z - ns.oz > EDGE && ns.oz + SH - p.z > EDGE) enterScreen(ns, false);   // hysteresis: the screen changes once Pip is a little way in, so pacing on the edge does not flip it every frame
   }
-  // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal; abierto → fundido a negro y se arma la otra región; apagado → aviso (una vez por toque).
-  const lx = p.x - scr.ox, lz = p.z - scr.oz, cr = CRUCES.find(c => c.de === scr.id && ((c.x === Math.floor(lx) && c.z === Math.floor(lz)) || (c.x === Math.floor(lx + Math.sin(p.dir) * c.p) && c.z === Math.floor(lz + Math.cos(p.dir) * c.p))));
+  // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira el arco del portal; abierto → fundido a negro y se arma la otra región; apagado → aviso (una vez por toque).
+  const lx = p.x - scr.ox, lz = p.z - scr.oz, cr = CRUCES.find(c => {
+    if (c.de !== scr.id) return false;
+    const sx = lx + Math.sin(p.dir) * c.p, sz = lz + Math.cos(p.dir) * c.p;
+    if (c.portal) {
+      const ew = c.x === 0 || c.x === SW - 1;
+      return Math.abs(sx - (c.x + 0.5)) < (ew ? 0.68 : 1.1) && Math.abs(sz - (c.z + 0.5)) < (ew ? 1.1 : 0.68);
+    }
+    return (c.x === Math.floor(lx) && c.z === Math.floor(lz)) || (c.x === Math.floor(sx) && c.z === Math.floor(sz));
+  });
   if (cr && !S.toque) {
     S.toque = true;
-    if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz] };
+    if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz], dir: cr.dir };
     else if (cr.portal && scr.portal.open && !cr.a) say('Portal', ['Todavía no se puede pasar.']);
     else say('Portal', ['Este portal está apagado.']);
   } else if (!cr) S.toque = false;

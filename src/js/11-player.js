@@ -139,11 +139,12 @@ function swordHit() {
     const gi = (s.oz + gz) * GW + s.ox + gx;   // bushes on either side of an open border can be cut
     if (s.bushes.has(gi) && reach(s.ox + gx + 0.5, s.oz + gz + 0.5, 0.45)) cutBush(s, gi);
   }
-  for (const q of S.proj) if (reach(q.x, q.z, q.r)) q.life = 0;
+  for (const q of S.proj) if ((!q.arc || q.y < 1.15) && reach(q.x, q.z, q.r)) q.life = 0;
   if (any) { S.hitstop = 0.045; S.shake = Math.max(S.shake, 0.14); }
 }
 function cutBush(scr, gi) {
   const b = scr.bushes.get(gi); scr.bushes.delete(gi); scr.group.remove(b.mesh); S.solid[gi] = 0;
+  S.bushCut[scr.region] = (S.bushCut[scr.region] || 0) + 1;
   sfx.bush(); burst(b.x, 0.4, b.z, 0x37b24d, 9);
   const r = Math.random();
   if (r < 0.45) addItem(scr, 'coin', b.x, b.z); else if (r < 0.62) addItem(scr, 'heart', b.x, b.z);

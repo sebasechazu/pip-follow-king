@@ -130,7 +130,7 @@ function buildMono() {   // mono: cuerpo marrón, cara clara, cola enroscada y u
   const mkArm = (s) => { const a = new THREE.Group(); a.position.set(s * 0.27, 0.58, 0); a.add(piece(armG, M)); g.add(a); return a; };
   const armL = mkArm(-1), armR = mkArm(1);
   const cocoG = partGeo('coco', () => new Builder().add(GEO.sph, coco, 0, 0, 0, 0.12, 0.13, 0.12).add(GEO.sph, dark, -0.035, 0.05, 0.1, 0.025).add(GEO.sph, dark, 0.035, 0.05, 0.1, 0.025));
-  const enMano = piece(cocoG, M, 0, -0.44, 0.04), volando = piece(cocoG, M); armR.add(enMano); g.add(volando);
+  const enMano = piece(cocoG, M, 0, -0.44, 0.04), volando = piece(cocoG, M); volando.visible = false; armR.add(enMano); g.add(volando);
   const pose = (t, a) => {
     const p = a.t % 2;
     g.rotation.z = a.on ? 0 : Math.sin(t * 1.7) * 0.04;
@@ -142,7 +142,7 @@ function buildMono() {   // mono: cuerpo marrón, cara clara, cola enroscada y u
     enMano.visible = p < 0.4; volando.visible = p >= 0.4;
     volando.position.set(0.3, lerp(0.95, 0.13, s) + 1.1 * s * (1 - s), lerp(0.05, 1.7, s)); volando.rotation.x = s * 7;
   };
-  return { root, g, head, armL, armR, eyes, mats, pose, color: fur };
+  return { root, g, head, armL, armR, enMano, eyes, mats, pose, color: fur };
 }
 
 function buildSerpiente() {   // serpiente verde con manchas, enroscada y con lengua: ondula en reposo y se levanta para morder hacia adelante
@@ -173,7 +173,7 @@ function buildSerpiente() {   // serpiente verde con manchas, enroscada y con le
     neck.scale.y = 1 + up * 0.55; neck.position.z = bite * 0.3; neck.rotation.set(lerp(0.15, -0.3, up) + bite * 1.35, 0, 0);
     head.rotation.y = 0; jaw.rotation.x = bite * 0.75; tongueM.scale.z = 0.5 + bite;
   };
-  return { root, g, eyes, mats, pose, color: green };
+  return { root, g, neck, head, jaw, tongueM, eyes, mats, pose, color: green };
 }
 
 function buildEscarabajo() {   // escarabajo de caparazón oscuro y brillante con cuernito: mueve las antenas y, en el ataque, se hace bola y rueda
@@ -869,11 +869,8 @@ function buildSilbato() {
   root.add(piece(partGeo('m5-silbato-cord', () => cord), M));
   return root;
 }
-// Las pistas del papá: un pañuelo, una brújula, una página de la nota y su silbato, del mismo tamaño para que se reconozcan.
-function buildPistasPapa() {
-  const root = new THREE.Group(), M = enemyMat();
-  const panuelo = new THREE.Group(); panuelo.position.set(-1.35, 0, 0); panuelo.rotation.y = -0.7;   // de costado, para que se lea la tela y no una punta
-  panuelo.add(piece(partGeo('m5-panuelo', () => {
+function panueloGeo() {
+  return partGeo('m5-panuelo', () => {
     const B = new Builder(), rojo = 0xbe4a42, rojoOsc = 0xa33b35, crema = 0xefe2c6;
     // el paño: un triángulo de tela casi plano, con el pliegue marcado y el nudo en la punta de atrás
     const K = [0, 0.022, -0.26], L = [-0.33, 0.016, 0.17], M = [0, 0.014, 0.23], R = [0.33, 0.016, 0.17], Q = [0, 0.032, 0];
@@ -892,7 +889,18 @@ function buildPistasPapa() {
     for (const [x, y, z] of [[-0.09, 0.028, -0.03], [-0.09, 0.021, 0.11], [0.09, 0.028, -0.03], [0.09, 0.021, 0.11], [0, 0.027, 0.1], [0, 0.03, -0.12]])
       B.add(GEO.cyl, crema, x, y, z, 0.032, 0.012, 0.032);
     return B;
-  }), M));
+  });
+}
+function buildPanueloProp() {
+  const g = new THREE.Group(), m = piece(panueloGeo(), MAT.static);
+  m.rotation.y = -0.7; g.add(m);
+  return g;
+}
+// Las pistas del papá: un pañuelo, una brújula, una página de la nota y su silbato, del mismo tamaño para que se reconozcan.
+function buildPistasPapa() {
+  const root = new THREE.Group(), M = enemyMat();
+  const panuelo = new THREE.Group(); panuelo.position.set(-1.35, 0, 0); panuelo.rotation.y = -0.7;   // de costado, para que se lea la tela y no una punta
+  panuelo.add(piece(panueloGeo(), M));
   root.add(panuelo);
   const brujula = new THREE.Group(); brujula.position.set(-0.45, 0, 0);
   brujula.add(piece(partGeo('m5-brujula', () => new Builder()

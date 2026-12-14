@@ -6,6 +6,18 @@ function setPortal(s, open) {   // el portal cambia de aspecto: cerrado (gris, s
 }
 function openPortal() { const s = S.screens.find(x => x.portal && x.portal.region === 'selva'); if (s) { setPortal(s, true); saveGame(); } }
 const portalHasDest = (scr) => CRUCES.some(c => c.de === scr.id && c.portal && c.a);
+const TABLON_REGIONS = [
+  { id: 'norte', nombre: 'la selva', flag: 'tablon_norte' },
+  { id: 'este', nombre: 'el desierto', flag: 'tablon_este' },
+  { id: 'oeste', nombre: 'la nieve', flag: 'tablon_oeste' },
+  { id: 'sur', nombre: 'la costa', flag: 'tablon_sur' },
+];
+const tablonActive = (r) => {
+  const reg = REGIONS[r.id];
+  if (!reg || !reg.screens.some(d => d.kind !== 'dungeon')) return false;
+  return r.id === 'norte' || !!S.flags.bossDead;
+};
+const hasNewClothes = () => SHOP.some(c => c.items.some(it => it.need && S.flags[it.need] && !S.p.owned.includes(it.id)));
 const BOSS_TALK = { kind: 'boss', label: 'Hablar', x: 0, z: 0 };   // one shared entry: the king moves, so x/z are refreshed every frame from the boss of the current screen
 const FEED_TARGET = { kind: 'feed', label: 'Dar pienso', enemy: null, x: 0, z: 0 };
 const FOUNTAIN_TARGET = { kind: 'fountain', label: 'Ofrenda', region: null, x: 0, z: 0 };
@@ -66,6 +78,27 @@ function doInteract(it) {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'portal') say('Portal', [it.open ? 'Todavía no se puede pasar.' : 'Este portal está apagado.']);
+  else if (it.kind === 'tablon') {
+    const pendientes = TABLON_REGIONS.filter(r => tablonActive(r) && !S.flags[r.flag]);
+    const listos = pendientes.filter(r => (S.bushCut[r.id] || 0) >= 15);
+    const nueva = hasNewClothes();
+    if (listos.length) {
+      const lines = ['¡Buen trabajo! Tomá tus monedas.'];
+      if (nueva) lines.push('¡Hay ropa nueva en la tienda de Mila!');
+      say('Tablón', lines, () => {
+        const premio = listos.length * 20;
+        p.coins += premio;
+        for (const r of listos) S.flags[r.flag] = true;
+        sfx.coin(); toast(`¡Ganaste ${premio} monedas!`); updateHUD(); saveGame();
+      });
+    } else if (pendientes.length) {
+      const r = pendientes[0], lines = [`Pedido de ${r.nombre}: cortá 15 arbustos. Premio: 20 monedas.`];
+      if (nueva) lines.push('¡Hay ropa nueva en la tienda de Mila!');
+      say('Tablón', lines);
+    } else {
+      say('Tablón', nueva ? ['¡Hay ropa nueva en la tienda de Mila!'] : ['¡Buen trabajo! No quedan pedidos por ahora.']);
+    }
+  }
   else if (it.kind === 'houseDoor') enterHouse();
   else if (it.kind === 'feed') {
     if (p.pienso <= 0) { toast('Te quedaste sin pienso.'); sfx.tink(); }
