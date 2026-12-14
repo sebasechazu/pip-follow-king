@@ -94,10 +94,10 @@ Cada etapa se publica y se juega, así que:
 
 ## Decisiones tomadas durante la corrida
 
-Corrida frenada después de la 1b (2026-12-10, pedido del dueño). 2a, 2b, 3, 4a, 4b, 5a/5b, 6a–6d y 7a–7d listas (`pip-v101`); sigue la 7e.
+Corrida frenada después de la 1b (2026-12-10, pedido del dueño). 2a, 2b, 3, 4a, 4b, 5a/5b, 6a–6d y 7a–7d listas (`pip-v102`); sigue la 7e.
 
 - El portal norte está en `F1` (10,1), una casilla al sur del acantilado, para que el aro se lea entero.
-- Este y oeste miran a la cámara, no al costado.
+- Este y oeste miran al camino (`Math.PI / 2`, decisión del dueño el 2026-12-14).
 - Las monedas y corazones sueltos se conservan al cruzar de región.
 - Desde la 0c `saveGame()` guarda también con el Rey vencido: en la 2a revisar el cierre del juego durante `winwait`.
 - Probado en el teléfono y aprobado por el dueño el 2026-12-14: etapas 0a a 4b, casa de Pip explorable (`pip-v98`) y 5a/5b Selva (`pip-v99`).
