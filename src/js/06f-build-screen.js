@@ -27,9 +27,9 @@ function addJungleTree(B, x, z, tall, rnd) {
 }
 
 function buildScreen(def, idx) {
-  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], timedPlates: [], gateTimer: 0, gateBeep: 0, gateDur: def.gateTime || 4.0, gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, clueMesh: null, boss: null, enemies: [] };
+  const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], timedPlates: [], levers: [], tideTiles: [], tideHigh: true, gateTimer: 0, gateBeep: 0, gateDur: def.gateTime || 4.0, gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, clueMesh: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
-  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = isDungeon(def.kind), selva = def.kind === 'selva', desierto = def.kind === 'desierto', pir = def.kind === 'piramide', nieve = def.kind === 'nieve', cast = def.kind === 'castillo';   // HB: houses (see-through material), DB: their doors (never cut)
+  const B = new Builder(), HB = new Builder(), DB = new Builder(), rnd = rng(977 + idx * 131), rows = def.map, dun = isDungeon(def.kind), selva = def.kind === 'selva', desierto = def.kind === 'desierto', pir = def.kind === 'piramide', nieve = def.kind === 'nieve', cast = def.kind === 'castillo', costa = def.kind === 'costa', fort = def.kind === 'fortaleza';   // HB: houses (see-through material), DB: their doors (never cut)
   const tile = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : rows[z][x];
   const pRow = def.portal ? def.map.findIndex(r => r.includes('O')) : -1, pCol = pRow >= 0 ? def.map[pRow].indexOf('O') : -1;   // la casilla del portal de esta pantalla (solo en las pantallas con portal)
   const nearPortal = (x, z) => pCol >= 0 && ((x === pCol && Math.abs(z - pRow) <= 3) || (z === pRow && Math.abs(x - pCol) <= 3));   // alrededor del portal no hay ni árboles ni arbustos
@@ -37,6 +37,7 @@ function buildScreen(def, idx) {
   const nearMouth = (x, z) => mCol >= 0 && z <= 2 && Math.abs(x - mCol) <= 2;
   const nearPirMouth = (x, z) => desierto && def.sx === 2 && x >= SW - 2 && Math.abs(z - 7) <= 2;
   const nearCastMouth = (x, z) => nieve && def.sx === 4 && x <= 1 && Math.abs(z - 7) <= 2;
+  const nearFortMouth = (x, z) => costa && def.sz === 2 && z >= SH - 2 && Math.abs(x - 9.5) <= 2;
   const walk = (x, z) => !SOLID_CH.has(tile(x, z));
   const tufts = [], flowers = [], water = [], us = [];
   // Mazmorra: qué casillas del muro norte llevan estatua y cuáles enredaderas, según la semilla de la pantalla, para que las 12 salas no salgan calcadas
@@ -80,7 +81,7 @@ function buildScreen(def, idx) {
               if (!low && rnd() < 0.13) templeRuin(B, lx, lz, h, rnd);
               if (z === 0 && !low && walk(x, 1) && x % 3 === 1) templeRelief(B, lx, lz, (x % 2) === 1, 1.05);
             }
-            if (!pir && !cast) {
+            if (!pir && !cast && !fort) {
               if (!low && vinesN.has(x)) templeVines(B, lx, h, lz + 0.54, true, rnd);
               if (!low && x === 0 && vinesW.has(z)) templeVines(B, 1.04, h, lz, false, rnd);
               if (!low && x === SW - 1 && vinesE.has(z)) templeVines(B, SW - 1.04, h, lz, false, rnd);
@@ -89,12 +90,14 @@ function buildScreen(def, idx) {
               B.add(GEO.lump, 0xd4ae6c, lx + (rnd() - 0.5) * 0.65, low ? h + 0.14 : 0.05, lz + (low ? 0.1 : 0.45), 0.2, 0.07, 0.14, rnd() * 3);
             } else if (cast && rnd() < 0.35) {
               B.add(GEO.lump, 0xdff4ff, lx + (rnd() - 0.5) * 0.65, low ? h + 0.14 : 0.05, lz + (low ? 0.1 : 0.45), 0.2, 0.07, 0.14, rnd() * 3);
+            } else if (fort && rnd() < 0.35) {
+              B.add(GEO.lump, 0x35bfa6, lx + (rnd() - 0.5) * 0.65, low ? h + 0.14 : 0.05, lz + (low ? 0.1 : 0.45), 0.2, 0.07, 0.14, rnd() * 3);
             }
             if (rnd() < 0.3) B.add(GEO.lump, tStone(rnd), lx + (rnd() - 0.5) * 0.6, low ? h + 0.16 : 0.06, lz + (low ? 0 : 0.46), 0.11, 0.08, 0.1, rnd() * 3);   // escombro chico
           }
         } else if (selva && def.sz === 4 && z === 0) { /* cliff */ }
-        else if (!dun && !selva && !desierto && !nieve && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
-        else if (nearPortal(x, z) || nearMouth(x, z) || nearPirMouth(x, z) || nearCastMouth(x, z)) { /* despejado */ }
+        else if (!dun && !selva && !desierto && !nieve && !costa && def.sz === 4 && z === 0) { /* the cliff is one continuous wall per screen, built below */ }   // the north edge of the forest is the cliff the dungeon is buried in
+        else if (nearPortal(x, z) || nearMouth(x, z) || nearPirMouth(x, z) || nearCastMouth(x, z) || nearFortMouth(x, z)) { /* despejado */ }
         else if (desierto) {
           if (def.sx === 2 && x === SW - 1) B.add(GEO.box, (z % 2 ? 0xd8b57a : 0xc9a468), lx, 0.9, lz, 0.98, 1.8, 0.98).add(GEO.box, 0xe0c48f, lx + 0.18, 1.9, lz, 0.64, 0.6, 0.98);
           else if (rnd() < 0.35) cactus(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, 1.3 + rnd() * 0.7, rnd);
@@ -105,6 +108,11 @@ function buildScreen(def, idx) {
           else if (rnd() < 0.65) pinoNevado(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, 1.8 + rnd() * 0.7);
           else rocaHielo(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, rnd);
         }
+        else if (costa) {
+          if (def.sz === 2 && z === SH - 1) B.add(GEO.box, (x % 2 ? 0x4f78a0 : 0x3f6488), lx, 0.9, lz, 0.98, 1.8, 0.98).add(GEO.box, 0x35bfa6, lx, 1.85, lz - 0.1, 0.88, 0.2, 0.75);
+          else if (rnd() < 0.55) palmera(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, 1.8 + rnd() * 0.6, rnd);
+          else addRock(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, rnd, true);
+        }
         else if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         else addTree(B, lx + (rnd() - 0.5) * 0.14, lz + (rnd() - 0.5) * 0.14, !walk(x, z - 1), rnd);
         break;
@@ -112,6 +120,7 @@ function buildScreen(def, idx) {
       case 'u': us.push([x, z]); break;
       case 't': if (desierto) cactus(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, 1.2 + rnd() * 0.65, rnd);
         else if (nieve) pinoNevado(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, 1.6 + rnd() * 0.5);
+        else if (costa) palmera(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, 1.6 + rnd() * 0.45, rnd);
         else if (selva) addJungleTree(B, lx + (rnd() - 0.5) * 0.18, lz + (rnd() - 0.5) * 0.18, false, rnd);
         else addTree(B, lx + (rnd() - 0.5) * 0.2, lz + (rnd() - 0.5) * 0.2, false, rnd, 1.6 + rnd() * 0.4);
         break;
@@ -164,7 +173,22 @@ function buildScreen(def, idx) {
         scr.interact.push({ kind: 'piensoTree', x: wx, z: wz, open: false, mesh: m, fruits, label: 'Recoger' });
         break;
       }
-      case 'M': case 'N': case 'O': case 'T': case 'L': case 'U': case 'K': case 'I': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
+      case 'V': {
+        const grp = put(new THREE.Group());
+        grp.add(mk(GEO.box, mat(0x55687a), 0, 0.12, 0, 0.56, 0.24, 0.46));
+        const stick = new THREE.Group(); stick.position.y = 0.22; stick.rotation.z = 0.45;
+        stick.add(mk(GEO.cyl, mat(0x8a5a2b), 0, 0.28, 0, 0.045, 0.56, 0.045), mk(GEO.sph, mat(0xffc93c), 0, 0.58, 0, 0.11));
+        grp.add(stick);
+        const lv = { kind: 'lever', x: wx, z: wz, hx: 0.35, hz: 0.35, stick, label: 'Mover' };
+        scr.levers.push(lv); scr.interact.push(lv); break;
+      }
+      case 'v': {
+        S.solid[gi] = 1;
+        const wm = new THREE.Mesh(GEO.box, new THREE.MeshStandardMaterial({ color: 0x2f7fe0, roughness: 0.18, transparent: true, opacity: 0.78 }));
+        wm.position.set(lx, 0.12, lz); wm.scale.set(0.98, 0.24, 0.98); scr.group.add(wm);
+        scr.tideTiles.push({ gi, mesh: wm }); break;
+      }
+      case 'M': case 'N': case 'O': case 'T': case 'L': case 'U': case 'K': case 'I': case 'Y': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
         if (ch === 'O' && def.portal) {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia dentro de la pantalla
           const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: (pCol === 0 || pCol === SW - 1) ? Math.PI / 2 : 0 };   // mirando al camino
           pt.mesh = put(buildPortal(null)); pt.mesh.rotation.y = pt.rot; scr.portal = pt; scr.interact.push(pt); break;
@@ -184,6 +208,10 @@ function buildScreen(def, idx) {
           const cl = buildSilbato(); cl.position.set(lx + 0.65, 0, lz + 0.45);
           cl.userData.wx = wx + 0.65; cl.userData.wz = wz + 0.45; cl.userData.flag = 'silbato';
           scr.group.add(cl); scr.clueMesh = cl;
+        } else if (ch === 'Y' && !S.flags.hoja) {
+          const cl = buildHojaProp(); cl.position.set(lx + 0.65, 0, lz + 0.45);
+          cl.userData.wx = wx + 0.65; cl.userData.wz = wz + 0.45; cl.userData.flag = 'hoja';
+          scr.group.add(cl); scr.clueMesh = cl;
         }
         break;
       }
@@ -193,6 +221,8 @@ function buildScreen(def, idx) {
         if (!nearPortal(x, z) && !nearPirMouth(x, z) && rnd() < 0.025) B.add(GEO.lump, 0xc07148, lx + (rnd() - 0.5) * 0.5, 0.04, lz + (rnd() - 0.5) * 0.5, 0.14, 0.06, 0.12, rnd() * 3);
       } else if (nieve) {
         if (!nearPortal(x, z) && !nearCastMouth(x, z) && rnd() < 0.025) B.add(GEO.lump, 0xdff4ff, lx + (rnd() - 0.5) * 0.5, 0.04, lz + (rnd() - 0.5) * 0.5, 0.16, 0.06, 0.14, rnd() * 3);
+      } else if (costa) {
+        if (!nearPortal(x, z) && !nearFortMouth(x, z) && rnd() < 0.03) concha(B, lx + (rnd() - 0.5) * 0.5, lz + (rnd() - 0.5) * 0.5, rnd);
       } else if (selva) {
         if (rnd() < 0.7) tufts.push([lx + (rnd() - 0.5) * 0.8, lz + (rnd() - 0.5) * 0.8, 0.85 + rnd() * 0.65, rnd() * TAU]);
         if (!nearPortal(x, z) && !nearMouth(x, z)) {
@@ -205,7 +235,7 @@ function buildScreen(def, idx) {
       }
     }
   }
-  if (!dun && !desierto && !nieve && def.sz === 4) {   // the cliff that closes the forest/selva to the north: one continuous wall, open only where the cave/temple mouth or portal is
+  if (!dun && !desierto && !nieve && !costa && def.sz === 4) {   // the cliff that closes the forest/selva to the north: one continuous wall, open only where the cave/temple mouth or portal is
     const p = rows[0].indexOf('O'), hole = mCol >= 0 ? mCol : p;
     cliffWall(B, 0, SW, scr.ox, 0.5, hole >= 0 ? { x: scr.ox + hole + 0.5, rx: 1.62, ry: 2.3 } : null);
   }
@@ -257,6 +287,7 @@ function buildOutskirts() {
   const reg = S.region;
   if (reg.id === 'este') { buildOutskirtsEste(reg); return; }
   if (reg.id === 'oeste') { buildOutskirtsOeste(reg); return; }
+  if (reg.id === 'sur') { buildOutskirtsSur(reg); return; }
   // Solo se arma el decorado de la zona que la región tiene: roca y salida del templo si hay mazmorra, bosque y cerro si hay afuera.
   const wantIn = reg.screens.some(d => isDungeon(d.kind)), wantOut = reg.screens.some(d => !isDungeon(d.kind));
   const regPortals = reg.screens.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
@@ -474,6 +505,69 @@ function buildOutskirtsOeste(reg) {   // alrededores de la Nieve (sx 4..6, sz 0.
   const gg = gc.getContext('2d'), gr = gg.createLinearGradient(64, 0, 0, 0); gr.addColorStop(0, 'rgba(200,238,255,0.9)'); gr.addColorStop(1, 'rgba(200,238,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64);
   const spill = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   spill.rotation.x = -Math.PI / 2; spill.position.set(78.4, 0.03, 22.5);
+  inn.add(glow, spill);
+  S.scenery = { in: inn, out };
+  world.add(inn, out);
+}
+
+function buildOutskirtsSur(reg) {   // alrededores de la Costa (sx 0..2, sz 0..2) y de la Fortaleza hundida (sx 0..2, sz 3..6)
+  const out = new THREE.Group(), inn = new THREE.Group();
+  const regPortals = reg.screens.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
+  const SAND = [0xf2dfc0, 0xe8d0a8, 0xf8ebd4, 0xdcc094], FORT_ROCK = [0x162638, 0x1e344c, 0x101c2a, 0x26425e];
+  const beachH = (x, z) => 0.3 + 0.18 * Math.sin(x * 0.35 + z * 0.25) + 0.1 * Math.sin(x * 0.9 - z * 0.7);
+  const beachC = (x, z, c) => { const b = Math.floor((x * 0.3 + z * 0.25 + Math.sin(x * 0.4)) * 1.4); c.setHex(SAND[((b % 4) + 4) % 4]); };
+  const fortH = (x, z) => 1.7 + 0.2 * Math.sin(x * 0.6 + z * 0.7) + 0.12 * Math.sin(x * 1.5 - z * 1.1);
+  const fortC = (x, z, c) => { const b = Math.floor((z + 0.6 * Math.sin(x * 0.45)) * 0.9); c.setHex(FORT_ROCK[((b % 4) + 4) % 4]); };
+  // Afuera: playa, palmeras y mar alrededor de A1-A9 (salvo sz=3, donde va la Fortaleza)
+  for (let sz = -1; sz <= 2; sz++) for (let sx = -1; sx <= 3; sx++) {
+    if (reg.screens.some(d => d.sx === sx && d.sz === sz)) continue;
+    const B = new Builder(), rnd = rng(9701 + sx * 31 + sz * 137), wx = sx * SW, wz = sz * SH;
+    const sea = sx < 0 || sx > 2;
+    if (sea) {
+      B.add(GEO.box, 0x1f6bb8, SW / 2, -0.05, SH / 2, SW, 0.2, SH);
+    } else {
+      B.raw(relief(0, 0, SW, SH, 1.0, (x, z) => beachH(wx + x, wz + z), beachC, 2));
+      for (let z = 1.5; z < SH; z += 3.5) for (let x = 1.5; x < SW; x += 3.5) {
+        const px = x + (rnd() - 0.5) * 1.4, pz = z + (rnd() - 0.5) * 1.4, y = beachH(wx + px, wz + pz);
+        if (regPortals.some(t => Math.abs(t.x - (wx + px)) < 4 && Math.abs(t.z - (wz + pz)) < 4)) continue;
+        if (rnd() < 0.55) palmera(B, px, pz, 1.6 + rnd() * 0.5, rnd);
+        else if (rnd() < 0.85) B.add(GEO.lump, 0x7d8794, px, y + 0.22, pz, 0.4, 0.26, 0.36, rnd() * 3);
+      }
+    }
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(wx, 0, wz); out.add(g);
+  }
+  // Fortaleza exterior en sz = 3 (x = 0..60, z = 45..60) con puerta oscura en A8 (x = 30, z = 45)
+  const FB = new Builder(), FR = rng(7710), WALL = [0x4f78a0, 0x3f6488, 0x5c89b4];
+  FB.add(GEO.box, 0x1f6bb8, 30, -0.05, 52.5, 100, 0.2, 24);
+  FB.add(GEO.box, WALL[0], 13.75, 2.2, 52.5, 27.5, 4.4, 14)
+    .add(GEO.box, WALL[1], 46.25, 2.2, 52.5, 27.5, 4.4, 14)
+    .add(GEO.box, WALL[2], 30, 4.5, 53.5, 56, 2.2, 12)
+    .add(GEO.box, 0x020203, 30, 1.25, 45.9, 2.8, 2.5, 2.2)
+    .add(GEO.box, T_STONE[2], 30, 0.03, 45.5, 3.0, 0.06, 2.4)
+    .add(GEO.box, 0x2f7fe0, 28.2, 1.3, 44.9, 0.7, 2.6, 0.7)
+    .add(GEO.box, 0x2f7fe0, 31.8, 1.3, 44.9, 0.7, 2.6, 0.7)
+    .add(GEO.box, 0x35bfa6, 30, 2.75, 44.9, 4.4, 0.55, 0.85);
+  for (let i = 0; i < 18; i++) FB.add(GEO.lump, 0x35bfa6, 4 + FR() * 52, 0.25, 45.5 + FR() * 12, 0.4 + FR() * 0.3, 0.25, 0.4, FR() * 3);
+  const fg = FB.buildChunks(CHUNK); fg.traverse(o => { o.castShadow = false; }); out.add(fg);
+  // Adentro de la Fortaleza (sx 0..2, sz 3..6): roca marina alrededor y suelo bajo al sur para no tapar a Pip
+  for (let sz = 2; sz <= 7; sz++) for (let sx = -1; sx <= 3; sx++) {
+    if (reg.screens.some(d => d.sx === sx && d.sz === sz)) continue;
+    const B = new Builder(), rnd = rng(9801 + sx * 17 + sz * 131), wx = sx * SW, wz = sz * SH;
+    const low = sz === 7;
+    B.raw(relief(0, 0, SW, SH, low ? 1.0 : 0.8, (x, z) => low ? 0.36 + 0.1 * Math.sin((wx + x) * 0.7 + (wz + z) * 0.9) : fortH(wx + x, wz + z), fortC, low ? 0 : 2));
+    for (let i = 0; i < 16; i++) { const x = 1 + rnd() * (SW - 2), z = 1 + rnd() * (SH - 2), s = 0.4 + rnd() * 0.45; B.add(GEO.lump, 0x2a5a6a, x, (low ? 0.38 : fortH(wx + x, wz + z)) + s * 0.2, z, s, s * 0.55, s * 0.75, rnd() * 3); }
+    const g = B.buildChunks(CHUNK); g.traverse(o => { o.castShadow = false; }); g.position.set(wx, 0, wz); inn.add(g);
+  }
+  // Arco de salida de H1 (x = 30, z = 45) con brillo marino de la costa
+  const EX = new Builder();
+  for (const x of [29, 31]) EX.add(GEO.box, T_STONE[3], x, 0.6, 45.4, 0.5, 1.2, 0.95);
+  for (let i = 0; i <= 6; i++) { const a = Math.PI * i / 6; EX.add(GEO.box, i === 3 ? 0x2f7fe0 : i % 2 ? T_CAP[0] : T_STONE[1], 30 - Math.cos(a) * 1.0, 0.6 + Math.sin(a) * 0.62, 45.4, 0.56, 0.42, 0.95, 0, 0, Math.atan2(0.62 * Math.cos(a), 1.0 * Math.sin(a))); }
+  const eg = EX.buildChunks(CHUNK); eg.traverse(o => { o.castShadow = false; }); inn.add(eg);
+  const glow = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial({ color: 0xbfeaff })); glow.position.set(30, 0.5, 45.05); glow.scale.set(1.5, 1.0, 0.12);
+  const gc = document.createElement('canvas'); gc.width = gc.height = 64;
+  const gg = gc.getContext('2d'), gr = gg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(170,225,255,0.9)'); gr.addColorStop(1, 'rgba(170,225,255,0)'); gg.fillStyle = gr; gg.fillRect(0, 0, 64, 64);
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  spill.rotation.x = -Math.PI / 2; spill.position.set(30, 0.03, 46.6);
   inn.add(glow, spill);
   S.scenery = { in: inn, out };
   world.add(inn, out);

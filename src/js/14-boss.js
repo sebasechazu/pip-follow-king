@@ -349,12 +349,119 @@ function hitOso(b, dmg) {
   }
 }
 
+function makeCangrejo(scr) {
+  const m = buildCangrejo();
+  const x = scr.ox + SW / 2, z = scr.oz + 6.5;
+  m.root.position.set(x - scr.ox, 0, z - scr.oz); scr.group.add(m.root);
+  const mark = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.78, 32), new THREE.MeshBasicMaterial({ color: 0x2f7fe0, transparent: true, opacity: 0.9, depthWrite: false }));
+  mark.rotation.x = -Math.PI / 2; mark.position.set(x, 0.1, z); mark.visible = false; world.add(mark);
+  const tideMesh = new THREE.Mesh(new THREE.PlaneGeometry(SW - 2, SH - 2), new THREE.MeshBasicMaterial({ color: 0x2f7fe0, transparent: true, opacity: 0.42, depthWrite: false }));
+  tideMesh.rotation.x = -Math.PI / 2; tideMesh.position.set(SW / 2, 0.22, SH / 2); tideMesh.visible = false; scr.group.add(tideMesh);
+  const b = { ...m, scr, name: 'CANGREJO DE LA FORTALEZA', x, z, y: 0, r: 1.25, hp: 16, maxHp: 16, dir: 0, flash: 0, dead: false, state: 'intro', sub: 0, t: 0.8, tideCd: 5.5, volleys: 0, vuln: false, duel: false, mark, tideMesh };
+  b.update = (dt) => updCangrejo(b, dt);
+  b.idle = () => idleCangrejo(b);
+  b.hit = (dmg) => hitCangrejo(b, dmg);
+  b.talk = () => !b.duel && regionPeaceReady('sur');
+  return b;
+}
+function idleCangrejo(b) {
+  b.pose(timeU.value, { on: false, t: 0 });
+  b.eyes.scale.y = timeU.value % 3.1 < 0.12 ? 0.15 : 1;
+}
+function updCangrejo(b, dt) {
+  const p = S.p, scr = S.screen, t = timeU.value;
+  b.flash = Math.max(0, b.flash - dt); b.vuln = false;
+  const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || 1;
+  const X0 = scr.ox + 2.5, X1 = scr.ox + SW - 2.5, Z0 = scr.oz + 2.5, Z1 = scr.oz + SH - 2.5;
+  if (b.state === 'dying') {
+    b.tideMesh.visible = false;
+    b.t -= dt; b.g.rotation.y += dt * 11; b.g.scale.setScalar(Math.max(0.01, b.t / 2.2));
+    if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0x2f7fe0 : 0xff8f6e, 2, 3);
+    if (b.t <= 0) { scr.group.remove(b.root); scr.group.remove(b.tideMesh); b.tideMesh.material.dispose(); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; guardianReward('sur', false, true); }
+    return;
+  }
+  b.t -= dt; b.tideCd -= dt;
+  const phase2 = b.hp <= b.maxHp / 2;
+  let poseArg = { on: true, t: 0.4 };
+  if (b.state === 'intro') { poseArg = { on: false, t: 0 }; if (b.t <= 0) { b.state = 'chase'; b.t = 1.6; } }
+  else if (b.state === 'chase') {
+    b.dir = turn(b.dir, Math.atan2(dx, dz), dt * (phase2 ? 2.1 : 1.55));
+    const sp = phase2 ? 2.2 : 1.6;
+    if (d > 1.3) { b.x = clamp(b.x + Math.sin(b.dir) * sp * dt, X0, X1); b.z = clamp(b.z + Math.cos(b.dir) * sp * dt, Z0, Z1); }
+    if (b.tideCd <= 0) { b.state = 'tide'; b.sub = 0; b.t = 0.6; b.tideCd = phase2 ? 5.2 : 6.8; sfx.roar(); }
+    else if (b.t <= 0 && d < 3.4) { b.state = 'snap'; b.sub = 0; b.t = 0.45; sfx.windup(); }
+  } else if (b.state === 'snap') {
+    if (b.sub === 0) {
+      poseArg = { on: false, t: 0 };
+      if (b.t <= 0) {
+        b.sub = 1; b.t = 0.4; sfx.slam(); S.shake = 0.3;
+        const sx = b.x + Math.sin(b.dir) * 1.6, sz = b.z + Math.cos(b.dir) * 1.6;
+        ringFx(sx, sz, 1.4, 0xff8f6e);
+        if (hyp(p.x - sx, p.z - sz) < 1.4) hurtPlayer(2, b.x, b.z, false);
+      }
+    } else {
+      if (b.t <= 0) { b.state = 'chase'; b.t = 1.4; }
+    }
+  } else if (b.state === 'tide') {
+    if (b.sub === 0) {
+      b.tideMesh.visible = true; b.tideMesh.material.opacity = lerp(0, 0.42, clamp(1 - b.t / 0.6, 0, 1));
+      b.y = lerp(0, -1.4, clamp(1 - b.t / 0.6, 0, 1));
+      if (b.t <= 0) { b.sub = 1; b.t = 2.4; b.volleys = 0; b.root.visible = false; }
+    } else if (b.sub === 1) {
+      if (b.volleys < Math.floor((2.4 - b.t) / 0.9) + 1) {
+        b.volleys++;
+        for (let k = 0; k < 8; k++) { const a = b.volleys * 0.4 + k / 8 * TAU; shoot(b.x + Math.sin(a) * 1.0, b.z + Math.cos(a) * 1.0, a, 3.8, 0.2, 1, 0x5cc8ff); }
+        sfx.shoot();
+      }
+      if (b.t <= 0) { b.sub = 2; b.t = 0.6; b.root.visible = true; }
+    } else {
+      b.tideMesh.material.opacity = lerp(0.42, 0, clamp(1 - b.t / 0.6, 0, 1));
+      b.y = lerp(-1.4, 0, clamp(1 - b.t / 0.6, 0, 1));
+      if (b.t <= 0) { b.tideMesh.visible = false; b.y = 0; b.state = 'chase'; b.t = 1.6; }
+    }
+  }
+  const frontDot = (dx * Math.sin(b.dir) + dz * Math.cos(b.dir)) / d;
+  if (b.root.visible && b.y > -0.4) {
+    b.vuln = frontDot < 0.25;   // solo se le pega por la espalda o costado trasero, rodeándolo con el dash
+    if (d < b.r + p.r + 0.01) {
+      const R = b.r + p.r + 0.01, ux = dx / d, uz = dz / d;
+      for (const a of [0, 0.5, -0.5, 1.05, -1.05, 1.57, -1.57]) {
+        const c = Math.cos(a), s = Math.sin(a), tx = b.x + (ux * c - uz * s) * R, tz = b.z + (ux * s + uz * c) * R;
+        if (freeAt(tx, tz, p.r)) { const k = Math.min(1, 0.12 / Math.max(1e-4, hyp(tx - p.x, tz - p.z))); moveEnt(p, (tx - p.x) * k, (tz - p.z) * k); break; }
+      }
+      hurtPlayer(1, b.x, b.z);
+    }
+  }
+  b.pose(t, poseArg);
+  b.eyes.scale.y = lerp(b.eyes.scale.y, t % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+  b.root.position.set(b.x - scr.ox, b.y, b.z - scr.oz); b.root.rotation.y = turn(b.root.rotation.y, b.dir, dt * 8);
+  glow(b.mats, b.flash > 0 ? 0xffffff : 0x000000, b.flash > 0 ? 0.9 : 0);
+  if (b.flash <= 0) { b.mats[0].emissive.setHex(0xffd23c); b.mats[0].emissiveIntensity = b.vuln ? 0.18 + 0.12 * Math.sin(t * 8) : 0; }
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+}
+function hitCangrejo(b, dmg) {
+  damageEnemy(b, dmg, 0, 0, true);
+  $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
+  if (b.dead) {
+    b.tideMesh.visible = false;
+    b.state = 'dying'; b.t = 2.2; b.mark.visible = false; b.root.visible = true; b.y = 0; sfx.roar(); S.shake = 0.7;
+    S.flags.cangrejoDead = true;
+    if (b.duel) grantPacifico('sur');
+    $('bossbar').classList.add('hidden');
+    setLook(b.scr); Sound.play(THEMES[b.scr.kind].song);
+    for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false);
+    for (const q of S.proj) q.life = 0;
+    saveGame();
+  }
+}
+
 // One entry per boss: the name on the bar, the flag that keeps him from coming back, and how to build him.
 const BOSSES = {
   rey: { name: 'REY GLOOMCROWN', flag: 'bossDead', make: makeBoss },
   baron: { name: 'BARÓN CORNAMUSGO', flag: 'ramDead', make: makeBaron },
   escorpion: { name: 'ESCORPIÓN DE LAS DUNAS', flag: 'escorpionDead', make: makeEscorpion },
   oso: { name: 'OSO DE LA MONTAÑA', flag: 'osoDead', make: makeOso },
+  cangrejo: { name: 'CANGREJO DE LA FORTALEZA', flag: 'cangrejoDead', make: makeCangrejo },
 };
 const bossAlive = (s) => !!s.bossKind && !S.flags[BOSSES[s.bossKind].flag];   // a beaten boss leaves his room an ordinary dungeon
 function idleBoss(b) {   // waiting in a neighbouring screen: blinks and sways his crown, nothing else
@@ -458,7 +565,8 @@ function returnToVillage(gemKey = 'selva') {   // al vencer o calmar a un Guardi
     const msg = gemKey === 'selva'
       ? '¡La gema verde brilla en la fuente! Se abrieron los otros portales.'
       : gemKey === 'desierto' ? '¡La gema amarilla brilla en la fuente!'
-      : '¡La gema celeste brilla en la fuente!';
+      : gemKey === 'nieve' ? '¡La gema celeste brilla en la fuente!'
+      : '¡La gema azul brilla en la fuente!';
     toast(msg, 3.4);
   } };
 }
@@ -468,7 +576,7 @@ function guardianReward(rid, pacifico, fought = !pacifico) {
   S.flags[g.bossFlag] = true;
   if (rid === 'este') S.flags.ambar = true;
   if (pacifico) grantPacifico(rid);
-  if (b) { if (b.icicles) clearOsoIcicles(b); s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+  if (b) { if (b.icicles) clearOsoIcicles(b); if (b.tideMesh) { s.group.remove(b.tideMesh); b.tideMesh.material.dispose(); } s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
   $('bossbar').classList.add('hidden');
   for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); freeEnemy(e); }
   s.enemies.length = 0;

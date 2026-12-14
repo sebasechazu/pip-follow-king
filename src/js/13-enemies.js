@@ -16,6 +16,8 @@ const ENEMY_TYPES = {
   Z: { build: buildMomia, update: updMomia, r: 0.36, hp: 3, rearm: true },
   Q: { build: buildPinguino, update: updPinguino, r: 0.34, hp: 2 },
   W: { build: buildLobo, update: updLobo, r: 0.38, hp: 2 },
+  g: { build: buildGaviota, update: updGaviota, r: 0.34, hp: 1 },
+  q: { build: buildPulpo, update: updPulpo, r: 0.38, hp: 2 },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
 const GUARDIAN_REGIONS = {
@@ -589,6 +591,59 @@ function updLobo(e, dt) {
   if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
   e.eyes.scale.y = lerp(e.eyes.scale.y, (t + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
 }
+// Gaviota (Costa): aletea suspendida y cae en picada hacia Pip.
+function updGaviota(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, t = timeU.value;
+  e.cd = Math.max(0, e.cd - dt);
+  if (e.state === 'wind') {
+    e.t -= dt; e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 10);
+    e.pose(t, { on: false, t: 0 });
+    if (e.t <= 0) { e.state = 'dive'; e.t = 0.55; e.cx = Math.sin(e.dir); e.cz = Math.cos(e.dir); sfx.dash(); }
+  } else if (e.state === 'dive') {
+    e.t -= dt;
+    moveEnt(e, (e.cx * 6.4 + e.kx) * dt, (e.cz * 6.4 + e.kz) * dt);
+    e.pose(t, { on: true, t: 0.3 + (0.55 - e.t) * 2.4 });
+    if (e.t <= 0) { e.state = 'idle'; e.cd = 1.6; e.t = 0.7; }
+  } else {
+    if (d < 7.5 && e.cd <= 0 && !p.dead) { e.state = 'wind'; e.t = 0.4; e.dir = Math.atan2(dx, dz); sfx.windup(); }
+    else {
+      const k = d < 8.5 && !p.dead ? 1.8 : 1.0;
+      if (d < 8.5 && !p.dead) e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 4);
+      else { e.t -= dt; if (e.t <= 0) { e.t = 1.5 + Math.random() * 2; e.dir = Math.random() * TAU; } }
+      moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+      e.pose(t, { on: false, t: 0 });
+    }
+  }
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (t + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
+// Pulpo (Costa): escupe una nube de tinta que frena a Pip.
+function updPulpo(e, dt) {
+  const p = S.p, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, t = timeU.value;
+  e.cd = Math.max(0, e.cd - dt);
+  if (e.state === 'wind') {
+    e.t -= dt; e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 9);
+    e.pose(t, { on: true, t: 0.55 - e.t });
+    if (e.t <= 0) {
+      e.state = 'idle'; e.cd = 2.0; e.t = 0.6;
+      const a = Math.atan2(dx, dz), m = new THREE.Mesh(GEO.sph, pmat(0x1a1426));
+      m.scale.setScalar(0.24); m.position.set(e.x, 0.45, e.z); world.add(m);
+      S.proj.push({ x: e.x, z: e.z, r: 0.24, vx: Math.sin(a) * 4.4, vz: Math.cos(a) * 4.4, life: 2.8, dmg: 1, ink: true, color: 0x1a1426, mesh: m });
+      sfx.shoot();
+    }
+  } else {
+    if (d < 8.5 && e.cd <= 0 && !p.dead) { e.state = 'wind'; e.t = 0.45; e.dir = Math.atan2(dx, dz); sfx.windup(); }
+    else {
+      const k = d < 6.0 && !p.dead ? 1.1 : 0.7;
+      if (d < 8.5 && !p.dead) e.dir = turn(e.dir, Math.atan2(dx, dz), dt * 4);
+      else { e.t -= dt; if (e.t <= 0) { e.t = 1.6 + Math.random() * 2; e.dir = Math.random() * TAU; } }
+      moveEnt(e, (Math.sin(e.dir) * k + e.kx) * dt, (Math.cos(e.dir) * k + e.kz) * dt);
+      e.pose(t, { on: false, t: 0 });
+    }
+  }
+  if (d < e.r + p.r + 0.05) hurtPlayer(1, e.x, e.z);
+  e.eyes.scale.y = lerp(e.eyes.scale.y, (t + e.ph) % 3.1 < 0.12 ? 0.15 : 1, 0.5);
+}
 function shootCoco(sx, sz, tx, tz) {
   const grp = new THREE.Group(); grp.position.set(sx, 0, sz);
   const ball = piece(partGeo('coco'), MAT.static, 0, 0.85, 0);
@@ -624,7 +679,10 @@ function updateProjectiles(dt) {
     } else {
       q.mesh.position.set(q.x, 0.45, q.z);
       gone = q.life <= 0 || solidTile(Math.floor(q.x), Math.floor(q.z));
-      if (!gone && hyp(p.x - q.x, p.z - q.z) < q.r + p.r && hurtPlayer(q.dmg, q.x - q.vx, q.z - q.vz) !== 'none') gone = true;
+      if (!gone && hyp(p.x - q.x, p.z - q.z) < q.r + p.r) {
+        const res = hurtPlayer(q.dmg, q.x - q.vx, q.z - q.vz);
+        if (res !== 'none') { gone = true; if (q.ink && res === 'hit') { p.inkT = 1.8; burst(p.x, 0.4, p.z, 0x1a1426, 6, 2.2); } }
+      }
       if (gone) { burst(q.x, 0.45, q.z, q.color ?? q.mesh.material.color.getHex(), 4, 2); world.remove(q.mesh); S.proj.splice(i, 1); }
     }
   }

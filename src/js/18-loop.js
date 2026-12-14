@@ -290,7 +290,7 @@ function stepFade(dt) {
     else if (ns.sx !== from.sx) p.x = ns.ox < from.ox ? ns.ox + SW - 0.9 : ns.ox + 0.9;
     else p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9;   // at: casilla de llegada de un portal
     if (f.dir !== undefined) { p.dir = f.dir; p.root.rotation.y = f.dir; }
-    p.kx = p.kz = 0; p.dash = 0; p.slide = null;
+    p.kx = p.kz = 0; p.dash = 0; p.slide = null; p.inkT = 0;
     p.root.position.set(p.x, 0, p.z);
     enterScreen(ns, true);   // light, background, music, camera and save use the new coordinates
     keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the crossing

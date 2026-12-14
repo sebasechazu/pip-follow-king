@@ -80,6 +80,12 @@ function doInteract(it) {
     it.open = true; sfx.door(); burst(it.x, 0.6, it.z, 0xffd23c, 10, 3);
     if (it.content === 'heart') { p.maxHp += 2; p.hp = p.maxHp; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); } else { p.coins += 20; sfx.coin(); toast('¡Encontraste 20 monedas!'); }
     saveGame();
+  } else if (it.kind === 'lever') {
+    const scr = S.screen;
+    scr.tideHigh = !scr.tideHigh;
+    for (const lv of scr.levers) lv.stick.rotation.z = scr.tideHigh ? 0.45 : -0.45;
+    for (const tt of scr.tideTiles) { S.solid[tt.gi] = scr.tideHigh ? 1 : 0; tt.mesh.visible = scr.tideHigh; }
+    sfx.gate(); S.shake = 0.2; toast(scr.tideHigh ? '¡Subió el agua!' : '¡Bajó el agua! Se abrió el paso.');
   } else if (it.kind === 'door') {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags[S.screen.doorFlag || 'door'] = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
@@ -134,6 +140,13 @@ function doInteract(it) {
       say('Oso', ['Grrr… Me despertaron de la siesta. ¿Qué pasa?'], null, [
         { label: 'Pedir la gema', action: () => say('Oso', ['Cuidaste a mis amigos. Tomá, y dejame dormir.'], () => guardianReward('oeste', true, false)) },
         { label: 'Pelear', alt: true, action: () => say('Oso', ['¡Grrr! ¡Juguemos fuerte!'], () => { b.duel = true; b.state = 'idle'; b.sub = 0; b.t = 0.8; S.grace = 0.8; }) },
+      ]);
+      return;
+    }
+    if (S.screen.bossKind === 'cangrejo') {
+      say('Cangrejo', ['¡Clac, clac! ¿Venís a sacarme mi concha?'], null, [
+        { label: 'Pedir la gema', action: () => say('Cangrejo', ['Sos amable. Tomá la gema.'], () => guardianReward('sur', true, false)) },
+        { label: 'Pelear', alt: true, action: () => say('Cangrejo', ['¡Clac! ¡No me vas a rodear!'], () => { b.duel = true; b.state = 'chase'; b.sub = 0; b.t = 1.4; S.grace = 0.8; }) },
       ]);
       return;
     }

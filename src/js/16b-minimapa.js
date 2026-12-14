@@ -4,7 +4,7 @@
 // ============================================================
 
 // Los colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', '_': '#8fd8ff', h: '#b5533c', H: '#16b5a4', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', p: '#2f7a34', s: '#8a5a2b', P: '#d9b779', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
+const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', '_': '#8fd8ff', v: '#2f7fe0', V: '#ffd23c', h: '#b5533c', H: '#16b5a4', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', p: '#2f7a34', s: '#8a5a2b', P: '#d9b779', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
 const mapaFilas = (s) => s.map;
 
 // El minimapa: la región actual con el terreno simplificado (los colores del plano del centro, sin detalles).
@@ -29,7 +29,7 @@ function mmPunto(g, cx, cy, r, color, borde) {
 function minimapaTerreno(g, W, H) {   // las pantallas: visitadas con su terreno, el resto oscuro; la actual con borde
   const { c, ox, oy, x0, z0, list } = minimapaGeo(W, H);
   for (const s of list) {
-    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c, vista = S.visited.includes(s.id), selva = s.kind === 'selva', des = s.kind === 'desierto', pir = s.kind === 'piramide', nie = s.kind === 'nieve', cast = s.kind === 'castillo';
+    const x = ox + (s.sx - x0) * c, y = oy + (s.sz - z0) * c, vista = S.visited.includes(s.id), selva = s.kind === 'selva', des = s.kind === 'desierto', pir = s.kind === 'piramide', nie = s.kind === 'nieve', cast = s.kind === 'castillo', cos = s.kind === 'costa', fort = s.kind === 'fortaleza';
     if (vista) {
       const m = mapaFilas(s), tw = c / SW, th = c / SH;   // una casilla es un rectángulo de color plano
       for (let r = 0; r < SH; r++) for (let k = 0; k < SW; k++) {
@@ -39,6 +39,8 @@ function minimapaTerreno(g, W, H) {   // las pantallas: visitadas con su terreno
         else if (pir) g.fillStyle = ch === '#' ? '#5c4324' : ch === 'X' ? '#f2a03d' : ch === '.' ? '#8a6c44' : (MAPA_COL[ch] || '#8a6c44');
         else if (nie) g.fillStyle = ch === '.' ? '#e9f1fc' : ch === ',' ? '#9fb0c6' : ch === '_' ? '#8fd8ff' : (ch === '#' || ch === 't') ? '#4f7a68' : (MAPA_COL[ch] || '#e9f1fc');
         else if (cast) g.fillStyle = ch === '#' ? '#263a52' : ch === '_' ? '#8fd8ff' : ch === '.' ? '#4f6d8f' : (MAPA_COL[ch] || '#4f6d8f');
+        else if (cos) g.fillStyle = ch === '.' ? '#f2dfc0' : ch === ',' ? '#c6a26d' : (ch === '#' || ch === 't') ? '#3f8a4a' : (MAPA_COL[ch] || '#f2dfc0');
+        else if (fort) g.fillStyle = ch === '#' ? '#1e3852' : ch === 'v' ? '#2f7fe0' : ch === '.' ? '#3d6688' : (MAPA_COL[ch] || '#3d6688');
         else g.fillStyle = MAPA_COL[ch] || MAPA_COL['.'];
         g.fillRect(x + k * tw, y + r * th, tw + 0.5, th + 0.5);
       }
@@ -112,6 +114,7 @@ function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
     const bloques = rid === 'norte' && S.screen ? (zoneOf(S.screen) === 1 ? [[7, 0, 3, 4]] : [[7, 4, 3, 3]])
       : rid === 'este' && S.screen ? (zoneOf(S.screen) === 1 ? [[13, 7, 4, 3]] : [[10, 7, 3, 3]])
       : rid === 'oeste' && S.screen ? (zoneOf(S.screen) === 1 ? [[0, 7, 4, 3]] : [[4, 7, 3, 3]])
+      : rid === 'sur' && S.screen ? (zoneOf(S.screen) === 1 ? [[7, 13, 3, 4]] : [[7, 10, 3, 3]])
       : (REGION_BLOQUES[rid] || []);
     for (const [x, y, w, h] of bloques) { g.strokeStyle = '#ffd23c'; g.lineWidth = Math.max(2, c * 0.12); g.strokeRect(X(x), Y(y), w * c, h * c); }
     g.font = 'bold 11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('Gemas', X(0.2), Y(1.3));

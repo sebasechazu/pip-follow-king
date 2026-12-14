@@ -906,6 +906,12 @@ function brujulaGeo() {
 function buildBrujulaProp() {
   const g = new THREE.Group(); g.add(piece(brujulaGeo(), MAT.static)); return g;
 }
+function buildHojaProp() {
+  const g = new THREE.Group();
+  const hoja = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.66), new THREE.MeshStandardMaterial({ map: texNota(), roughness: 0.9 }));
+  hoja.rotation.set(-Math.PI / 2, 0, -0.22); hoja.position.y = 0.025; g.add(hoja);
+  return g;
+}
 // Las pistas del papá: un pañuelo, una brújula, una página de la nota y su silbato, del mismo tamaño para que se reconozcan.
 function buildPistasPapa() {
   const root = new THREE.Group(), M = enemyMat();

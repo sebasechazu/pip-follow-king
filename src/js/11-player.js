@@ -17,7 +17,7 @@ function toggleWeapon() {
 const isIce = (x, z) => S.map[Math.floor(clamp(z, 0, GH - 0.01)) * GW + Math.floor(clamp(x, 0, GW - 0.01))] === '_';
 function updatePlayer(dt) {
   const p = S.p;
-  p.inv = Math.max(0, p.inv - dt); p.atkCd = Math.max(0, p.atkCd - dt); p.flash = Math.max(0, p.flash - dt);
+  p.inv = Math.max(0, p.inv - dt); p.atkCd = Math.max(0, p.atkCd - dt); p.flash = Math.max(0, p.flash - dt); p.inkT = Math.max(0, p.inkT - dt);
   if (p.dash <= 0) p.dashCd = Math.max(0, p.dashCd - dt);
   if (p.atk <= 0 && p.dash <= 0 && pressed.has('swap')) toggleWeapon();
   const moving = input.mx !== 0 || input.mz !== 0;
@@ -64,7 +64,7 @@ function updatePlayer(dt) {
     return;
   }
   if (moving && p.atk <= 0.1) p.dir = Math.atan2(input.mx, input.mz);
-  const sp = moving ? SPEED * (p.blocking ? 0.45 : 1) * (p.atk > 0 ? 0.3 : 1) : 0;
+  const sp = moving ? SPEED * (p.blocking ? 0.45 : 1) * (p.atk > 0 ? 0.3 : 1) * (p.inkT > 0 ? 0.5 : 1) : 0;
   p.moving = sp > 0;
   const k = Math.exp(-9 * dt); p.kx *= k; p.kz *= k;
   moveEnt(p, (Math.sin(p.dir) * sp + p.kx) * dt, (Math.cos(p.dir) * sp + p.kz) * dt);

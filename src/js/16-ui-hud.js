@@ -40,6 +40,11 @@ const REGION_MISSIONS = {
     { texto: 'Abrí la puerta del castillo', hecha: (f) => f.doorOeste || f.osoDead },
     { texto: 'Vencé al Oso', hecha: (f) => f.osoDead },
   ],
+  sur: [
+    { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.doorSur || f.cangrejoDead },
+    { texto: 'Abrí la puerta de la fortaleza', hecha: (f) => f.doorSur || f.cangrejoDead },
+    { texto: 'Vencé al Cangrejo', hecha: (f) => f.cangrejoDead },
+  ],
 };
 function objective() {
   const f = S.flags, p = S.p, rid = S.region ? S.region.id : 'centro';

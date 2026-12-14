@@ -79,7 +79,7 @@ function relief(x0, z0, x1, z1, step, hFn, cFn, skirt = 0, gap = () => false) {
 const villageMix = (gx, gz, v) => { const d = Math.max(v.sx * SW - gx, gx - (v.sx + 1) * SW, v.sz * SH - gz, gz - (v.sz + 1) * SH, 0), k = clamp(1 - d / 7, 0, 1); return k * k * (3 - 2 * k); };
 function makeFloor(scr) {
   const px = 48, cv = document.createElement('canvas'); cv.width = SW * px; cv.height = SH * px;
-  const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = isDungeon(scr.kind), pir = scr.kind === 'piramide', cast = scr.kind === 'castillo';
+  const g = cv.getContext('2d'), rnd = rng(4242 + scr.idx * 31), dun = isDungeon(scr.kind), pir = scr.kind === 'piramide', cast = scr.kind === 'castillo', fort = scr.kind === 'fortaleza';
   const at = (x, z) => (x < 0 || z < 0 || x >= SW || z >= SH) ? '#' : scr.map[z][x];
   const blob = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); };
   const drawIceTiles = () => {
@@ -94,19 +94,20 @@ function makeFloor(scr) {
   };
   if (dun) {   // losas grandes de templo / pirámide / castillo: aparejo alternado, medallón, greca perimetral, grietas y musgo, arena o escarcha en juntas; las salas de jefe van despejadas
     const boss = !!scr.bossKind, solidAt = (x, z) => SOLID_CH.has(at(Math.floor(x), Math.floor(z))), plateAt = (x, z) => 'SRXBGck'.includes(at(Math.floor(x), Math.floor(z)));
-    g.fillStyle = pir ? '#2e2012' : cast ? '#1b2b3d' : '#241c16'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = pir ? '#2e2012' : cast ? '#1b2b3d' : fort ? '#132436' : '#241c16'; g.fillRect(0, 0, cv.width, cv.height);
     const W = px * 2, slabs = [];
     for (let r = 0; r < SH; r++) for (let c = -1; c <= SW / 2; c++) {
-      const x0 = c * W + (r % 2) * W / 2, sh = (pir ? 104 : cast ? 88 : 84) + rnd() * 22, w = (rnd() - 0.5) * 8;
+      const x0 = c * W + (r % 2) * W / 2, sh = (pir ? 104 : cast ? 88 : fort ? 78 : 84) + rnd() * 22, w = (rnd() - 0.5) * 8;
       g.fillStyle = pir ? 'rgb(' + (sh + 28 + w) + ',' + (sh + 6 + w) + ',' + (sh - 28 + w) + ')'
         : cast ? 'rgb(' + (sh - 16 + w) + ',' + (sh + 2 + w) + ',' + (sh + 28 + w) + ')'
+        : fort ? 'rgb(' + (sh - 22 + w) + ',' + (sh + 8 + w) + ',' + (sh + 26 + w) + ')'
         : 'rgb(' + (sh + 14 + w) + ',' + (sh + 2 + w) + ',' + (sh - 12 + w) + ')';
       blob(x0 + 3, r * px + 3, W - 6, px - 6, 4);
-      g.fillStyle = cast ? 'rgba(215,242,255,0.1)' : 'rgba(255,250,235,0.07)'; blob(x0 + 5, r * px + 5, W - 10, 6, 3);   // canto superior iluminado
+      g.fillStyle = (cast || fort) ? 'rgba(215,242,255,0.1)' : 'rgba(255,250,235,0.07)'; blob(x0 + 5, r * px + 5, W - 10, 6, 3);   // canto superior iluminado
       slabs.push([x0 + 3, r * px + 3, W - 6, px - 6]);
     }
-    const med = (cx, cy, R, kind) => {   // medallón incrustado: oro y turquesa (o ámbar en pirámide, celeste en castillo), plano
-      const acc = pir ? 'rgba(235,138,44,0.58)' : cast ? 'rgba(143,216,255,0.62)' : 'rgba(46,170,160,0.55)';
+    const med = (cx, cy, R, kind) => {   // medallón incrustado: oro y turquesa (o ámbar en pirámide, celeste en castillo, agua en fortaleza), plano
+      const acc = pir ? 'rgba(235,138,44,0.58)' : cast ? 'rgba(143,216,255,0.62)' : fort ? 'rgba(53,191,166,0.62)' : 'rgba(46,170,160,0.55)';
       g.save(); g.translate(cx, cy);
       g.fillStyle = cast ? 'rgba(22,36,52,0.75)' : 'rgba(40,30,22,0.7)'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
       g.strokeStyle = cast ? 'rgba(180,220,245,0.6)' : 'rgba(206,160,60,0.6)'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R - 5, 0, TAU); g.stroke();
@@ -128,9 +129,9 @@ function makeFloor(scr) {
         med(cx * px, cz * px, R, (rnd() * 3) | 0); placed.push([cx, cz, R]); n--;
       }
     }
-    g.strokeStyle = cast ? 'rgba(160,215,245,0.8)' : 'rgba(214,170,60,0.85)'; g.lineWidth = 3;   // greca perimetral: dos líneas y dientes alternados
+    g.strokeStyle = (cast || fort) ? 'rgba(160,215,245,0.8)' : 'rgba(214,170,60,0.85)'; g.lineWidth = 3;   // greca perimetral: dos líneas y dientes alternados
     g.strokeRect(1.3 * px, 1.3 * px, 17.4 * px, 12.4 * px); g.strokeRect(1.3 * px + 16, 1.3 * px + 16, 17.4 * px - 32, 12.4 * px - 32);
-    g.fillStyle = pir ? 'rgba(225,132,44,0.85)' : cast ? 'rgba(120,205,248,0.85)' : 'rgba(46,196,182,0.85)';
+    g.fillStyle = pir ? 'rgba(225,132,44,0.85)' : cast ? 'rgba(120,205,248,0.85)' : fort ? 'rgba(53,191,166,0.85)' : 'rgba(46,196,182,0.85)';
     for (let x = 1.3 * px + 22; x < 18.7 * px - 30; x += 30) { g.fillRect(x, 1.3 * px + 5, 15, 6); g.fillRect(x, 13.7 * px - 11, 15, 6); }
     for (let y = 1.3 * px + 22; y < 13.7 * px - 30; y += 30) { g.fillRect(1.3 * px + 5, y, 6, 15); g.fillRect(18.7 * px - 11, y, 6, 15); }
     for (let i = 0; i < (boss ? 20 : 90); i++) {   // grietas
@@ -139,11 +140,11 @@ function makeFloor(scr) {
       for (let k = 0; k < 3; k++) g.lineTo(cx + (rnd() - 0.5) * 60, cz + (rnd() - 0.3) * 50);
       g.stroke();
     }
-    if (!boss) {   // musgo en templo, arena dorada en pirámide o escarcha en castillo
-      const MOSS = pir ? ['#d4ae6c', '#c9a056', '#e2c282'] : cast ? ['#d6eeff', '#bfe2ff', '#eef8ff'] : ['#4f9a3f', '#3f8a3a', '#62b04a'];
-      const moss = (x, y, r) => { g.fillStyle = pir ? 'rgba(92,66,30,0.45)' : cast ? 'rgba(90,140,180,0.4)' : 'rgba(28,48,20,0.9)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = MOSS[(rnd() * 3) | 0]; g.beginPath(); g.arc(x, y, r * 0.8, 0, TAU); g.fill(); };
+    if (!boss) {   // musgo en templo, arena dorada en pirámide, escarcha en castillo o algas en fortaleza
+      const MOSS = pir ? ['#d4ae6c', '#c9a056', '#e2c282'] : cast ? ['#d6eeff', '#bfe2ff', '#eef8ff'] : fort ? ['#2d9b88', '#35bfa6', '#217568'] : ['#4f9a3f', '#3f8a3a', '#62b04a'];
+      const moss = (x, y, r) => { g.fillStyle = pir ? 'rgba(92,66,30,0.45)' : cast ? 'rgba(90,140,180,0.4)' : fort ? 'rgba(16,58,64,0.5)' : 'rgba(28,48,20,0.9)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = MOSS[(rnd() * 3) | 0]; g.beginPath(); g.arc(x, y, r * 0.8, 0, TAU); g.fill(); };
       const clump = (x, y, n, spread, r0) => { for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * spread; moss(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6, r0 * (0.5 + rnd() * 0.6)); } };
-      for (const [x, y, w, h] of slabs) if (rnd() < (pir || cast ? 0.24 : 0.34)) {
+      for (const [x, y, w, h] of slabs) if (rnd() < (pir || cast || fort ? 0.24 : 0.34)) {
         const t = rnd() < 0.5 ? y : y + h, len = 24 + rnd() * 50, sx = x + rnd() * Math.max(1, w - len);
         for (let i = 0; i < 6; i++) clump(sx + rnd() * len, t + (rnd() - 0.5) * 5, 3, 6, 5);
       }
@@ -223,6 +224,24 @@ function makeFloor(scr) {
       else if (ch === '.') { g.fillStyle = rnd() < 0.5 ? 'rgba(165,195,230,0.32)' : 'rgba(255,255,255,0.5)'; g.fillRect(x, y, 2, 2); }
     }
     drawIceTiles();
+    drawShore(g, scr, px);
+  } else if (scr.kind === 'costa') {   // costa: arena clara de playa, manchas suaves, sendero de madera/piedra y orilla del mar
+    const P = REGION_PISO.costa;
+    g.fillStyle = P.base; g.fillRect(0, 0, cv.width, cv.height);
+    const PP = 56, PR = 150;
+    for (let cz = Math.floor((scr.oz * px - PR) / PP); cz <= Math.floor((scr.oz * px + cv.height + PR) / PP); cz++)
+      for (let cx = Math.floor((scr.ox * px - PR) / PP); cx <= Math.floor((scr.ox * px + cv.width + PR) / PP); cx++) {
+        const q = rng(4101 + cx * 7919 + cz * 104729), x = (cx + q()) * PP - scr.ox * px, y = (cz + q()) * PP - scr.oz * px, r = 40 + q() * 120;
+        parcheColor(g, x, y, r, q() < 0.5 ? P.claro : P.sombra, 0.22);
+      }
+    for (let z = 0; z < SH; z++) for (let x = 0; x < SW; x++) {
+      if (scr.map[z][x] === ',') { g.fillStyle = rnd() < 0.5 ? '#c6a26d' : '#b8925e'; blob(x * px - 5 + rnd() * 4, z * px - 5 + rnd() * 4, px + 10 - rnd() * 4, px + 10 - rnd() * 4, 12); }
+    }
+    for (let i = 0; i < 900; i++) {
+      const x = rnd() * cv.width, y = rnd() * cv.height, ch = at(Math.floor(x / px), Math.floor(y / px));
+      if (ch === ',') { g.fillStyle = rnd() < 0.5 ? 'rgba(92,62,24,0.25)' : 'rgba(255,245,220,0.3)'; g.beginPath(); g.arc(x, y, 1.5 + rnd() * 2.5, 0, TAU); g.fill(); }
+      else if (ch === '.') { g.fillStyle = rnd() < 0.5 ? 'rgba(210,175,125,0.25)' : 'rgba(255,252,240,0.35)'; g.fillRect(x, y, 2, 2); }
+    }
     drawShore(g, scr, px);
   } else {   // grass: one continuous surface with soft patches, no grid
     // one surface for the whole world, so screens that open into each other show no seam: the colour follows the distance to the village and the patches sit on a world grid

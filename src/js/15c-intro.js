@@ -182,6 +182,9 @@ function buildHouseInterior() {
   if (S && S.flags && S.flags.silbato) {
     const sb = buildSilbato(); sb.position.set(0.05, 0.805, 0.56); houseScene.add(sb);
   }
+  if (S && S.flags && S.flags.hoja) {
+    const hj = buildHojaProp(); hj.position.set(-0.22, 0.805, 0.25); houseScene.add(hj);
+  }
   houseCam = new THREE.PerspectiveCamera(FOV, camera.aspect, 0.1, 100);
 }
 function disposeHouse() {
