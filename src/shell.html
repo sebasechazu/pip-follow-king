@@ -67,9 +67,11 @@ h2{margin:0 0 calc(var(--u)*1.5);font-size:calc(var(--u)*8);font-weight:900;colo
 #end.lose h2{color:#ff6b6b;text-shadow:0 calc(var(--u)*.6) 0 #7f1d1d}
 .go{margin:calc(var(--u)*3) 0 calc(var(--u)*2);font-size:calc(var(--u)*3);font-weight:800;animation:pulse 1s infinite alternate}
 @keyframes pulse{to{opacity:.45}}
-.keys{font-size:calc(var(--u)*2);line-height:1.7;font-weight:700;background:#1b2033cc;border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*1.2) calc(var(--u)*2.4)}
-body:has(#touch:not(.hidden)) .keys{display:none}
-.keys b{display:inline-block;background:#fff;color:#26304d;border-radius:calc(var(--u)*.6);padding:0 calc(var(--u)*.8);margin:0 calc(var(--u)*.2)}
+#ctrlgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*1) calc(var(--u)*3);background:#161a2ee6;border:calc(var(--u)*.3) solid #384163;border-radius:calc(var(--u)*2);padding:calc(var(--u)*2) calc(var(--u)*2.8);text-align:left;max-width:92%;font-size:calc(var(--u)*2.2);font-weight:700}
+.ctrlrow{display:flex;align-items:center;gap:calc(var(--u)*1.2)}
+.ctrlrow span{color:#e6ecf8}
+.ctrlkey{display:inline-flex;gap:calc(var(--u)*.5);align-items:center;min-width:calc(var(--u)*14)}
+.ctrlkey b{display:inline-block;background:#fff;color:#26304d;border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.2) calc(var(--u)*.9);font-size:calc(var(--u)*2);font-weight:900;box-shadow:0 calc(var(--u)*.25) 0 #9aa4c2}
 #muestralink{display:inline-block;text-decoration:none;font-size:calc(var(--u)*2.2)}
 .btn{margin-top:calc(var(--u)*2.4);font:inherit;font-weight:900;font-size:calc(var(--u)*3);color:#2b2f45;background:#ffd23c;border:0;border-radius:99px;padding:calc(var(--u)*1.2) calc(var(--u)*4);box-shadow:0 calc(var(--u)*.6) 0 #c2410c;cursor:pointer}
 .btn:active{transform:translateY(calc(var(--u)*.4));box-shadow:0 calc(var(--u)*.2) 0 #c2410c}
@@ -82,17 +84,17 @@ body:has(#touch:not(.hidden)) .keys{display:none}
 body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
 #stick{position:absolute;left:calc(env(safe-area-inset-left) + var(--sl,calc(var(--px)*10)));bottom:calc(env(safe-area-inset-bottom) + var(--px)*10);width:calc(var(--px)*16);height:calc(var(--px)*16);border-radius:50%;background:#ffffff22;border:calc(var(--px)*.4) solid #ffffff66}
 #knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:#ffffffcc;box-shadow:0 calc(var(--px)*.5) calc(var(--px)*1.5) #0006}
-#pads{position:absolute;right:calc(env(safe-area-inset-right) + var(--sr,calc(var(--px)*4)));bottom:calc(env(safe-area-inset-bottom) + var(--px)*5);width:calc(var(--px)*27);height:calc(var(--px)*37);pointer-events:none}
+#pads{position:absolute;right:calc(env(safe-area-inset-right) + var(--sr,calc(var(--px)*3.5)));bottom:calc(env(safe-area-inset-bottom) + var(--px)*4.5);width:calc(var(--px)*34);height:calc(var(--px)*34);pointer-events:none}
 #pads button{position:absolute;border-radius:50%;border:calc(var(--px)*.5) solid #fffc;background:#1b2033aa;color:#fff;pointer-events:auto;padding:0;display:flex;align-items:center;justify-content:center}
 #pads button.dn{background:#ffd23ccc!important;transform:scale(.94)}
 #pads svg{width:56%;height:56%}
-#bA{right:0;bottom:0;width:calc(var(--px)*13.5);height:calc(var(--px)*13.5);background:#e0326eaa!important}
-#bB{right:calc(var(--px)*15);bottom:calc(var(--px)*1);width:calc(var(--px)*11.5);height:calc(var(--px)*11.5)}
-#bC{right:calc(var(--px)*3);bottom:calc(var(--px)*14.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}
+#bA{right:calc(var(--px)*11);bottom:0;width:calc(var(--px)*12);height:calc(var(--px)*12);background:#e0326eaa!important}
+#bB{right:calc(var(--px)*21.5);bottom:calc(var(--px)*10);width:calc(var(--px)*11.5);height:calc(var(--px)*11.5)}
+#bD{right:calc(var(--px)*.5);bottom:calc(var(--px)*10);width:calc(var(--px)*11.5);height:calc(var(--px)*11.5);background:#2f7fe0aa!important}
+#bC{right:calc(var(--px)*11);bottom:calc(var(--px)*20.5);width:calc(var(--px)*11.5);height:calc(var(--px)*11.5)}
 #bC.hot{box-shadow:0 0 0 calc(var(--px)*.9) #ffd23c}
-#bD{right:calc(var(--px)*15.5);bottom:calc(var(--px)*14);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5);background:#2f7fe0aa!important}
 #bD.cd{opacity:.42}
-#bW{right:calc(var(--px)*3);bottom:calc(var(--px)*26.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}
+#bW{right:calc(var(--px)*23);bottom:calc(var(--px)*24);width:calc(var(--px)*9.5);height:calc(var(--px)*9.5)}
 #bW.club{background:#8a5a2bcc!important}
 #touch.over #stick,#touch.over #pads button{opacity:.6}
 #touch.dlg #stick,#touch.dlg #pads{visibility:hidden}
@@ -231,7 +233,21 @@ body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);b
     </div>
     <a class="btn alt" id="muestralink" href="?muestra">Ver muestra</a>
   </div>
-  <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><div id="pausems"></div><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
+  <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><div id="pausems"></div><button class="btn" id="resume">Seguir</button><button class="btn alt" id="ctrlbtn">Controles</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
+  <div id="ctrlbox" class="overlay hidden">
+    <h2>Controles</h2>
+    <div id="ctrlgrid">
+      <div class="ctrlrow"><div class="ctrlkey"><b>WASD</b><b>Flechas</b></div><span>Moverse</span></div>
+      <div class="ctrlrow"><div class="ctrlkey"><b>J</b><b>Espacio</b></div><span>Atacar</span></div>
+      <div class="ctrlrow"><div class="ctrlkey"><b>K</b><b>Shift</b></div><span>Escudo</span></div>
+      <div class="ctrlrow"><div class="ctrlkey"><b>E</b><b>Enter</b></div><span>Interactuar</span></div>
+      <div class="ctrlrow"><div class="ctrlkey"><b>Q</b></div><span>Cambiar arma</span></div>
+      <div class="ctrlrow"><div class="ctrlkey"><b>I</b></div><span>Dash r&aacute;pido</span></div>
+      <div class="ctrlrow"><div class="ctrlkey"><b>M</b></div><span>Mapa grande</span></div>
+      <div class="ctrlrow"><div class="ctrlkey"><b>P</b><b>Esc</b></div><span>Pausa</span></div>
+    </div>
+    <button class="btn" id="ctrlback">Volver</button>
+  </div>
   <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button class="btn" id="again">Jugar de nuevo</button></div>
 </div>
 <div id="touch" class="hidden">

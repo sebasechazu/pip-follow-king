@@ -85,10 +85,12 @@ function updateNpc(n, dt, t, scr = S.screen) {
       const a = Math.random() * TAU, r = 0.4 + Math.random() * n.roam, x = n.home.x + Math.sin(a) * r, z = n.home.z + Math.cos(a) * r;
       if (x < scr.ox + 2.5 || x > scr.ox + SW - 2.5 || z < scr.oz + 2.5 || z > scr.oz + SH - 2.5) continue;
       if (scr.map[Math.floor(z - scr.oz)][Math.floor(x - scr.ox)] !== '.') continue;
+      if (hyp(x - n.x, z - n.z) < 0.45) continue;
       tx = x; tz = z; break;
     }
-    n.tx = tx; n.tz = tz; n.st = 'walk'; n.t = 4;
-  } else n.dir += Math.sin(t * 0.9 + n.home.x) * dt * 0.5;   // idle: glance around
+    if (hyp(tx - n.x, tz - n.z) >= 0.45) { n.tx = tx; n.tz = tz; n.st = 'walk'; n.t = 4; }
+    else n.t = 2 + Math.random() * 2;
+  }   // idle: solo mueve la cabeza (n.head.rotation.y), sin girar el cuerpo
   n.wave = Math.max(0, n.wave - dt);
   n.ph += dt * (walking ? 9 : 0);
   const sw = walking ? Math.sin(n.ph) : 0, k = 1 - Math.exp(-14 * dt);
@@ -336,9 +338,16 @@ $('full').addEventListener('click', () => { if (document.fullscreenElement) docu
 $('mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
 $('pbtn').addEventListener('click', () => setPause(true));
 $('resume').addEventListener('click', () => setPause(false));
+$('ctrlbtn').addEventListener('click', () => { $('pausebox').classList.add('hidden'); $('ctrlbox').classList.remove('hidden'); });
+$('ctrlback').addEventListener('click', () => { $('ctrlbox').classList.add('hidden'); $('pausebox').classList.remove('hidden'); });
 $('quit').addEventListener('click', quitToMenu);
-if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) $('touch').classList.remove('hidden');
-addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') $('touch').classList.remove('hidden'); }, { passive: true });
+if (matchMedia('(pointer: coarse)').matches) $('touch').classList.remove('hidden');
+addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') { $('touch').classList.remove('hidden'); if (S && S.target) promptEl.innerHTML = S.target.label; }
+}, { passive: true });
+addEventListener('keydown', () => {
+  if (!$('touch').classList.contains('hidden')) { $('touch').classList.add('hidden'); if (S && S.target) promptEl.innerHTML = '<b>E</b> ' + S.target.label; }
+});
 requestAnimationFrame(frame);
 
 // Small hook for automated tests (teleport between screens).

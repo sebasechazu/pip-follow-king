@@ -48,6 +48,19 @@ function doOfrenda(rid) {
   toast('La fuente brilla… ¡volvieron!', 3.2);
   updateHUD(); saveGame();
 }
+const INTERACT_SVG = {
+  talk: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>',
+  chest: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3H4V7zm0 5h7v2h2v-2h7v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6z"/></svg>',
+  door: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M6 3h10a2 2 0 0 1 2 2v16H4V5a2 2 0 0 1 2-2zm8 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>',
+  sign: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M4 4h16v10H4V4zm7 10h2v7h-2v-7zM7 7v2h10V7H7zm0 4v1.5h7V11H7z"/></svg>',
+  hand: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2a2 2 0 0 1 2 2v6h1a2 2 0 0 1 2 2v1.5l1.3-.7a1.5 1.5 0 0 1 2 2l-2.6 5.2A3 3 0 0 1 15 22H9.5a3.5 3.5 0 0 1-3.2-2.1L4 14.5a1.5 1.5 0 0 1 2.4-1.7L8 14V5a2 2 0 0 1 2-2h2z"/></svg>',
+};
+const interactIcon = (b) => !b ? INTERACT_SVG.talk
+  : b.kind === 'chest' ? INTERACT_SVG.chest
+  : (b.kind === 'door' || b.kind === 'houseDoor') ? INTERACT_SVG.door
+  : (b.kind === 'sign' || b.kind === 'tablon') ? INTERACT_SVG.sign
+  : (b.kind === 'npc' || b.kind === 'boss') ? INTERACT_SVG.talk
+  : INTERACT_SVG.hand;
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
   for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open && !(it.kind === 'portal' && !portalHasDest(s))) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
@@ -66,15 +79,23 @@ function updateInteraction() {
   }
   const k = S.screen.boss;   // he is solid (Pip stops 1.43 from his centre), so the same reach is measured from his body
   if (k && k.talk && !k.duel && regionPeaceReady(S.region.id) && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
-  if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
+  if (best !== S.target) {
+    S.target = best; $('bC').classList.toggle('hot', !!best); $('bC').innerHTML = interactIcon(best);
+    if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label;
+  }
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
 }
-function hidePrompt() { S.target = null; $('bC').classList.remove('hot'); promptEl.classList.remove('on'); }
+function hidePrompt() { S.target = null; $('bC').classList.remove('hot'); $('bC').innerHTML = INTERACT_SVG.talk; promptEl.classList.remove('on'); }
 function doInteract(it) {
   const p = S.p;
   S.talk = it.kind === 'npc' ? it : null;   // only conversations with people zoom the camera
-  if (it.kind === 'npc') { p.dir = Math.atan2(it.x - p.x, it.z - p.z); say(it.name, TALK[it.id](), it.after); }
+  if (it.kind === 'npc' || it.kind === 'boss') {
+    p.dir = Math.atan2(it.x - p.x, it.z - p.z); p.root.rotation.y = p.dir;
+    const who = it.kind === 'boss' ? S.screen.boss : it;
+    if (who) { who.dir = Math.atan2(p.x - who.x, p.z - who.z); if (who.root) who.root.rotation.y = who.dir; }
+  }
+  if (it.kind === 'npc') say(it.name, TALK[it.id](), it.after);
   else if (it.kind === 'sign') say('Cartel', it.text);
   else if (it.kind === 'chest') {
     it.open = true; sfx.door(); burst(it.x, 0.6, it.z, 0xffd23c, 10, 3);

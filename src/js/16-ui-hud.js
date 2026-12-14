@@ -92,13 +92,14 @@ function setPause(on) {   // only from play; while paused tick() does nothing, s
   keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the pause
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
   if (on) $('pausems').textContent = 'Región ' + S.region.id + ': armada en ' + regionMs.toFixed(0) + ' ms';
+  $('ctrlbox').classList.add('hidden');
   $('pausebox').classList.toggle('hidden', !on);
   $('pbtn').classList.toggle('hidden', on);
 }
 function quitToMenu() {   // pause -> title: the game is saved first, so the title offers Continuar
   if (S.mode !== 'pause') return;
   S.mode = 'play'; saveGame();
-  $('pausebox').classList.add('hidden'); $('pbtn').classList.add('hidden'); $('hud').classList.add('hidden'); $('title').classList.remove('hidden');
+  $('ctrlbox').classList.add('hidden'); $('pausebox').classList.add('hidden'); $('pbtn').classList.add('hidden'); $('hud').classList.add('hidden'); $('title').classList.remove('hidden');
   newGame(); showTitle();
 }
 

@@ -168,11 +168,11 @@ const SCREENS = [
     '#.....t..,,,.......#',
     ',,,,,,,,,,,,,,,,,,,,',
     '#.......,,,....t...#',
-    '#..t....,,,.1..b...#',
-    '#....b..,,,..2.....#',
+    '#..t....,,,....b...#',
+    '#....b..,,,........#',
     '#..1....,,,....c.t.#',
     '#......t,,,..b....3#',
-    '#..b.....,,,..1....#',
+    '#..b.....,,,.21....#',
     '##########O#########'
   ] },
   { id: 'F8', sx: 2, sz: 6, kind: 'forest', map: [
@@ -1490,7 +1490,7 @@ const NPCS = {
       if (n) { p.maxHp += 2 * n; p.hp = p.maxHp; sfx.heart(); toast(n > 1 ? '¡Obtuviste dos contenedores de corazón!' : '¡Obtuviste un contenedor de corazón!'); }
     } },
   T: { name: 'Tomás', roam: 0.8, top: 0x3f7d4f, bottom: 0x4a3b2a, hair: 0x5a3b22, acc: 0xd9a441, hat: 'cap', pack: true,
-    after() { const f = S.flags; if (!f.garrote) { f.garrote = true; sfx.key(); toast('¡Recibiste el garrote! Cambiá con Q o el botón.'); updateHUD(); } if (f.quest && !f.tomas) f.tomas = true; } },
+    after() { const f = S.flags; if (!f.garrote) { f.garrote = true; sfx.key(); toast($('touch').classList.contains('hidden') ? '¡Recibiste el garrote! Cambiá con Q.' : '¡Recibiste el garrote!'); updateHUD(); } if (f.quest && !f.tomas) f.tomas = true; } },
   L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
     after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
   mila: { name: 'Mila', still: true, top: 0x7c5cbf, bottom: 0x4a3b2a, hair: 0x2b1d14, acc: 0xffd23c, hat: 'bandana', apron: true, skin: 0xe8b98c, after: openShop },   // the vendor: not a map tile, she stands at the stall
