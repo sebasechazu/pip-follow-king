@@ -562,8 +562,9 @@ function returnToVillage(gemKey = 'selva') {   // al vencer o calmar a un Guardi
     const f = S.screen.fountains[0], col = REGION_COLORS[gemKey] || REGION_COLORS.selva;
     if (f) { burst(f.x, 1.0, f.z, col, 16, 3.5); ringFx(f.x, f.z, 2.2, col); }
     sfx.seal();
-    const msg = gemKey === 'selva'
-      ? '¡La gema verde brilla en la fuente! Se abrieron los otros portales.'
+    const msg = gemasEncendidas().length >= REGION_ORDER.length
+      ? '¡La fuente está entera! Un portal se abre en el medio del pueblo.'
+      : gemKey === 'selva' ? '¡La gema verde brilla en la fuente! Se abrieron los otros portales.'
       : gemKey === 'desierto' ? '¡La gema amarilla brilla en la fuente!'
       : gemKey === 'nieve' ? '¡La gema celeste brilla en la fuente!'
       : '¡La gema azul brilla en la fuente!';

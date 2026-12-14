@@ -2338,52 +2338,52 @@ const SCREENS = [
   // Las tres pantallas nuevas del centro, al final del array: el índice es la semilla del aspecto, así que las existentes no se mueven.
   { id: 'F6', sx: 0, sz: 6, kind: 'forest', map: [
     '#...................',
-    '#..t....b....2.....#',
-    '#.....t......b...3.#',
-    '#.t...b..1....t....#',
+    '#..t....b..........#',
+    '#.....t......b.....#',
+    '#.t...b.......t....#',
     '#...r.......,...b..#',
     '#..b....t..,...,...#',
-    '#......4....,...t..#',
+    '#...........,...t..#',
     '#.......,....,,,,,,.',
-    '#..t.....b.,......b#',
+    '#..t.....b.,...2..b#',
     '#....b...t.,..1....#',
-    '#..1......,.....o..#',
+    '#..1......,.....o.3#',
     '#.....t..b,........#',
     '#.t..b....,...c....#',
-    '#....o......,.....t#',
+    '#....o......,....4t#',
     '####################'
   ] },
   { id: 'F7', sx: 1, sz: 6, kind: 'forest', portal: 'costa', map: [
     '.........,,,........',
     '#..t.....,,,....b..#',
-    '#....b...,,,..1....#',
+    '#....b...,,,.......#',
     '#.t......,,,.....t.#',
-    '#....1...,,,..b....#',
+    '#........,,,..b....#',
     '#..b.....,,,.......#',
-    '#.....t..,,,..3....#',
+    '#.....t..,,,.......#',
     ',,,,,,,,,,,,,,,,,,,,',
     '#.......,,,....t...#',
-    '#..t....,,,....b...#',
+    '#..t....,,,.1..b...#',
     '#....b..,,,..2.....#',
     '#..1....,,,....c.t.#',
-    '#......t,,,..b.....#',
-    '#..b.....,,,.......#',
+    '#......t,,,..b....3#',
+    '#..b.....,,,..1....#',
     '##########O#########'
   ] },
   { id: 'F8', sx: 2, sz: 6, kind: 'forest', map: [
     '...................#',
-    '#..t....b....1.....#',
-    '#....b......2...t..#',
+    '#..t....b..........#',
+    '#....b..........t..#',
     '#.t...r.......,...b#',
     '#...b.....,,,..t...#',
-    '#..1......,,,.....b#',
-    '#....t...,,,..4....#',
+    '#.........,,,.....b#',
+    '#....t...,,,.......#',
     ',,,,,,,,,,,,,,,,,,,,',
-    '#..b....,,,....t...#',
+    '#..b....,,,..1.t...#',
     '#....t..,,,..b...1.#',
-    '#..b.....,,,......t#',
+    '#..b.....,,,....2.t#',
     '#.t....b.,,,..3....#',
-    '#...o....,,,....b..#',
+    '#...o....,,,....b.4#',
     '#..t.....,,,......c#',
     '####################'
   ] },
@@ -3751,6 +3751,7 @@ const TALK = {
     : f.odo1 ? ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme las que faltan y te doy otro corazón. Tenés ${p.acorns}.`]
     : ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme tres y te doy un corazón. Tenés ${p.acorns}.`]; },
   U() {
+    if (S.screen && S.screen.kind === 'village') return ['¡Qué lindo es tu pueblo! Me quedo un tiempo.'];
     if (!S.flags.panuelo) return S.flags.bossDead
       ? ['¡Hola! Soy Tula, exploradora.', 'Vi pasar a tu papá. Se le cayó este pañuelo.']
       : ['¡Hola! Soy Tula, exploradora.', 'El Rey se despertó y su templo está lleno de bichos.', 'Vi pasar a tu papá. Se le cayó este pañuelo.'];
@@ -3759,6 +3760,7 @@ const TALK = {
       : ['¡Hola! Soy Tula, exploradora.', 'El Rey se despertó y su templo está lleno de bichos.'];
   },
   K() {
+    if (S.screen && S.screen.kind === 'village') return ['¡Por fin un lugar con sombra!'];
     if (!S.flags.brujula) return S.flags.escorpionDead
       ? ['Soy Kadir. Vendo cosas de aquí para allá.', 'Tu papá pasó por acá. Me pidió que te diera su brújula.']
       : ['Soy Kadir. Vendo cosas de aquí para allá.', 'El Escorpión no deja cruzar las dunas.', 'Tu papá pasó por acá. Me pidió que te diera su brújula.'];
@@ -3767,6 +3769,7 @@ const TALK = {
       : ['Soy Kadir. Vendo cosas de aquí para allá.', 'El Escorpión no deja cruzar las dunas.'];
   },
   I() {
+    if (S.screen && S.screen.kind === 'village') return ['Acá hace calorcito. ¡Mis ovejas están felices!'];
     if (!S.flags.silbato) return S.flags.osoDead
       ? ['Soy Ivo. Cuido ovejas… y tengo frío.', 'Tu papá me dejó su silbato para vos.']
       : ['Soy Ivo. Cuido ovejas… y tengo frío.', 'El Oso bajó de la montaña muy enojado.', 'Tu papá me dejó su silbato para vos.'];
@@ -3775,6 +3778,7 @@ const TALK = {
       : ['Soy Ivo. Cuido ovejas… y tengo frío.', 'El Oso bajó de la montaña muy enojado.'];
   },
   Y() {
+    if (S.screen && S.screen.kind === 'village') return ['¡La fuente me hace acordar al mar!'];
     if (!S.flags.hoja) return S.flags.cangrejoDead
       ? ['Soy Marina, pescadora.', 'Encontré en una botella esta hoja. ¡Es de tu papá!', '"Pip, si leés esto, ya sos muy valiente."']
       : ['Soy Marina, pescadora.', 'El Cangrejo tiene al mar agarrado con sus pinzas.', 'Encontré en una botella esta hoja. ¡Es de tu papá!', '"Pip, si leés esto, ya sos muy valiente."'];
@@ -4744,6 +4748,18 @@ function buildScreen(def, idx) {
       const m = kind === 'cat' ? buildCat() : buildChicken(), wx = scr.ox + x, wz = scr.oz + z;
       m.root.position.set(x, 0, z); scr.group.add(m.root);
       scr.animals.push({ ...m, kind, x: wx, z: wz, r: 0.2, home: { x: wx, z: wz }, roam, speed: kind === 'cat' ? 1.5 : 0.9, st: 'idle', t: Math.random() * 3, ph: 0, dir: Math.random() * TAU, tx: wx, tz: wz });
+    }
+    for (const [flag, ch, lx, lz] of [['bossDead', 'U', 4.5, 5.5], ['escorpionDead', 'K', 16.5, 5.5], ['osoDead', 'I', 5.5, 9.5], ['cangrejoDead', 'Y', 16.5, 9.5]]) {
+      if (!S.flags[flag]) continue;
+      const d2 = NPCS[ch], m = d2.build ? d2.build() : buildPerson(d2), wx = scr.ox + lx, wz = scr.oz + lz;
+      const n = { ...m, kind: 'npc', id: ch, name: d2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: null,
+        home: { x: wx, z: wz }, roam: 0.5, st: 'idle', t: rnd() * 2, ph: 0, wave: 0, tx: wx, tz: wz };
+      n.root.position.set(lx, 0, lz); scr.group.add(n.root); scr.npcs.push(n); scr.interact.push(n);
+    }
+    if (gemasEncendidas().length >= REGION_ORDER.length) {
+      const cp = buildPortal(PORTAL_CENTRO); cp.position.set(10.5, 0, 4.5); scr.group.add(cp); scr.centerPortal = cp;
+      scr.props.push({ x: scr.ox + 10.5, z: scr.oz + 4.5, hx: 0.9, hz: 0.3 });
+      scr.interact.push({ kind: 'centerPortal', x: scr.ox + 10.5, z: scr.oz + 4.5, hx: 0.9, hz: 0.5, label: 'Cruzar' });
     }
   }
   scr.group.add(makeFloor(scr));
@@ -6827,8 +6843,9 @@ function returnToVillage(gemKey = 'selva') {   // al vencer o calmar a un Guardi
     const f = S.screen.fountains[0], col = REGION_COLORS[gemKey] || REGION_COLORS.selva;
     if (f) { burst(f.x, 1.0, f.z, col, 16, 3.5); ringFx(f.x, f.z, 2.2, col); }
     sfx.seal();
-    const msg = gemKey === 'selva'
-      ? '¡La gema verde brilla en la fuente! Se abrieron los otros portales.'
+    const msg = gemasEncendidas().length >= REGION_ORDER.length
+      ? '¡La fuente está entera! Un portal se abre en el medio del pueblo.'
+      : gemKey === 'selva' ? '¡La gema verde brilla en la fuente! Se abrieron los otros portales.'
       : gemKey === 'desierto' ? '¡La gema amarilla brilla en la fuente!'
       : gemKey === 'nieve' ? '¡La gema celeste brilla en la fuente!'
       : '¡La gema azul brilla en la fuente!';
@@ -6953,6 +6970,23 @@ function doInteract(it) {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags[S.screen.doorFlag || 'door'] = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'portal') say('Portal', [it.open ? 'Todavía no se puede pasar.' : 'Este portal está apagado.']);
+  else if (it.kind === 'centerPortal') {
+    const playEnding = () => say('Portal del centro', [
+      'Pip sopla el silbato…',
+      '…y desde muy lejos, otro silbido contesta.',
+      'Pip: ¡Papá!',
+      'Pip nació del otro lado de ese portal.',
+      'Y su papá fue a buscar por qué.',
+      'Continuará…',
+    ], () => showEnd(true));
+    if (S.flags.pacificoSelva && S.flags.pacificoDesierto && S.flags.pacificoNieve && S.flags.pacificoCosta) {
+      say('La fuente', [
+        'Los cuatro Guardianes visitan la fuente.',
+        'Rey: Tu papá nos pidió que te cuidáramos.',
+        'Oso: Dijo que ibas a hacer amigos antes que enemigos.',
+      ], playEnding);
+    } else playEnding();
+  }
   else if (it.kind === 'tablon') {
     const pendientes = TABLON_REGIONS.filter(r => tablonActive(r) && !S.flags[r.flag]);
     const listos = pendientes.filter(r => (S.bushCut[r.id] || 0) >= 15);
@@ -7575,7 +7609,7 @@ function objective() {
   if (m) return m.texto;
   if (rid === 'centro') {
     const rem = REGION_ORDER.length - gemasEncendidas().length;
-    return rem > 1 ? `Quedan ${rem} Guardianes` : rem === 1 ? 'Queda 1 Guardián' : '';
+    return rem > 1 ? `Quedan ${rem} Guardianes` : rem === 1 ? 'Queda 1 Guardián' : 'Cruzá el portal del centro';
   }
   return '';
 }
@@ -7591,8 +7625,8 @@ function showEnd(win) {
   $('endtext').innerHTML = win
     ? `${winText}<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
     : '¡Uy! Pip se cansó. ¡Probemos otra vez!';
-  $('again').textContent = win ? 'Jugar de nuevo' : 'Seguir desde la aldea';
-  if (win) { sfx.win(); clearSave(); }
+  $('again').textContent = win ? 'Seguir explorando' : 'Seguir desde la aldea';
+  if (win) { S.flags.fin = true; sfx.win(); saveGame(); }
 }
 function startPlay() {
   if (S.mode !== 'title' && S.mode !== 'intro') return;
@@ -7603,7 +7637,7 @@ function startPlay() {
 function restart() {
   if (S.mode !== 'win' && S.mode !== 'over') return;
   $('end').classList.add('hidden');
-  if (S.mode === 'over') respawn(); else { newGame(); startIntro(); }   // dying keeps the progress; winning starts over
+  if (S.mode === 'over') respawn(); else { S.mode = 'play'; Sound.play(THEMES[S.screen.kind].song); updateHUD(); setObjective(); }
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)
@@ -8127,6 +8161,7 @@ function animateWorld(dt) {
     animateFountain(o, t);
   }
   for (const o of S.screens) if (o.portal && o.portal.open) o.portal.mesh.userData.update?.(t);   // el remolino de los portales abiertos gira
+  if (scr.centerPortal && scr.centerPortal.userData.update) scr.centerPortal.userData.update(t);
 }
 // Villagers: stroll around their spot, stop and face Pip when he is close, and wave hello.
 function updateNpc(n, dt, t, scr = S.screen) {

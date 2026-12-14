@@ -90,6 +90,23 @@ function doInteract(it) {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags[S.screen.doorFlag || 'door'] = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
   } else if (it.kind === 'portal') say('Portal', [it.open ? 'Todavía no se puede pasar.' : 'Este portal está apagado.']);
+  else if (it.kind === 'centerPortal') {
+    const playEnding = () => say('Portal del centro', [
+      'Pip sopla el silbato…',
+      '…y desde muy lejos, otro silbido contesta.',
+      'Pip: ¡Papá!',
+      'Pip nació del otro lado de ese portal.',
+      'Y su papá fue a buscar por qué.',
+      'Continuará…',
+    ], () => showEnd(true));
+    if (S.flags.pacificoSelva && S.flags.pacificoDesierto && S.flags.pacificoNieve && S.flags.pacificoCosta) {
+      say('La fuente', [
+        'Los cuatro Guardianes visitan la fuente.',
+        'Rey: Tu papá nos pidió que te cuidáramos.',
+        'Oso: Dijo que ibas a hacer amigos antes que enemigos.',
+      ], playEnding);
+    } else playEnding();
+  }
   else if (it.kind === 'tablon') {
     const pendientes = TABLON_REGIONS.filter(r => tablonActive(r) && !S.flags[r.flag]);
     const listos = pendientes.filter(r => (S.bushCut[r.id] || 0) >= 15);

@@ -53,7 +53,7 @@ function objective() {
   if (m) return m.texto;
   if (rid === 'centro') {
     const rem = REGION_ORDER.length - gemasEncendidas().length;
-    return rem > 1 ? `Quedan ${rem} Guardianes` : rem === 1 ? 'Queda 1 Guardián' : '';
+    return rem > 1 ? `Quedan ${rem} Guardianes` : rem === 1 ? 'Queda 1 Guardián' : 'Cruzá el portal del centro';
   }
   return '';
 }
@@ -69,8 +69,8 @@ function showEnd(win) {
   $('endtext').innerHTML = win
     ? `${winText}<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
     : '¡Uy! Pip se cansó. ¡Probemos otra vez!';
-  $('again').textContent = win ? 'Jugar de nuevo' : 'Seguir desde la aldea';
-  if (win) { sfx.win(); clearSave(); }
+  $('again').textContent = win ? 'Seguir explorando' : 'Seguir desde la aldea';
+  if (win) { S.flags.fin = true; sfx.win(); saveGame(); }
 }
 function startPlay() {
   if (S.mode !== 'title' && S.mode !== 'intro') return;
@@ -81,7 +81,7 @@ function startPlay() {
 function restart() {
   if (S.mode !== 'win' && S.mode !== 'over') return;
   $('end').classList.add('hidden');
-  if (S.mode === 'over') respawn(); else { newGame(); startIntro(); }   // dying keeps the progress; winning starts over
+  if (S.mode === 'over') respawn(); else { S.mode = 'play'; Sound.play(THEMES[S.screen.kind].song); updateHUD(); setObjective(); }
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)

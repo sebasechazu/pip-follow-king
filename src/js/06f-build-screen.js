@@ -255,6 +255,18 @@ function buildScreen(def, idx) {
       m.root.position.set(x, 0, z); scr.group.add(m.root);
       scr.animals.push({ ...m, kind, x: wx, z: wz, r: 0.2, home: { x: wx, z: wz }, roam, speed: kind === 'cat' ? 1.5 : 0.9, st: 'idle', t: Math.random() * 3, ph: 0, dir: Math.random() * TAU, tx: wx, tz: wz });
     }
+    for (const [flag, ch, lx, lz] of [['bossDead', 'U', 4.5, 5.5], ['escorpionDead', 'K', 16.5, 5.5], ['osoDead', 'I', 5.5, 9.5], ['cangrejoDead', 'Y', 16.5, 9.5]]) {
+      if (!S.flags[flag]) continue;
+      const d2 = NPCS[ch], m = d2.build ? d2.build() : buildPerson(d2), wx = scr.ox + lx, wz = scr.oz + lz;
+      const n = { ...m, kind: 'npc', id: ch, name: d2.name, x: wx, z: wz, r: 0.3, hx: 0.3, hz: 0.3, label: 'Hablar', dir: 0, after: null,
+        home: { x: wx, z: wz }, roam: 0.5, st: 'idle', t: rnd() * 2, ph: 0, wave: 0, tx: wx, tz: wz };
+      n.root.position.set(lx, 0, lz); scr.group.add(n.root); scr.npcs.push(n); scr.interact.push(n);
+    }
+    if (gemasEncendidas().length >= REGION_ORDER.length) {
+      const cp = buildPortal(PORTAL_CENTRO); cp.position.set(10.5, 0, 4.5); scr.group.add(cp); scr.centerPortal = cp;
+      scr.props.push({ x: scr.ox + 10.5, z: scr.oz + 4.5, hx: 0.9, hz: 0.3 });
+      scr.interact.push({ kind: 'centerPortal', x: scr.ox + 10.5, z: scr.oz + 4.5, hx: 0.9, hz: 0.5, label: 'Cruzar' });
+    }
   }
   scr.group.add(makeFloor(scr));
   if (water.length) scr.group.add(makeWater(scr, water, def.kind === 'village'));

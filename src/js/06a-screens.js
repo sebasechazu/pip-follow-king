@@ -143,52 +143,52 @@ const SCREENS = [
   // Las tres pantallas nuevas del centro, al final del array: el índice es la semilla del aspecto, así que las existentes no se mueven.
   { id: 'F6', sx: 0, sz: 6, kind: 'forest', map: [
     '#...................',
-    '#..t....b....2.....#',
-    '#.....t......b...3.#',
-    '#.t...b..1....t....#',
+    '#..t....b..........#',
+    '#.....t......b.....#',
+    '#.t...b.......t....#',
     '#...r.......,...b..#',
     '#..b....t..,...,...#',
-    '#......4....,...t..#',
+    '#...........,...t..#',
     '#.......,....,,,,,,.',
-    '#..t.....b.,......b#',
+    '#..t.....b.,...2..b#',
     '#....b...t.,..1....#',
-    '#..1......,.....o..#',
+    '#..1......,.....o.3#',
     '#.....t..b,........#',
     '#.t..b....,...c....#',
-    '#....o......,.....t#',
+    '#....o......,....4t#',
     '####################'
   ] },
   { id: 'F7', sx: 1, sz: 6, kind: 'forest', portal: 'costa', map: [
     '.........,,,........',
     '#..t.....,,,....b..#',
-    '#....b...,,,..1....#',
+    '#....b...,,,.......#',
     '#.t......,,,.....t.#',
-    '#....1...,,,..b....#',
+    '#........,,,..b....#',
     '#..b.....,,,.......#',
-    '#.....t..,,,..3....#',
+    '#.....t..,,,.......#',
     ',,,,,,,,,,,,,,,,,,,,',
     '#.......,,,....t...#',
-    '#..t....,,,....b...#',
+    '#..t....,,,.1..b...#',
     '#....b..,,,..2.....#',
     '#..1....,,,....c.t.#',
-    '#......t,,,..b.....#',
-    '#..b.....,,,.......#',
+    '#......t,,,..b....3#',
+    '#..b.....,,,..1....#',
     '##########O#########'
   ] },
   { id: 'F8', sx: 2, sz: 6, kind: 'forest', map: [
     '...................#',
-    '#..t....b....1.....#',
-    '#....b......2...t..#',
+    '#..t....b..........#',
+    '#....b..........t..#',
     '#.t...r.......,...b#',
     '#...b.....,,,..t...#',
-    '#..1......,,,.....b#',
-    '#....t...,,,..4....#',
+    '#.........,,,.....b#',
+    '#....t...,,,.......#',
     ',,,,,,,,,,,,,,,,,,,,',
-    '#..b....,,,....t...#',
+    '#..b....,,,..1.t...#',
     '#....t..,,,..b...1.#',
-    '#..b.....,,,......t#',
+    '#..b.....,,,....2.t#',
     '#.t....b.,,,..3....#',
-    '#...o....,,,....b..#',
+    '#...o....,,,....b.4#',
     '#..t.....,,,......c#',
     '####################'
   ] },
@@ -1556,6 +1556,7 @@ const TALK = {
     : f.odo1 ? ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme las que faltan y te doy otro corazón. Tenés ${p.acorns}.`]
     : ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme tres y te doy un corazón. Tenés ${p.acorns}.`]; },
   U() {
+    if (S.screen && S.screen.kind === 'village') return ['¡Qué lindo es tu pueblo! Me quedo un tiempo.'];
     if (!S.flags.panuelo) return S.flags.bossDead
       ? ['¡Hola! Soy Tula, exploradora.', 'Vi pasar a tu papá. Se le cayó este pañuelo.']
       : ['¡Hola! Soy Tula, exploradora.', 'El Rey se despertó y su templo está lleno de bichos.', 'Vi pasar a tu papá. Se le cayó este pañuelo.'];
@@ -1564,6 +1565,7 @@ const TALK = {
       : ['¡Hola! Soy Tula, exploradora.', 'El Rey se despertó y su templo está lleno de bichos.'];
   },
   K() {
+    if (S.screen && S.screen.kind === 'village') return ['¡Por fin un lugar con sombra!'];
     if (!S.flags.brujula) return S.flags.escorpionDead
       ? ['Soy Kadir. Vendo cosas de aquí para allá.', 'Tu papá pasó por acá. Me pidió que te diera su brújula.']
       : ['Soy Kadir. Vendo cosas de aquí para allá.', 'El Escorpión no deja cruzar las dunas.', 'Tu papá pasó por acá. Me pidió que te diera su brújula.'];
@@ -1572,6 +1574,7 @@ const TALK = {
       : ['Soy Kadir. Vendo cosas de aquí para allá.', 'El Escorpión no deja cruzar las dunas.'];
   },
   I() {
+    if (S.screen && S.screen.kind === 'village') return ['Acá hace calorcito. ¡Mis ovejas están felices!'];
     if (!S.flags.silbato) return S.flags.osoDead
       ? ['Soy Ivo. Cuido ovejas… y tengo frío.', 'Tu papá me dejó su silbato para vos.']
       : ['Soy Ivo. Cuido ovejas… y tengo frío.', 'El Oso bajó de la montaña muy enojado.', 'Tu papá me dejó su silbato para vos.'];
@@ -1580,6 +1583,7 @@ const TALK = {
       : ['Soy Ivo. Cuido ovejas… y tengo frío.', 'El Oso bajó de la montaña muy enojado.'];
   },
   Y() {
+    if (S.screen && S.screen.kind === 'village') return ['¡La fuente me hace acordar al mar!'];
     if (!S.flags.hoja) return S.flags.cangrejoDead
       ? ['Soy Marina, pescadora.', 'Encontré en una botella esta hoja. ¡Es de tu papá!', '"Pip, si leés esto, ya sos muy valiente."']
       : ['Soy Marina, pescadora.', 'El Cangrejo tiene al mar agarrado con sus pinzas.', 'Encontré en una botella esta hoja. ¡Es de tu papá!', '"Pip, si leés esto, ya sos muy valiente."'];

@@ -59,6 +59,7 @@ function animateWorld(dt) {
     animateFountain(o, t);
   }
   for (const o of S.screens) if (o.portal && o.portal.open) o.portal.mesh.userData.update?.(t);   // el remolino de los portales abiertos gira
+  if (scr.centerPortal && scr.centerPortal.userData.update) scr.centerPortal.userData.update(t);
 }
 // Villagers: stroll around their spot, stop and face Pip when he is close, and wave hello.
 function updateNpc(n, dt, t, scr = S.screen) {
