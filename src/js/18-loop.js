@@ -277,8 +277,8 @@ function update(dt) {
   if (cr && !S.toque) {
     S.toque = true;
     if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz], dir: cr.dir };
-    else if (cr.portal && scr.portal.open && !cr.a) say('Portal', ['Todavía no se puede pasar.']);
-    else say('Portal', ['Este portal está apagado.']);
+    else if (cr.portal && scr.portal.open && !cr.a) { S.talk = scr.portal; say('Portal', ['Todavía no se puede pasar.']); }
+    else { S.talk = scr.portal; say('Portal', ['Este portal está apagado.']); }
   } else if (!cr) S.toque = false;
 }
 // Crossing between zones: Pip freezes, the screen goes black, the zone changes behind the black, and he comes out just inside the other side.

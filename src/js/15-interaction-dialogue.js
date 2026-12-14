@@ -89,7 +89,7 @@ function updateInteraction() {
 function hidePrompt() { S.target = null; $('bC').classList.remove('hot'); $('bC').innerHTML = INTERACT_SVG.talk; promptEl.classList.remove('on'); }
 function doInteract(it) {
   const p = S.p;
-  S.talk = it.kind === 'npc' ? it : null;   // only conversations with people zoom the camera
+  S.talk = (it.kind === 'npc' || it.kind === 'portal') ? it : null;   // conversaciones y portales acercan la cámara
   if (it.kind === 'npc' || it.kind === 'boss') {
     p.dir = Math.atan2(it.x - p.x, it.z - p.z); p.root.rotation.y = p.dir;
     const who = it.kind === 'boss' ? S.screen.boss : it;
@@ -228,7 +228,7 @@ function pickDlgChoice(c) {
   $('dlg').classList.add('hidden'); $('dlg').classList.remove('choose');
   $('dlgopts').classList.add('hidden'); $('dlgopts').replaceChildren();
   $('dlgnext').classList.remove('hidden');
-  S.dlg = null; S.mode = 'play'; pressed.clear();
+  S.dlg = null; S.talk = null; S.mode = 'play'; pressed.clear();
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
   sfx.blip();
   if (c.action) c.action();
@@ -247,7 +247,7 @@ function updateDialog(dt) {
       d.n = line.length; typeLine(line, d.n);
       if (d.choices && d.i === d.lines.length - 1) showDlgChoices(d);
     } else if (++d.i >= d.lines.length) {
-      $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play';
+      $('dlg').classList.add('hidden'); S.dlg = null; S.talk = null; S.mode = 'play';
       if (d.done) d.done();
       updateHUD(); setObjective(); saveGame();
     } else { d.n = 0; typeLine(d.lines[d.i], 0); }
