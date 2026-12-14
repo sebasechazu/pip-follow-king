@@ -8,6 +8,7 @@ const ZOOM_PLAY = 0.55, ZOOM_TALK = 0.68;     // how much closer the camera sits
 const EDGE = 0.8;                              // how far into a screen Pip walks before it becomes the current one (hysteresis)
 const CHUNK = 5;                                // the static scenery is merged in blocks of this many tiles, so what the camera cannot see is culled
 const TAU = Math.PI * 2, EPS = 1e-3;
+const MUESTRA_ON = new URLSearchParams(location.search).has('muestra');   // galería de piezas: ?muestra
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;

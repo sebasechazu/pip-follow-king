@@ -74,9 +74,15 @@ function snapshot() {
   if (prev && prev.regions) for (const id in prev.regions) regions[id] = prev.regions[id];   // the save starts from the previous one
   for (const id in S.regionState) regions[id] = S.regionState[id];   // the regions that were left in this session
   regions[S.region.id] = st;   // only the current region is written again
-  return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
+  for (const id of Object.keys(REGIONS)) {
+    regions[id] = { ...(regions[id] || emptyRegion()),
+      pacified: S.pacified.filter(x => regionOf(x.split(':')[0]) === id),
+      dead: S.dead.filter(x => regionOf(x.split(':')[0]) === id),
+      ofrenda: !!S.ofrenda[id] };
+  }
+  return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, pienso: p.pienso, weapon: p.weapon, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
-    taken: [...S.taken], dead: [...S.dead], owned: [...p.owned], wear: { ...p.wear },
+    taken: [...S.taken], dead: [...S.dead], pacified: [...S.pacified], owned: [...p.owned], wear: { ...p.wear },
     visited: [...S.visited],                       // the screens already visited (the minimap)
     regions };
 }
@@ -112,7 +118,8 @@ function applyRegionState(st) {   // aplica a la región armada lo que se conser
     s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
     for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
     for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
-    if (s.portal && (st.seal === true || S.flags.quest)) setPortal(s, true);   // el sello roto de una partida vieja, o haber hablado con Marla: portal norte abierto
+    if (s.portal) setPortal(s, s.portal.region === 'selva' ? (st.seal === true || !!S.flags.quest || !!S.flags.bossDead) : !!S.flags.bossDead);   // norte: sello/Marla; los otros tres se abren al vencer o calmar al Rey
+    if (s.fountain) syncFountain(s);
     if (gates.has(s.id)) solvePuzzle(s);
     else {
       if (s.clear) checkSwitches(s);   // a save with the room already cleared still opens the gate
@@ -129,13 +136,18 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   for (const k in d.flags) if (typeof d.flags[k] === 'boolean') S.flags[k] = d.flags[k];   // the flags of the bosses included
   p.maxHp = clamp(Math.round(d.maxHp), 2, 40); p.hp = clamp(Math.round(d.hp), 1, p.maxHp);
   p.coins = clamp(Math.round(d.coins), 0, 99999); p.acorns = clamp(Math.round(d.acorns), 0, 99);
-  p.lvl = d.lvl >= 2 ? 2 : 1; if (p.lvl > 1) p.blade.color.set(0x9fe8ff);
+  p.pienso = (typeof d.pienso === 'number' && isFinite(d.pienso)) ? clamp(Math.round(d.pienso), 0, PIENSO_MAX) : 0;
+  p.lvl = clamp(Math.round(d.lvl), 1, 3); applyBlade();
+  setWeapon(d.weapon === 'club' && S.flags.garrote ? 'club' : 'sword');
   p.hasKey = d.hasKey; S.time = Math.max(0, d.time);
   p.owned = [...ids(d.owned)].filter(id => { const it = shopItem(id); return it && !it.free; });   // old saves and junk: nothing bought
+  if (S.flags.pacifico && S.flags.bossDead && !Object.values(GUARDIAN_REGIONS).some(g => S.flags[g.pacFlag])) grantPacifico('norte');
   for (const c of SHOP) { const w = d.wear && d.wear[c.key]; p.wear[c.key] = c.items.some(i => i.id === w && (i.free || p.owned.includes(w))) ? w : c.items[0].id; }   // worn = the original
   applyOutfit();
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
   S.dead = [...ids(d.dead)].filter(id => known.has(id.split(':')[0]));   // old saves without the field, or junk in it: everybody alive
+  const regPac = d.regions && typeof d.regions === 'object' ? Object.values(d.regions).flatMap(r => strList(r?.pacified)) : [];
+  S.pacified = [...new Set([...strList(d.pacified), ...regPac])].filter(id => known.has(id.split(':')[0]) && !S.dead.includes(id));
   S.visited = [...ids(d.visited)].filter(id => known.has(id));   // the screens already visited
   if (!S.visited.length) { S.visited = [d.screen.id]; const hm = homeScreen(); if (hm && !S.visited.includes(hm.id)) S.visited.push(hm.id); }   // an old save with no visited list: the current screen and the village
   const def = home ? null : SCREENS.find(s => s.id === d.screen.id), rid = def ? def.region : 'centro';
@@ -146,6 +158,8 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   if (d.regions && typeof d.regions === 'object') {   // guardado con regiones: cada una con su estado
     for (const id in d.regions) if (byReg[id]) byReg[id] = { ...byReg[id], ...cleanRegion(d.regions[id]) };
   }
+  S.ofrenda = {};
+  for (const id in byReg) if (byReg[id].ofrenda) S.ofrenda[id] = true;
   for (const r of Object.values(REGIONS)) if (r.id !== rid) S.regionState[r.id] = byReg[r.id];   // el estado de las regiones no armadas no se pierde
   for (const s of S.screens) if (s.populated) depopulate(s);   // newGame already filled the screens around the village; enterScreen fills them again without the dead
   applyRegionState(byReg[rid]);
@@ -163,7 +177,7 @@ function continueGame() {   // title, with a save: start where it was saved
   if (d) applySave(d);
   startPlay(); saveGame();
 }
-function titleStart() { if (S.mode === 'title' && !hasSave()) startPlay(); }   // any key or tap only starts when nothing is saved
+function titleStart() { if (S.mode === 'title' && !hasSave()) startIntro(); }   // any key or tap only starts when nothing is saved
 function respawn() {   // after dying: the village, full life, everything else kept
   const d = snapshot();
   newGame(); applySave(d, true); startPlay(); saveGame();

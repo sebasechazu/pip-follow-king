@@ -86,6 +86,9 @@ const Sound = (() => {
   const seq = (notes, stepT, dur, type, vol) => notes.forEach((f, i) => tone(f, i * stepT, dur, type, vol, fx));
   const sfx = {
     swing() { noise(0, 0.14, 0.25, 2400, fx, 700); },
+    bonk() { tone(190, 0, 0.11, 'triangle', 0.28, fx, 110); noise(0, 0.05, 0.15, 700, fx); },
+    sleep() { seq([659, 523, 440], 0.09, 0.18, 'sine', 0.22); },
+    dash() { noise(0, 0.16, 0.28, 1600, fx, 3600); tone(320, 0, 0.14, 'triangle', 0.16, fx, 640); },
     hit() { tone(260, 0, 0.1, 'square', 0.25, fx, 90); noise(0, 0.07, 0.25, 1800, fx); },
     kill() { seq([520, 390, 260], 0.07, 0.12, 'square', 0.2); },
     hurt() { tone(330, 0, 0.25, 'sawtooth', 0.25, fx, 110); },

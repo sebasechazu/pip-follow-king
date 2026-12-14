@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Pip y el Rey del Hollow</title>
+<title>Pip y los 4 Guardianes</title>
 <meta name="theme-color" content="#10142b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,9 @@ canvas{display:block;width:100%;height:100%}
 .ic{display:inline-block;width:calc(var(--u)*2.2);height:calc(var(--u)*2.2)}
 .ic.coin{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc21a 55%,#c98a00);box-shadow:inset 0 0 0 calc(var(--u)*.25) #e0a100}
 .ic.acorn{border-radius:45% 45% 50% 50%;background:linear-gradient(#8a5a2b 0 38%,#ffc93c 38%);box-shadow:inset 0 0 0 calc(var(--u)*.2) #0003}
+.ic.pienso{border-radius:40% 40% 50% 50%;background:radial-gradient(circle at 40% 28%,#ffe09a,#c98a3c 55%,#7a4a20);box-shadow:inset 0 calc(var(--u)*-.35) 0 #5c3317}
 .ic svg{width:100%;height:100%;display:block}
+#swpill.lvl3 path{fill:#ffc93c;stroke:#8a5200}
 #obj{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--u)*1.6);width:max-content;max-width:34%;text-align:center;font-size:calc(var(--u)*1.9);font-weight:700;background:#1b2033b0;padding:calc(var(--u)*.6) calc(var(--u)*1.2);border-radius:calc(var(--u)*1.2);text-shadow:0 1px 0 #000}
 #obj:empty{display:none}
 #hud:has(#bossbar:not(.hidden)) #obj{top:calc(var(--u)*7.4)}
@@ -50,6 +52,13 @@ canvas{display:block;width:100%;height:100%}
 #dlgtext .rest{visibility:hidden}
 #dlgname{position:absolute;left:calc(var(--u)*2.4);top:calc(var(--u)*-2.2);background:#ffb703;color:#2b2f45;border:calc(var(--u)*.45) solid #2b2f45;border-radius:99px;padding:calc(var(--u)*.5) calc(var(--u)*2);font-weight:900;font-size:calc(var(--u)*2.3)}
 #dlgnext{position:absolute;right:calc(var(--u)*2.4);bottom:calc(var(--u)*1.2);color:#ff8a00;font-size:calc(var(--u)*2.4);animation:bob .6s infinite alternate}
+#dlg.choose{padding-right:calc(var(--u)*2.6);cursor:default}
+#dlgopts{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.4);margin-top:calc(var(--u)*1.8);justify-content:flex-end}
+#dlgopts .btn{margin:0;font-size:calc(var(--u)*2.2);padding:calc(var(--u)*.7) calc(var(--u)*2.4);box-shadow:0 calc(var(--u)*.45) 0 #c2410c}
+#dlgopts .btn.alt{box-shadow:0 calc(var(--u)*.45) 0 #8a90a8}
+#dlgopts .btn:focus-visible{outline:calc(var(--u)*.35) solid #2b2f45;outline-offset:calc(var(--u)*.25)}
+#dlgopts .btn:disabled{background:#d8dbe6;color:#767c94;box-shadow:0 calc(var(--u)*.45) 0 #8a90a8;cursor:default}
+#introskip{position:absolute;right:calc(var(--u)*2);top:calc(var(--u)*2);z-index:7;margin:0;font-size:calc(var(--u)*2.2);padding:calc(var(--u)*.7) calc(var(--u)*2.2)}
 @keyframes bob{to{transform:translateY(calc(var(--u)*.6))}}
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#10142bcc,#10142b88 40%,#10142bcc);padding:4%;z-index:4}
 h1{margin:0;font-size:calc(var(--u)*11);line-height:.95;font-weight:900;color:#ffd23c;text-shadow:0 calc(var(--u)*.7) 0 #c2410c,0 calc(var(--u)*1.2) 0 #0008;-webkit-text-stroke:calc(var(--u)*.25) #7c2d12}
@@ -73,7 +82,7 @@ body:has(#touch:not(.hidden)) .keys{display:none}
 body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
 #stick{position:absolute;left:calc(env(safe-area-inset-left) + var(--sl,calc(var(--px)*10)));bottom:calc(env(safe-area-inset-bottom) + var(--px)*10);width:calc(var(--px)*16);height:calc(var(--px)*16);border-radius:50%;background:#ffffff22;border:calc(var(--px)*.4) solid #ffffff66}
 #knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:#ffffffcc;box-shadow:0 calc(var(--px)*.5) calc(var(--px)*1.5) #0006}
-#pads{position:absolute;right:calc(env(safe-area-inset-right) + var(--sr,calc(var(--px)*4)));bottom:calc(env(safe-area-inset-bottom) + var(--px)*5);width:calc(var(--px)*27);height:calc(var(--px)*25);pointer-events:none}
+#pads{position:absolute;right:calc(env(safe-area-inset-right) + var(--sr,calc(var(--px)*4)));bottom:calc(env(safe-area-inset-bottom) + var(--px)*5);width:calc(var(--px)*27);height:calc(var(--px)*37);pointer-events:none}
 #pads button{position:absolute;border-radius:50%;border:calc(var(--px)*.5) solid #fffc;background:#1b2033aa;color:#fff;pointer-events:auto;padding:0;display:flex;align-items:center;justify-content:center}
 #pads button.dn{background:#ffd23ccc!important;transform:scale(.94)}
 #pads svg{width:56%;height:56%}
@@ -81,6 +90,10 @@ body.portrait #stickzone{height:calc(100% - var(--vwpx)*.75)}
 #bB{right:calc(var(--px)*15);bottom:calc(var(--px)*1);width:calc(var(--px)*11.5);height:calc(var(--px)*11.5)}
 #bC{right:calc(var(--px)*3);bottom:calc(var(--px)*14.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}
 #bC.hot{box-shadow:0 0 0 calc(var(--px)*.9) #ffd23c}
+#bD{right:calc(var(--px)*15.5);bottom:calc(var(--px)*14);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5);background:#2f7fe0aa!important}
+#bD.cd{opacity:.42}
+#bW{right:calc(var(--px)*3);bottom:calc(var(--px)*26.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}
+#bW.club{background:#8a5a2bcc!important}
 #touch.over #stick,#touch.over #pads button{opacity:.6}
 #touch.dlg #stick,#touch.dlg #pads{visibility:hidden}
 /* touch screens: the HUD is sized like the pads (--px), not like the stage (--u), so it stays readable on a phone */
@@ -100,8 +113,12 @@ body:has(#touch:not(.hidden)) .bar{height:calc(var(--px)*1.5)}
 body:has(#touch:not(.hidden)) #dlg{font-size:calc(var(--px)*4.4);padding:calc(var(--px)*5) calc(var(--px)*8) calc(var(--px)*4) calc(var(--px)*5);border-radius:calc(var(--px)*4)}
 body:has(#touch:not(.hidden)) #dlgname{font-size:calc(var(--px)*4);top:calc(var(--px)*-4.6);left:calc(var(--px)*4)}
 body:has(#touch:not(.hidden)) #dlgnext{font-size:calc(var(--px)*4.4)}
+body:has(#touch:not(.hidden)) #dlg.choose{padding-right:calc(var(--px)*5)}
+body:has(#touch:not(.hidden)) #dlgopts{gap:calc(var(--px)*2);margin-top:calc(var(--px)*2.4)}
+body:has(#touch:not(.hidden)) #dlgopts .btn{font-size:calc(var(--px)*3.6);padding:calc(var(--px)*1.2) calc(var(--px)*3.2);min-height:44px}
 body:has(#touch:not(.hidden)) #prompt{font-size:calc(var(--px)*4.4);bottom:calc(var(--px)*4);padding:calc(var(--px)*1.2) calc(var(--px)*3)}
 body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(var(--px)*1.6) calc(var(--px)*3.6)}
+body:has(#touch:not(.hidden)) #introskip{right:calc(var(--px)*1.5);top:calc(var(--px)*1.5);font-size:calc(var(--px)*3.4);padding:calc(var(--px)*1) calc(var(--px)*2.8)}
 #shop{justify-content:flex-start;align-items:stretch;gap:calc(var(--u)*1.2);padding:calc(var(--u)*1.6) 2%;background:none;z-index:6}
 .shophead{display:flex;align-items:center;gap:calc(var(--u)*2);background:#161a2e;border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*.8) calc(var(--u)*1.6)}
 #shop h3{margin:0;flex:1;font-size:calc(var(--u)*3.6);line-height:1.1;font-weight:900;color:#ffd23c;text-shadow:0 calc(var(--u)*.3) 0 #c2410c}
@@ -117,6 +134,8 @@ body:has(#touch:not(.hidden)) #toast{font-size:calc(var(--px)*4.6);padding:calc(
 .shopitem span{flex:1}
 .shopitem em{font-style:normal;font-size:calc(var(--u)*2);opacity:.75}
 .shopitem.worn em{color:#c2410c;opacity:1}
+.shopitem.locked{background:#e3e6f0;color:#5b627a}
+.shopitem.locked em{opacity:1}
 .swatch{flex:none;width:calc(var(--u)*3);height:calc(var(--u)*3);border-radius:50%;border:calc(var(--u)*.3) solid #2b2f45}
 .shopfoot{display:flex;align-items:center;gap:calc(var(--u)*1.4)}
 #shop .btn{margin:0;font-size:calc(var(--u)*2.6);padding:calc(var(--u)*.9) calc(var(--u)*2.6);white-space:nowrap}
@@ -164,6 +183,7 @@ body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);b
     <div id="inv">
       <span class="pill"><i class="ic coin"></i><b id="coins">0</b></span>
       <span class="pill"><i class="ic acorn"></i><b id="acorns">0</b></span>
+      <span class="pill off" id="piensopill"><i class="ic pienso"></i><b id="pienso">0</b></span>
       <span class="pill off" id="keypill"><i class="ic"><svg viewBox="0 0 24 24"><path fill="#ffd23c" stroke="#7a5200" stroke-width=".8" d="M7 14a5 5 0 1 1 4.6-3H22v4h-2v3h-4v-3h-4.4A5 5 0 0 1 7 14zm0-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></i></span>
       <span class="pill off" id="swpill"><i class="ic"><svg viewBox="0 0 24 24"><path fill="#9fe8ff" stroke="#1b4a66" stroke-width=".8" d="M19.5 2.5 21.5 4.5 10 16l-2-2L19.5 2.5zM6.2 13.8l4 4-1.4 1.4-1.3-1.3-2.1 2.1-1.4-1.4 2.1-2.1-1.3-1.3z"/></svg></i></span>
     </div>
@@ -180,7 +200,8 @@ body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);b
       <button id="mute" title="Silenciar">&#9835;</button>
     </div>
   </div>
-  <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgnext">&#9660;</div></div>
+  <div id="dlg" class="hidden"><div id="dlgname"></div><div id="dlgtext"></div><div id="dlgopts" class="hidden"></div><div id="dlgnext">&#9660;</div></div>
+  <button id="introskip" class="btn alt hidden">Saltear</button>
   <div id="shop" class="overlay hidden">
     <div class="shophead">
       <h3>Tienda de Mila</h3>
@@ -197,8 +218,8 @@ body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);b
     </div>
   </div>
   <div id="title" class="overlay">
-    <h1>Pip<small>y el Rey del Hollow</small></h1>
-    <p class="go" id="go">Presiona cualquier tecla o toca para empezar</p>
+    <h1>Pip<small>y los 4 Guardianes</small></h1>
+    <p class="go" id="go">Tocá o apretá una tecla para empezar</p>
     <div id="menu" class="hidden">
       <button class="btn" id="cont">Continuar</button>
       <button class="btn alt" id="new">Nueva partida</button>
@@ -209,7 +230,7 @@ body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);b
       <button class="btn alt" id="no">Cancelar</button>
     </div>
     <a class="btn alt" id="muestralink" href="?muestra">Ver muestra</a>
-    <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>M</b> mapa</div>
+    <div class="keys"><b>WASD</b>/<b>Flechas</b> mover &nbsp; <b>J</b>/<b>Espacio</b> espada &nbsp; <b>K</b> escudo &nbsp; <b>E</b> interactuar &nbsp; <b>Q</b> arma &nbsp; <b>I</b> dash &nbsp; <b>M</b> mapa</div>
   </div>
   <div id="pausebox" class="overlay hidden"><h2>Pausa</h2><div id="pausems"></div><button class="btn" id="resume">Seguir</button><button class="btn alt" id="quit">Salir al men&uacute;</button></div>
   <div id="end" class="overlay hidden"><h2 id="endtitle"></h2><p id="endtext"></p><button class="btn" id="again">Jugar de nuevo</button></div>
@@ -217,6 +238,8 @@ body:has(#touch:not(.hidden)) #mm:not(.panel){border-width:calc(var(--px)*.25);b
 <div id="touch" class="hidden">
   <div id="stickzone"><div id="stick"><div id="knob"></div></div></div>
   <div id="pads">
+    <button id="bW" class="hidden" aria-label="Cambiar arma"><svg viewBox="0 0 24 24"><path fill="#fff" d="M19.5 2.5 21.5 4.5 10 16l-2-2L19.5 2.5zM6.2 13.8l4 4-1.4 1.4-1.3-1.3-2.1 2.1-1.4-1.4 2.1-2.1-1.3-1.3z"/></svg></button>
+    <button id="bD" class="hidden" aria-label="Salto rápido"><svg viewBox="0 0 24 24"><path fill="#fff" d="M13 2 4 14h6l-1 8 11-12h-6z"/></svg></button>
     <button id="bC" aria-label="Interactuar"><svg viewBox="0 0 24 24"><path fill="#fff" d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></button>
     <button id="bB" aria-label="Escudo"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z"/></svg></button>
     <button id="bA" aria-label="Espada"><svg viewBox="0 0 24 24"><path fill="#fff" d="M19.5 2.5 21.5 4.5 10 16l-2-2L19.5 2.5zM6.2 13.8l4 4-1.4 1.4-1.3-1.3-2.1 2.1-1.4-1.4 2.1-2.1-1.3-1.3z"/></svg></button>
@@ -261,6 +284,7 @@ const ZOOM_PLAY = 0.55, ZOOM_TALK = 0.68;     // how much closer the camera sits
 const EDGE = 0.8;                              // how far into a screen Pip walks before it becomes the current one (hysteresis)
 const CHUNK = 5;                                // the static scenery is merged in blocks of this many tiles, so what the camera cannot see is culled
 const TAU = Math.PI * 2, EPS = 1e-3;
+const MUESTRA_ON = new URLSearchParams(location.search).has('muestra');   // galería de piezas: ?muestra
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1855,6 +1879,7 @@ function buildCasaPip() {
   papel.rotation.y = 0.3; papel.position.set(-0.4, 0.805, 0.68); root.add(papel);
   // Pip parado al lado de la mesa
   const pip = buildHero(); pip.root.position.set(1.75, 0, 0.4); pip.root.rotation.y = -1.54; root.add(pip.root);
+  root.userData.parts = { pip, espada, escudo, nota, papel, shaft, luz };
   root.userData.update = (t) => idlePose(pip, t);
   return root;
 }
@@ -2002,6 +2027,32 @@ function buildArbolPienso() {
   return root;
 }
 
+// Recursos compartidos de los estados pacíficos (dormido y aureola verde), usados en el juego y en la galería.
+let Z_TEX = null;
+const AURA_RING_GEO = new THREE.TorusGeometry(0.3, 0.055, 8, 24);
+const AURA_HALO_GEO = new THREE.SphereGeometry(0.46, 16, 12);
+function spriteZ() {
+  if (!Z_TEX) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d'); g.font = 'bold 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeStyle = 'rgba(20,30,50,.65)'; g.lineWidth = 6; g.strokeText('Z', 32, 34);
+    g.fillStyle = '#eaf4ff'; g.fillText('Z', 32, 34);
+    Z_TEX = new THREE.CanvasTexture(cv); Z_TEX.colorSpace = THREE.SRGBColorSpace;
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Z_TEX, transparent: true, depthWrite: false }));
+  s.scale.setScalar(0.42);
+  return s;
+}
+function aureolaVerde() {
+  const g = new THREE.Group();
+  const anillo = new THREE.Mesh(AURA_RING_GEO, new THREE.MeshBasicMaterial({ color: 0x7dffb0 }));
+  anillo.rotation.x = Math.PI / 2; g.add(anillo);
+  const halo = new THREE.Mesh(AURA_HALO_GEO, new THREE.MeshBasicMaterial({ color: 0x4dff88, transparent: true, opacity: 0.15, depthWrite: false }));
+  halo.position.y = 0.05; g.add(halo);
+  g.userData.anillo = anillo; g.userData.halo = halo;
+  return g;
+}
+
 // ============================================================
 //  AUDIO (Web Audio API: synthesized music + sound effects)
 // ============================================================
@@ -2090,6 +2141,9 @@ const Sound = (() => {
   const seq = (notes, stepT, dur, type, vol) => notes.forEach((f, i) => tone(f, i * stepT, dur, type, vol, fx));
   const sfx = {
     swing() { noise(0, 0.14, 0.25, 2400, fx, 700); },
+    bonk() { tone(190, 0, 0.11, 'triangle', 0.28, fx, 110); noise(0, 0.05, 0.15, 700, fx); },
+    sleep() { seq([659, 523, 440], 0.09, 0.18, 'sine', 0.22); },
+    dash() { noise(0, 0.16, 0.28, 1600, fx, 3600); tone(320, 0, 0.14, 'triangle', 0.16, fx, 640); },
     hit() { tone(260, 0, 0.1, 'square', 0.25, fx, 90); noise(0, 0.07, 0.25, 1800, fx); },
     kill() { seq([520, 390, 260], 0.07, 0.12, 'square', 0.2); },
     hurt() { tone(330, 0, 0.25, 'sawtooth', 0.25, fx, 110); },
@@ -2172,7 +2226,7 @@ const SCREENS = [
     ',,,,,,,,,,,,s.......',
     '..bb....3,,,.t....t.',
     '.t...t...,,,.~~~~.r.',
-    '.........,,,.~~~~...',
+    '......p..,,,.~~~~...',
     '...t....b,,,....o.2.',
     '.b.......,,,.....t..',
     '........r,,,........'
@@ -2204,7 +2258,7 @@ const SCREENS = [
     '#.....b...,......t..',
     '#..1.....b,.........',
     '#.........,.bb......',
-    '#.........,.........',
+    '#.........,....p....',
     '#.........,...4..b.r',
     'O........c,,,,,,,,,,',
     '#........b..........',
@@ -2215,7 +2269,7 @@ const SCREENS = [
     '#............1......',
     '#...................'
   ] },
-  { id: 'F5', sx: 2, sz: 5, kind: 'forest', portal: 'desierto', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'Al este está la laguna: en la orilla hay un cofre. ¡Cuidado con los enemigos!'], map: [
+  { id: 'F5', sx: 2, sz: 5, kind: 'forest', portal: 'desierto', sign: ['Hay un cofre en la orilla. ¡Cuidado con los bichos!'], map: [
     '.........,.........#',
     '.t...tb..,..r...b.t#',
     '...1,,,,,,,,,,t...##',
@@ -2237,11 +2291,11 @@ const SCREENS = [
     '#...................', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#',
     '####################'] },
   // Optional rooms, walked around the main path: D7 and D8 on the way to D4, and the prize detour D9 -> D10 -> D12. Puzzles mixed with enemies: the gate opens by pushing blocks (D7, D9, D10), by clearing the room (D8, D11, both with clear: true) or by both (D11).
-  { id: 'D7', sx: 2, sz: 2, kind: 'dungeon', torchX: [4, 15], sign: ['Empuja los bloques hasta las placas rojas y la reja se abrirá.', 'La placa violeta reinicia el puzzle.'], map: [
+  { id: 'D7', sx: 2, sz: 2, kind: 'dungeon', torchX: [4, 15], sign: ['Empujá los bloques hasta las placas rojas y la reja se abre.', 'La placa violeta vuelve todo al principio.'], map: [
     '####################', '#..................#', '#..............1...#', '#....##......##S...#', '#....#........#....#', '#..s......B........#', '#......#....#......#',
     'G.........R........#', '#......#....#......#', '#....S...B.........#', '#....#........#....#', '#....##......##....#', '#...1...........3..#', '#..................#',
     '##########.#########'] },
-  { id: 'D8', sx: 1, sz: 2, kind: 'dungeon', torchX: [3, 16], clear: true, sign: ['Esta reja no se abre con bloques:', 'vence a todos los enemigos de la sala.'], map: [
+  { id: 'D8', sx: 1, sz: 2, kind: 'dungeon', torchX: [3, 16], clear: true, sign: ['Esta reja no se abre con bloques:', 'vencé a todos los bichos de la sala.'], map: [
     '##########G#########', '#..................#', '#..##....##....##..#', '#..#...........3#..#', '#..................#', '#....###....###....#', '#..s.#........#....#',
     '....................', '#....#........#....#', '#....###....###....#', '#....1.......1.....#', '#..#...........3#..#', '#..##....##....##..#', '#..................#',
     '####################'] },
@@ -2327,7 +2381,7 @@ for (const d of SCREENS) {
 }
 // La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
 const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
-const SOLID_CH = new Set('#~trhfbGDcsBMNOTLwlmoujO'.split(''));   // O: portal, j: mojón
+const SOLID_CH = new Set('#~trhfbGDcsBMNOTLwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso
 // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
 const CRUCES = [
   { de: 'F1', x: 10, z: 1, a: 'D1', tx: 10, tz: 13, portal: true, p: 0.9 },   // portal norte: del acantilado a la puerta del templo
@@ -2351,7 +2405,8 @@ const NPCS = {
     after() {
       const p = S.p, f = S.flags;
       if (f.quest && !f.encargoDone && p.coins >= 30) { p.coins -= 30; p.maxHp += 2; p.hp = p.maxHp; f.encargoDone = true; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); }   // encargo: 30 monedas por un contenedor
-      if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; p.blade.color.set(0x9fe8ff); sfx.key(); toast('¡Espada mejorada!'); }
+      if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; applyBlade(); sfx.key(); toast('¡Espada mejorada!'); }
+      else if (p.lvl === 2 && f.ambar && p.coins >= 60) { p.coins -= 60; p.lvl = 3; applyBlade(); sfx.key(); toast('¡Espada mejorada al máximo!'); }
     } },
   O: { name: 'Odo', roam: 1.0, top: 0x4c9a2a, hair: 0xd9a441, acc: 0xf08c2e, hat: 'cap', pack: true,
     after() {
@@ -2362,38 +2417,43 @@ const NPCS = {
       if (n) { p.maxHp += 2 * n; p.hp = p.maxHp; sfx.heart(); toast(n > 1 ? '¡Obtuviste dos contenedores de corazón!' : '¡Obtuviste un contenedor de corazón!'); }
     } },
   T: { name: 'Tomás', roam: 0.8, top: 0x3f7d4f, bottom: 0x4a3b2a, hair: 0x5a3b22, acc: 0xd9a441, hat: 'cap', pack: true,
-    after() { const f = S.flags; if (f.quest && !f.tomas) f.tomas = true; } },
+    after() { const f = S.flags; if (!f.garrote) { f.garrote = true; sfx.key(); toast('¡Recibiste el garrote! Cambiá con Q o el botón.'); updateHUD(); } if (f.quest && !f.tomas) f.tomas = true; } },
   L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
     after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
   mila: { name: 'Mila', still: true, top: 0x7c5cbf, bottom: 0x4a3b2a, hair: 0x2b1d14, acc: 0xffd23c, hat: 'bandana', apron: true, skin: 0xe8b98c, after: openShop },   // the vendor: not a map tile, she stands at the stall
 };
 const TALK = {
-  M() { return S.flags.quest
-    ? ['El portal verde está al norte. ¡Andá con cuidado!']
-    : ['¡Pip! La fuente se apagó.', 'Tiene cuatro gemas, y cada una la cuida un Guardián.', 'Los Guardianes se despertaron de muy mal humor.', 'Con las cuatro gemas, la fuente va a estar entera.', 'Empezá por el portal verde, al norte. ¡Yo lo abro!']; },
+  M() {
+    if (gemasEncendidas().length >= REGION_ORDER.length) return ['¡La fuente está entera! Mirá… ¡algo se está abriendo!'];
+    if (S.flags.bossDead) return ['¡La primera gema! Ahora se abren los otros portales.', 'Podés ir por donde quieras.'];
+    return S.flags.quest
+      ? ['El portal verde está al norte. ¡Andá con cuidado!']
+      : ['¡Pip! La fuente se apagó.', 'Tiene cuatro gemas, y cada una la cuida un Guardián.', 'Los Guardianes se despertaron de muy mal humor.', 'Con las cuatro gemas, la fuente va a estar entera.', 'Empezá por el portal verde, al norte. ¡Yo lo abro!'];
+  },
   N() { const p = S.p, f = S.flags;
-    if (f.quest && !f.encargoDone) {   // encargo: 30 monedas por un contenedor de corazón
+    if (f.quest && !f.encargoDone) {   // encargo: 30 monedas por un corazón
       const lines = p.coins >= 30
-        ? ['¡Treinta monedas! Justo lo que andaba buscando. No te muevas...', '¡Listo! Este contenedor de corazón es tuyo: vas a aguantar más golpes.']
-        : ['Estoy juntando monedas para un encargo, y vos tenés con qué ganártelas.', `Traeme 30 monedas y te doy un contenedor de corazón. Llevás ${p.coins}.`];
-      if (p.lvl < 2 && p.coins >= (p.coins >= 30 ? 55 : 25)) lines.push('Y de paso te afilo la espada: tu hoja va a morder el doble de profundo.');
+        ? ['¡Genial! Este corazón es para vos.']
+        : [`Estoy juntando monedas. Traeme 30 y te doy un corazón. Tenés ${p.coins}.`];
+      const rem = p.coins >= 30 ? p.coins - 30 : p.coins;
+      if (p.lvl < 2 && rem >= 25) lines.push('Por 25 monedas te afilo la espada. ¡Va a pegar el doble!', '¡Mirá cómo brilla!');
+      else if (p.lvl === 2 && f.ambar && rem >= 60) lines.push('Con ámbar de la pirámide y 60 monedas, queda mejor todavía.', '¡Mirá cómo brilla!');
       return lines;
     }
-    return p.lvl >= 2 ? ['Ese filo aguantará. Dale un buen pinchazo al Rey del Hollow de mi parte.']
-    : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
-    : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
-  T() { const f = S.flags; return f.quest
-    ? ['El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas.', 'Al norte, pegado al cerro, está el portal verde. Ya podés cruzarlo.']
-    : ['El portal del norte está apagado: nadie puede pasar.', 'La Anciana Marla sabe cómo abrirlo. Preguntale a ella.']; },
-  L() { const f = S.flags; return f.tomas
-    ? ['Bruna anda buscando monedas para algo que no quiere contar. Si tenés unas de sobra, capaz te conviene ayudarla.', 'Es la única de la aldea que te da algo a cambio.']
-    : ['¡Qué día hermoso! El bosque siempre está más verde después de la lluvia.']; },
-  mila() { return ['¡Hola, Pip! En mi puesto tengo ropa de colores, sombreros y una capa. Los colores valen 5 monedas, los sombreros 10 y la capa 15.', 'Lo que ya compraste lo podés volver a usar cuando quieras.']; },
-  O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Seis bellotas doradas, y el bosque vuelve a estar a salvo! ¡Eres una maravilla, Pip!']
-    : !f.odo1 && p.acorns >= 6 ? ['¡¿Las seis de una vez?! Nunca había visto tal botín. ¡Toma mis dos contenedores de corazón!']
-    : f.odo1 && p.acorns >= 6 ? ['¡¿Las seis?! Nunca había visto tal botín. ¡Toma mi último contenedor de corazón!']
-    : p.acorns >= 3 ? ['¡Tres bellotas doradas! Qué maravilla. Aquí tienes un contenedor de corazón, como te prometí.']
-    : ['¡Soy Odo y colecciono bellotas doradas! El bosque esconde seis.', `Tráeme tres y te cambio un contenedor de corazón. Tienes ${p.acorns}.`]; },
+    if (p.lvl < 2) return p.coins >= 25 ? ['Por 25 monedas te afilo la espada. ¡Va a pegar el doble!', '¡Mirá cómo brilla!'] : ['Por 25 monedas te afilo la espada. ¡Va a pegar el doble!'];
+    if (p.lvl === 2) return f.ambar && p.coins >= 60 ? ['Con ámbar de la pirámide y 60 monedas, queda mejor todavía.', '¡Mirá cómo brilla!'] : ['Con ámbar de la pirámide y 60 monedas, queda mejor todavía.'];
+    return ['¡Mirá cómo brilla!']; },
+  T() { return S.flags.garrote
+    ? ['Cambiá entre espada y garrote cuando quieras.', 'Si hacés amigos a muchos, el Guardián va a querer charlar.']
+    : ['Tomá este garrote. No lastima: hace dormir.', 'Si le das comida a un dormido, se despierta contento.', 'Y ya no te va a atacar. ¡Es tu amigo!']; },
+  L() { return ['Mila vende comida para los bichos.', 'También crece en los árboles de pienso.']; },
+  mila() { return ['¡Hola, Pip! Tengo ropa y comida para bichos.', 'La ropa con candado se abre cuando vencés a un Guardián.']; },
+  O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Las seis! Sos increíble, Pip.']
+    : !f.odo1 && p.acorns >= 6 ? ['¡Tres bellotas! Tomá tu corazón.', '¡Las seis! Sos increíble, Pip.']
+    : f.odo1 && p.acorns >= 6 ? ['¡Las seis! Sos increíble, Pip.']
+    : !f.odo1 && p.acorns >= 3 ? ['¡Tres bellotas! Tomá tu corazón.']
+    : f.odo1 ? ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme las que faltan y te doy otro corazón. Tenés ${p.acorns}.`]
+    : ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme tres y te doy un corazón. Tenés ${p.acorns}.`]; },
 };
 
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);
@@ -2993,6 +3053,20 @@ const POOL_MAT = new THREE.MeshBasicMaterial({ map: GLOW_TEX, color: 0xb0561a, t
 //  WORLD 6/6: armado de cada pantalla y del decorado de alrededor
 // ============================================================
 
+function syncFountain(scr) {   // enciende o apaga las cuatro gemas de la fuente según los guardianes vencidos
+  const list = scr ? [scr] : (S ? S.screens : []), enc = S ? gemasEncendidas() : [];
+  for (const s of list) {
+    const g = s.fountain && s.fountain.gems; if (!g) continue;
+    for (const k of REGION_ORDER) {
+      const m = g[k]; if (!m) continue;
+      const on = enc.includes(k), col = on ? REGION_COLORS[k] : GEM_OFF;
+      m.material.color.setHex(col); m.material.roughness = on ? 0.15 : 0.5;
+      m.material.emissive.setHex(on ? col : 0x000000); m.material.emissiveIntensity = on ? 0.9 : 0;
+      m.userData.on = on;
+    }
+  }
+}
+
 function buildScreen(def, idx) {
   const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
@@ -3081,6 +3155,15 @@ function buildScreen(def, idx) {
       case 'm': addCrates(B, lx, lz, rnd); break;
       case 'l': addLamp(B, lx, lz); break;
       case 'o': addStump(B, lx, lz, rnd); break;
+      case 'p': {
+        const m = put(buildArbolPienso()), fruits = new THREE.Group();
+        for (const [fx, fy, fz] of [[-0.42, 1.28, 0.35], [0.38, 1.32, 0.28], [0.02, 1.48, 0.56]]) {
+          const d = new THREE.Mesh(GEO.sph, pmat(0xd99b2e)); d.position.set(fx, fy, fz); d.scale.setScalar(0.11); fruits.add(d);
+        }
+        m.add(fruits);
+        scr.interact.push({ kind: 'piensoTree', x: wx, z: wz, open: false, mesh: m, fruits, label: 'Recoger' });
+        break;
+      }
       case 'M': case 'N': case 'O': case 'T': case 'L': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
         if (ch === 'O' && def.portal) {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia dentro de la pantalla
           const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
@@ -3123,7 +3206,10 @@ function buildScreen(def, idx) {
     scr.fountains.push({ x: scr.ox + cx, z: scr.oz + cz, tiles: us.length });
     const jet = new THREE.Mesh(GEO.cyl, JET_MAT); jet.position.set(0, 1.2, 0); jet.scale.set(0.08, 0.55, 0.08); g.add(jet);
     const drops = [0, 1, 2, 3].map(() => { const d = new THREE.Mesh(GEO.sph, JET_MAT); d.scale.setScalar(0.065); d.position.set(0, 1.2, 0); g.add(d); return d; });
-    scr.fountain = { jet, drops, x: 0, z: 0 };   // jet and drops live in the scaled group, so the animation stays in the piece's own units
+    const gpos = [[0, -0.72], [0.72, 0], [-0.72, 0], [0, 0.72]], gems = {};   // las cuatro gemas sobre el pretil: norte, este, oeste, sur
+    REGION_ORDER.forEach((n, i) => { const gm = gem(null, 0.9); gm.position.set(gpos[i][0], 0.56, gpos[i][1]); gm.scale.setScalar(2.2); g.add(gm); gems[n] = gm; });
+    scr.fountain = { jet, drops, gems, x: 0, z: 0 };   // jet, drops and gems live in the scaled group, so the animation stays in the piece's own units
+    syncFountain(scr);
   }
   scr.group.add(B.buildChunks(CHUNK));
   if (HB.parts.length) scr.group.add(HB.buildChunks(CHUNK, HOUSE_MAT));
@@ -3226,7 +3312,7 @@ function buildOutskirts() {
 //  GAME STATE & LOGIC
 // ============================================================
 const world = new THREE.Group(); scene.add(world);
-const SPEED = 4.3, ATK_DUR = 0.24, ATK_CD = 0.3;
+const SPEED = 4.3, ATK_DUR = 0.24, ATK_CD = 0.3, DASH_DUR = 0.2, DASH_SPEED = 15, DASH_CD = 0.8, PIENSO_MAX = 20, SLEEP_DUR = 6, EAT_DUR = 1.1;
 let S = null, hudKey = '';
 
 const fadeEl = document.createElement('div');   // black curtain for the crossing between zones
@@ -3262,9 +3348,9 @@ function updateFx(dt) {
 
 // ---- regiones: solo se arma la región en la que está Pip; al salir se suelta y se guarda su estado ----
 let regionMs = 0;   // cuánto tardó en armarse la región actual (se muestra en la pausa)
-const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT]);   // lo cacheado y compartido: no se libera al soltar una región
+const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT, AURA_RING_GEO, AURA_HALO_GEO]);   // lo cacheado y compartido: no se libera al soltar una región
 const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías y materiales que se crean después de arrancar
-  if (SHARED_RES.has(r) || r === GLINT_MAT) return true;
+  if (SHARED_RES.has(r) || r === GLINT_MAT || (Z_TEX && r === Z_TEX)) return true;
   for (const g of PART_GEOS.values()) if (g === r) return true;
   for (const m of pmats.values()) if (m === r) return true;
   for (const t of SWIRL_TEX.values()) if (t === r) return true;
@@ -3275,13 +3361,15 @@ function regionState() {   // lo que se conserva de la región armada al soltarl
   for (const s of S.screens) {
     for (const c of s.chests) if (c.open) st.chests.push(tileId(s, c.x, c.z));
     if (s.doors.some(d => d.open)) st.doors.push(s.id);
-    if (s.portal && s.portal.open) st.seal = true;   // el sello del guardado viejo es el portal norte abierto
+    if (s.portal && s.portal.region === 'selva' && s.portal.open) st.seal = true;   // el sello del guardado viejo es el portal norte abierto
     if (s.solved) st.gates.push(s.id);
     if (s.blocks.length) st.blocks[s.id] = s.blocks.map(b => [b.x, b.z]);
     for (const b of s.bushes.values()) st.bushes.push(tileId(s, b.x, b.z));
     for (const it of s.items) if (!it.perm) st.items.push([s.id, it.kind, it.x, it.z]);   // monedas y corazones sueltos: no se pierden al cruzar
   }
+  st.pacified = S.pacified.filter(id => regionOf(id.split(':')[0]) === S.region.id);
   st.dead = S.dead.filter(id => regionOf(id.split(':')[0]) === S.region.id);   // los enemigos muertos en esta región
+  st.ofrenda = !!S.ofrenda[S.region.id];
   return st;
 }
 function dropRegion() {   // saca de la escena la región armada y libera sus geometrías, materiales y texturas propias
@@ -3321,11 +3409,11 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [],
-        shake: 0, hitstop: 0, grace: 0, fade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
+        shake: 0, hitstop: 0, grace: 0, fade: null, fadeIn: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], pacified: [], ofrenda: {}, p: null, cam: { x: 0, z: 0, snap: true } };
   armRegion('centro');
   const h = buildHero();
-  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
-          atk: 0, atkHit: false, atkCd: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
+  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, pienso: 0, weapon: 'sword', club: null, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
+          atk: 0, atkHit: false, atkCd: 0, dash: 0, dashCd: 0, dashDir: Math.PI, dashFx: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
   h.root.position.set(S.p.x, 0, S.p.z); h.root.rotation.y = S.p.dir;
@@ -3372,12 +3460,18 @@ const LOOKS = Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, { sk
 const LOOK_T = 0.6;   // seconds of light/background cross-fade between zones
 function populate(s) {   // comes into view: fresh enemies, and the king if he is still alive
   s.populated = true;
-  for (const sp of s.spawns) if (!S.dead.includes(sp.id)) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z, false, sp));   // killed ones never come back
+  for (const sp of s.spawns) {
+    sp.left = 0; sp.killed = false;
+    if (S.dead.includes(sp.id)) continue;   // killed ones never come back
+    const e = makeEnemy(s, sp.type, sp.x, sp.z, false, sp);
+    if (S.pacified.includes(sp.id)) pacifyEnemy(e, true);
+    s.enemies.push(e);
+  }
   if (bossAlive(s)) s.boss = BOSSES[s.bossKind].make(s);
 }
 function depopulate(s) {   // left behind: everything comes back fresh the next time it is in view
   s.populated = false;
-  for (const e of s.enemies) { s.group.remove(e.root); for (const m of e.mats) m.dispose(); }
+  for (const e of s.enemies) freeEnemy(e);
   s.enemies.length = 0;
   if (s.boss) { s.group.remove(s.boss.root); for (const m of s.boss.mats) m.dispose(); world.remove(s.boss.mark); s.boss.mark.material.dispose(); s.boss = null; }
 }
@@ -3410,7 +3504,8 @@ function enterScreen(scr, instant) {
   S.toque = false;   // el aviso de un portal no se repite al cambiar de pantalla
   if (!S.visited.includes(scr.id)) S.visited.push(scr.id);   // las pantallas visitadas (el minimapa)
   if (old) {   // the living stay where they were; the dead stay dead while the screen is still a neighbour
-    old.enemies = old.enemies.filter(e => { if (!e.dead) return true; old.group.remove(e.root); for (const m of e.mats) m.dispose(); return false; });
+    for (const e of old.enemies) if (!e.dead && e.peace === 'eat') pacifyEnemy(e, false);
+    old.enemies = old.enemies.filter(e => { if (!e.dead) return true; freeEnemy(e); return false; });
     old.items = old.items.filter(it => { if (!it.perm) old.group.remove(it.mesh); return it.perm; });
   }
   for (const q of S.proj) world.remove(q.mesh);
@@ -3458,10 +3553,47 @@ function updateItems(dt) {
 }
 
 // ---- player ----
+const SVG_ESPADA = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M19.5 2.5 21.5 4.5 10 16l-2-2L19.5 2.5zM6.2 13.8l4 4-1.4 1.4-1.3-1.3-2.1 2.1-1.4-1.4 2.1-2.1-1.3-1.3z"/></svg>';
+const SVG_GARROTE = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M16.4 2.4c2.4 0 4.3 1.9 4.3 4.2 0 1.9-1.3 3.5-3 3.9l-8.2 8.5-3-2.9 8.6-8.5c.4-1.8 2-3.2 3.9-3.2z"/></svg>';
+function applyBlade() { S.p.blade.color.set(S.p.lvl >= 3 ? 0xffc93c : S.p.lvl >= 2 ? 0x9fe8ff : 0xe8eef5); }
+function setWeapon(w) {
+  const p = S.p, next = (w === 'club' && S.flags.garrote) ? 'club' : 'sword';
+  p.weapon = next;
+  if (next === 'club' && !p.club) ponerGarrote(p);
+  p.sword.visible = next !== 'club';
+  if (p.club) p.club.visible = next === 'club';
+}
+function toggleWeapon() {
+  if (!S || S.mode !== 'play' || !S.flags.garrote) return;
+  setWeapon(S.p.weapon === 'club' ? 'sword' : 'club');
+  sfx.click(); updateHUD(); saveGame();
+}
 function updatePlayer(dt) {
   const p = S.p;
   p.inv = Math.max(0, p.inv - dt); p.atkCd = Math.max(0, p.atkCd - dt); p.flash = Math.max(0, p.flash - dt);
+  if (p.dash <= 0) p.dashCd = Math.max(0, p.dashCd - dt);
+  if (p.atk <= 0 && p.dash <= 0 && pressed.has('swap')) toggleWeapon();
   const moving = input.mx !== 0 || input.mz !== 0;
+  if (p.dash <= 0 && S.flags.bossDead && pressed.has('dash') && p.dashCd <= 0 && p.atk <= 0) {
+    if (moving) p.dir = Math.atan2(input.mx, input.mz);
+    p.dash = DASH_DUR; p.dashCd = DASH_CD; p.dashDir = p.dir; p.dashFx = 0;
+    p.blocking = false; p.pushT = 0; p.kx = p.kz = 0;
+    sfx.dash(); ringFx(p.x, p.z, 0.85, 0x9fe8ff); burst(p.x, 0.35, p.z, 0xeaf9ff, 6, 2.2);
+  }
+  if (p.dash > 0) {   // 3 casillas en 0,2 s; sin daño, no atraviesa sólidos ni empuja bloques
+    const stepDt = Math.min(dt, p.dash);
+    p.dash = Math.max(0, p.dash - dt);
+    p.blocking = false; p.moving = true; p.pushT = 0;
+    p.blk = lerp(p.blk, 0, 1 - Math.exp(-18 * dt));
+    const dx = Math.sin(p.dashDir) * DASH_SPEED * stepDt, dz = Math.cos(p.dashDir) * DASH_SPEED * stepDt;
+    const steps = Math.max(1, Math.ceil(hyp(dx, dz) / 0.2));
+    for (let i = 0; i < steps; i++) moveEnt(p, dx / steps, dz / steps);
+    p.x = clamp(p.x, 0.3, GW - 0.3); p.z = clamp(p.z, 0.3, GH - 0.3);
+    if ((p.dashFx -= dt) <= 0) { p.dashFx = 0.045; burst(p.x, 0.3, p.z, 0xdff6ff, 1, 0.9); }
+    p.root.position.set(p.x, 0, p.z);
+    p.root.rotation.y = turn(p.root.rotation.y, p.dashDir, dt * 30);
+    return;
+  }
   p.blocking = input.block && p.atk <= 0;
   p.blk = lerp(p.blk, p.blocking ? 1 : 0, 1 - Math.exp(-18 * dt));
   if (p.atk > 0) {
@@ -3495,16 +3627,16 @@ function animatePlayer(dt) {
   p.legL.rotation.x = sw * 0.95; p.legR.rotation.x = -sw * 0.95;
   // body: bob on each step, breathe when idle, lean into the run, crouch behind the shield
   p.body.position.y = Math.abs(Math.sin(p.walk)) * 0.06 * p.run + br * 0.012 * idle - p.blk * 0.04;
-  p.body.rotation.x = p.run * 0.14 - p.blk * 0.1;
+  p.body.rotation.x = p.dash > 0 ? 0.42 : p.run * 0.14 - p.blk * 0.1;
   p.body.rotation.z = sw * 0.05;
-  p.body.scale.y = 1 - br * 0.02 * idle;
+  p.body.scale.y = p.dash > 0 ? 0.9 : 1 - br * 0.02 * idle;
   // head counter-bobs, looks around when idle, blinks now and then
   p.head.rotation.x = -p.run * 0.08 + br * 0.03 * idle;
   p.head.rotation.y = Math.sin(t * 0.7) * 0.25 * idle;
   p.head.rotation.z = -sw * 0.04;
   p.eyes.scale.y = lerp(p.eyes.scale.y, t % 3.4 < 0.12 ? 0.15 : 1, 1 - Math.exp(-40 * dt));
-  for (let i = 0; i < 2; i++) p.tails[i].rotation.x = 0.18 + p.run * 0.85 + Math.sin(t * 5 + i * 1.3) * (0.06 + p.run * 0.14);   // scarf trails behind
-  p.cape.rotation.x = 0.2 + p.run * 0.9 + Math.sin(t * 4.5) * (0.05 + p.run * 0.14);   // the cape lifts a little more than the tails, so they stay between it and the back
+  for (let i = 0; i < 2; i++) p.tails[i].rotation.x = p.dash > 0 ? 1.35 : 0.18 + p.run * 0.85 + Math.sin(t * 5 + i * 1.3) * (0.06 + p.run * 0.14);   // scarf trails behind
+  p.cape.rotation.x = p.dash > 0 ? 1.4 : 0.2 + p.run * 0.9 + Math.sin(t * 4.5) * (0.05 + p.run * 0.14);   // the cape lifts a little more than the tails, so they stay between it and the back
   p.armL.rotation.x = -sw * 0.7 - p.blk * 0.9; p.armL.rotation.z = -0.14 - p.blk * 0.25;
 
   if (atk) {   // short wind-up, then a fast eased sweep from right to left; the torso follows the blade
@@ -3525,12 +3657,14 @@ function animatePlayer(dt) {
   }
   p.shield.position.set(lerp(-0.28, 0, p.blk), lerp(0.45, 0.52, p.blk) + br * 0.01 * idle, lerp(0.1, 0.36, p.blk));
   p.shield.rotation.y = lerp(-1.0, 0, p.blk); p.shield.rotation.z = sw * 0.12; p.shield.scale.setScalar(lerp(1, 1.3, p.blk));
+  if (p.club) p.club.userData.swing.rotation.x = p.sword.rotation.x;
+  p.slash.material.color.setHex(p.weapon === 'club' ? 0xffd28a : 0xffffff);
   p.root.visible = !(p.inv > 0 && p.flash <= 0 && Math.floor(t * 18) % 2 === 0);
-  glow(p.mats, p.flash > 0 ? 0xff4040 : 0x000000, p.flash > 0 ? 0.8 : 0);
+  glow(p.mats, p.flash > 0 ? 0xff4040 : p.dash > 0 ? 0x8fd8ff : 0x000000, p.flash > 0 ? 0.8 : p.dash > 0 ? 0.45 : 0);
 }
 function hurtPlayer(dmg, sx, sz, unblockable) {
   const p = S.p;
-  if (p.inv > 0 || p.dead || S.mode !== 'play' || S.grace > 0) return 'none';   // grace: just crossed into a screen
+  if (p.inv > 0 || p.dash > 0 || p.dead || S.mode !== 'play' || S.grace > 0) return 'none';   // grace: just crossed into a screen; dash: invulnerable
   const dx = p.x - sx, dz = p.z - sz, d = hyp(dx, dz) || 1;
   if (!unblockable && p.blocking && (-(dx * Math.sin(p.dir) + dz * Math.cos(p.dir))) / d > 0.2) {   // shield faces the source
     p.kx = dx / d * 4; p.kz = dz / d * 4; sfx.clang(); burst(p.x - dx / d * 0.4, 0.5, p.z - dz / d * 0.4, 0xffffff, 5, 2.5);
@@ -3542,18 +3676,18 @@ function hurtPlayer(dmg, sx, sz, unblockable) {
   return 'hit';
 }
 function swordHit() {
-  const p = S.p, scr = S.screen, fx = Math.sin(p.dir), fz = Math.cos(p.dir), R = 1.5;
+  const p = S.p, scr = S.screen, fx = Math.sin(p.dir), fz = Math.cos(p.dir), R = 1.5, club = p.weapon === 'club';
   const reach = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); return d < R + r && (d < 0.7 || (dx * fx + dz * fz) / d > 0.3); };
   let any = false;
   for (const s of S.screens) if (s.group.visible) for (const e of [...s.enemies]) {   // a copy: the swing that splits a spider must not hit its spiderlings
-    if (e.dead || !reach(e.x, e.z, e.r)) continue;
-    any = true;
-    damageEnemy(e, p.lvl, e.x - p.x, e.z - p.z, false);
+    if (e.dead || e.peace === 'pacified' || e.peace === 'eat' || !reach(e.x, e.z, e.r)) continue;
+    if (club) { if (e.peace !== 'sleep') { any = true; sleepHitEnemy(e, e.x - p.x, e.z - p.z); } }
+    else { any = true; damageEnemy(e, p.lvl, e.x - p.x, e.z - p.z, false); }
   }
   const b = scr.boss;   // the boss lives in scr.boss, not in the enemy list
   if (b && !b.dead && reach(b.x, b.z, b.r)) {
     any = true;
-    if (b.vuln) b.hit(p.lvl); else { sfx.tink(); burst(b.x - fx * 0.9, 0.7, b.z - fz * 0.9, 0xffffff, 4, 2); }
+    if (b.vuln) b.hit(club ? 1 : p.lvl); else { sfx.tink(); burst(b.x - fx * 0.9, 0.7, b.z - fz * 0.9, 0xffffff, 4, 2); }
   }
   for (const s of S.screens) if (s.group.visible) for (let gz = Math.floor(p.z - 2) - s.oz; gz <= Math.floor(p.z + 2) - s.oz; gz++) for (let gx = Math.floor(p.x - 2) - s.ox; gx <= Math.floor(p.x + 2) - s.ox; gx++) {
     const gi = (s.oz + gz) * GW + s.ox + gx;   // bushes on either side of an open border can be cut
@@ -3572,7 +3706,7 @@ function cutBush(scr, gi) {
 // ---- push-block puzzle ----
 function updatePush(dt) {
   const p = S.p, fx = Math.round(Math.sin(p.dir)), fz = Math.round(Math.cos(p.dir));
-  if (!(p.moving && (fx === 0 || fz === 0) && !p.blocking)) { p.pushT = 0; return; }
+  if (!(p.moving && (fx === 0 || fz === 0) && !p.blocking && p.dash <= 0)) { p.pushT = 0; return; }
   const ax = p.x + fx * 0.06, az = p.z + fz * 0.06;
   for (const b of S.screen.blocks) {
     if (Math.abs(ax - b.x) < p.r + b.hx && Math.abs(az - b.z) < p.r + b.hz) {
@@ -3595,7 +3729,7 @@ function pushBlock(b, fx, fz) {
   sfx.push(); checkSwitches(scr);
 }
 function checkSwitches(scr) {
-  let all = !scr.clear || scr.spawns.every(sp => S.dead.includes(sp.id));   // `clear: true` rooms also want every enemy of the room dead (dead ones never come back)
+  let all = !scr.clear || scr.spawns.every(sp => S.dead.includes(sp.id) || S.pacified.includes(sp.id));   // `clear: true` rooms also want every enemy of the room dead or pacified
   for (const s of scr.switches) {
     const on = scr.blocks.some(b => Math.floor(b.x) === s.gx && Math.floor(b.z) === s.gz);
     if (on !== s.pressed) { s.pressed = on; s.mesh.material.color.set(on ? 0x4cd964 : 0xe5484d); s.mesh.position.y = on ? 0.02 : 0.04; sfx.click(); }
@@ -3633,23 +3767,126 @@ const ENEMY_TYPES = {
   6: { build: buildSpider, update: updSpider, r: 0.46, hp: 2, miniR: 0.24, split: true },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
+const GUARDIAN_REGIONS = {
+  norte: { name: 'la selva', bossFlag: 'bossDead', pacFlag: 'pacificoSelva', pacItems: ['corona-hojas', 'capa-hojas'] },
+  este:  { name: 'el desierto', bossFlag: 'escorpionDead', pacFlag: 'pacificoDesierto', pacItems: ['tocado-plumas', 'capa-bordada'] },
+  oeste: { name: 'la nieve', bossFlag: 'osoDead', pacFlag: 'pacificoNieve', pacItems: ['capucha-astas', 'capa-celeste'] },
+  sur:   { name: 'la costa', bossFlag: 'cangrejoDead', pacFlag: 'pacificoCosta', pacItems: ['diadema-coral', 'capa-agua'] },
+};
+function regionEnemyTotal(rid) {   // total de spawns de enemigos en los mapas de la región (jefes e invocados no cuentan)
+  const r = REGIONS[rid]; if (!r) return 0;
+  let n = 0;
+  for (const d of r.screens) for (const row of d.map) for (let i = 0; i < row.length; i++) if (ENEMY_CH.has(row[i])) n++;
+  return n;
+}
+function regionDeadIds(rid) { return S.dead.filter(id => regionOf(id.split(':')[0]) === rid); }
+function regionPacifiedIds(rid) { return S.pacified.filter(id => regionOf(id.split(':')[0]) === rid); }
+function regionPeaceReady(rid) {   // 0 enemigos vencidos en la región y al menos la mitad pacificados
+  const total = regionEnemyTotal(rid);
+  return total > 0 && regionDeadIds(rid).length === 0 && regionPacifiedIds(rid).length >= Math.ceil(total / 2);
+}
+function grantPacifico(rid) {   // marca la región como cerrada por la vía pacífica y entrega su prenda exclusiva
+  const g = GUARDIAN_REGIONS[rid]; if (!g) return;
+  S.flags[g.pacFlag] = true; S.flags.pacifico = true;
+  for (const id of g.pacItems) if (!S.p.owned.includes(id)) S.p.owned.push(id);
+}
 function makeEnemy(scr, type, x, z, mini, sp) {   // sp = the map spawn it came from (null for the king's summons): a killed spawn stays dead
-  const t = ENEMY_TYPES[type], m = t.build(mini);
-  const e = { ...m, type, mini: !!mini, sp: sp || null, scr, x, z, r: mini ? t.miniR : t.r, hp: mini ? 1 : t.hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
+  const t = ENEMY_TYPES[type], m = t.build(mini), hp = mini ? 1 : t.hp;
+  const e = { ...m, type, mini: !!mini, sp: sp || null, scr, x, z, r: mini ? t.miniR : t.r, hp, maxHp: hp, sleepHp: hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', peace: 'hostile', sleepT: 0, eatT: 0, zSprite: null, cuenco: null, aura: null, t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
   m.root.position.set(x - scr.ox, 0, z - scr.oz); m.root.rotation.y = e.dir; scr.group.add(m.root);
   return e;
 }
+function clearPeaceExtras(e) {
+  for (const k of ['zSprite', 'cuenco', 'aura']) {
+    const o = e[k]; if (!o) continue;
+    e.root.remove(o);
+    o.traverse(n => {
+      if (n.geometry && !sharedRes(n.geometry)) n.geometry.dispose();
+      for (const m of n.material ? (Array.isArray(n.material) ? n.material : [n.material]) : []) if (!sharedRes(m)) { if (m.map && !sharedRes(m.map)) m.map.dispose(); m.dispose(); }
+    });
+    e[k] = null;
+  }
+}
+function freeEnemy(e) {
+  clearPeaceExtras(e);
+  e.scr.group.remove(e.root);
+  for (const m of e.mats) m.dispose();
+}
+function sleepHitEnemy(e, nx, nz) {
+  if (e.flash > 0 || e.dead || e.peace !== 'hostile') return;
+  const d = hyp(nx, nz) || 1, t = ENEMY_TYPES[e.type];
+  if (t.guard && t.guard(e, nx, nz)) { sfx.tink(); burst(e.x - nx / d * 0.4, 0.6, e.z - nz / d * 0.4, 0xffffff, 4, 2); return; }
+  e.sleepHp -= 1; e.flash = 0.14; sfx.bonk(); burst(e.x, 0.5, e.z, 0xdff6ff, 4, 2);
+  e.kx = nx / d * 5; e.kz = nz / d * 5;
+  if (e.sleepHp <= 0) putToSleep(e);
+}
+function putToSleep(e) {
+  clearPeaceExtras(e);
+  e.peace = 'sleep'; e.sleepT = SLEEP_DUR; e.kx = e.kz = 0; e.state = 'idle';
+  e.g.scale.setScalar(1); e.g.rotation.set(0, 0, -1.35); e.g.position.set(0, e.type === 4 ? 0.28 : 0.35, 0);
+  if (e.eyes) e.eyes.visible = false;
+  if (e.arrow) e.arrow.visible = false;
+  e.zSprite = spriteZ(); e.zSprite.position.set(0, 1.0, 0); e.root.add(e.zSprite);
+  sfx.sleep(); toast('¡Se durmió! Dale pienso antes de que despierte.');
+}
+function wakeEnemy(e, angry) {
+  clearPeaceExtras(e);
+  e.peace = 'hostile'; e.sleepHp = e.maxHp; e.sleepT = 0;
+  e.g.scale.setScalar(1); e.g.rotation.set(0, 0, 0); e.g.position.set(0, e.type === 4 ? 0.85 : 0, 0);
+  if (e.eyes) e.eyes.visible = true;
+  if (angry) { e.flash = 0.25; sfx.windup(); burst(e.x, 0.65, e.z, 0xff5c5c, 6, 2.5); }
+}
+function feedEnemy(e) {
+  if (!e || e.dead || e.peace !== 'sleep' || S.p.pienso <= 0) return;
+  S.p.pienso -= 1; updateHUD();
+  clearPeaceExtras(e);
+  e.peace = 'eat'; e.eatT = EAT_DUR; e.sleepT = 0;
+  e.g.scale.setScalar(1); e.g.rotation.set(0.35, 0, 0); e.g.position.set(0, 0, 0);
+  if (e.eyes) e.eyes.visible = true;
+  e.cuenco = buildCuencoPienso(); e.cuenco.scale.setScalar(0.75); e.cuenco.position.set(0, 0, e.r + 0.35);
+  e.root.add(e.cuenco);
+  sfx.acorn(); burst(e.x, 0.35, e.z, 0xd9a441, 5, 2);
+}
+function pacifyEnemy(e, fromSave) {
+  clearPeaceExtras(e);
+  e.peace = 'pacified'; e.eatT = 0; e.sleepT = 0; e.kx = e.kz = 0;
+  e.g.scale.setScalar(1); e.g.rotation.set(0, 0, 0); e.g.position.set(0, e.type === 4 ? 0.85 : 0, 0);
+  if (e.eyes) e.eyes.visible = true;
+  if (e.arrow) e.arrow.visible = false;
+  e.aura = aureolaVerde(); e.aura.position.set(0, e.type === 4 ? 1.45 : 1.15, 0); e.root.add(e.aura);
+  if (!fromSave) {
+    sfx.heart(); burst(e.x, 0.7, e.z, 0x7dffb0, 10, 3);
+    let msg = '¡Ahora es tu amigo!';
+    if (freeAt(e.x, e.z, 0.1) && Math.random() < 0.4) addItem(e.scr, 'coin', e.x, e.z);
+    if (e.sp) {
+      const rid = e.scr.region, wasReady = regionPeaceReady(rid);
+      e.sp.left = e.mini ? e.sp.left - 1 : 0;
+      if (e.sp.left <= 0) {
+        if (!e.sp.killed) { if (!S.pacified.includes(e.sp.id)) S.pacified.push(e.sp.id); }
+        else if (!S.dead.includes(e.sp.id)) S.dead.push(e.sp.id);
+      }
+      const g = GUARDIAN_REGIONS[rid];
+      if (g && !wasReady && !S.flags[g.bossFlag] && regionPeaceReady(rid)) msg = '¡Hiciste amigos en toda la región! El Guardián quiere charlar.';
+      saveGame();
+    }
+    toast(msg, msg.length > 30 ? 3.4 : 2.6);
+    if (e.scr.clear) checkSwitches(e.scr);
+  }
+}
 function damageEnemy(e, dmg, nx, nz, boss) {
   if (e.flash > 0 || e.dead) return;
+  if (!boss && (e.peace === 'pacified' || e.peace === 'eat')) return;
+  if (!boss && e.peace === 'sleep') wakeEnemy(e, false);
   const d = hyp(nx, nz) || 1, t = ENEMY_TYPES[e.type];
   if (!boss && dmg < 99 && t.guard && t.guard(e, nx, nz)) { sfx.tink(); burst(e.x - nx / d * 0.4, 0.6, e.z - nz / d * 0.4, 0xffffff, 4, 2); return; }   // bounces off the shield
   e.hp -= dmg; e.flash = 0.14; sfx.hit(); burst(e.x, 0.5, e.z, 0xffffff, 4, 2.5);
   if (!boss) { e.kx = nx / d * 7; e.kz = nz / d * 7; }
   if (e.hp <= 0) {
-    e.dead = true; e.dieT = 0.3; sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
+    e.dead = true; e.dieT = 0.3; clearPeaceExtras(e); sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
     if (!boss && freeAt(e.x, e.z, 0.1)) { const r = Math.random(); if (r < 0.4) addItem(e.scr, 'coin', e.x, e.z); else if (r < 0.65 && S.p.hp < S.p.maxHp) addItem(e.scr, 'heart', e.x, e.z); }
     if (!boss && t.split && !e.mini) splitSpider(e);
     if (e.sp) {   // the spawn counts as dead when the big spider and both spiderlings are gone; leaving with one alive brings it back whole
+      e.sp.killed = true;
       e.sp.left = e.mini ? e.sp.left - 1 : (t.split ? 2 : 0);
       if (e.sp.left <= 0 && !S.dead.includes(e.sp.id)) { S.dead.push(e.sp.id); saveGame(); }
     }
@@ -3661,22 +3898,42 @@ function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes a
   e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
   e.eyes.scale.y = (timeU.value + e.ph) % 3 < 0.12 ? 0.15 : 1;
   if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+  if (e.peace === 'pacified' && e.aura) { e.aura.rotation.y = timeU.value * 0.8; e.aura.userData.halo.scale.setScalar(1 + Math.sin(timeU.value * 2.4) * 0.08); }
 }
 function updateEnemies(dt) {
-  const scr = S.screen, p = S.p;
+  const scr = S.screen, p = S.p, now = timeU.value;
   for (let i = scr.enemies.length - 1; i >= 0; i--) {
     const e = scr.enemies[i];
     if (e.dead) {
       e.dieT -= dt; const k = Math.max(0.01, e.dieT / 0.3);
       e.g.scale.setScalar(k); e.g.rotation.y += dt * 14;
-      if (e.dieT <= 0) { scr.group.remove(e.root); for (const m of e.mats) m.dispose(); scr.enemies.splice(i, 1); }
+      if (e.dieT <= 0) { freeEnemy(e); scr.enemies.splice(i, 1); }
       continue;
     }
     e.flash = Math.max(0, e.flash - dt);
     const k = Math.exp(-9 * dt); e.kx *= k; e.kz *= k;
     e.g.position.x = 0;
     const t = ENEMY_TYPES[e.type], spin = t.spin ?? 12;
-    t.update(e, dt);
+    if (e.peace === 'sleep') {
+      moveEnt(e, e.kx * dt, e.kz * dt);
+      e.sleepT -= dt;
+      if (e.zSprite) e.zSprite.position.y = 0.98 + Math.sin(now * 2.5) * 0.08;
+      if (e.sleepT < 1.5) e.g.position.x = Math.sin(now * 40) * 0.03;
+      if (e.sleepT <= 0) wakeEnemy(e, true);
+    } else if (e.peace === 'eat') {
+      e.eatT -= dt;
+      e.g.rotation.x = 0.35 + Math.sin(now * 14) * 0.12;
+      if (e.eatT <= 0) pacifyEnemy(e, false);
+    } else if (e.peace === 'pacified') {
+      moveEnt(e, e.kx * dt, e.kz * dt);
+      if (hyp(p.x - e.x, p.z - e.z) < 4) e.dir = Math.atan2(p.x - e.x, p.z - e.z);
+      e.ph += dt * 3;
+      e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
+      if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+      if (e.aura) { e.aura.rotation.y = now * 0.8; e.aura.userData.halo.scale.setScalar(1 + Math.sin(now * 2.4) * 0.08); }
+    } else {
+      t.update(e, dt);
+    }
     const o = e.scr;   // nobody leaves its own screen, so nothing walks into the village either
     e.x = clamp(e.x, o.ox + e.r + 0.02, o.ox + SW - e.r - 0.02); e.z = clamp(e.z, o.oz + e.r + 0.02, o.oz + SH - e.r - 0.02);
     e.root.position.set(e.x - scr.ox, 0, e.z - scr.oz); e.root.rotation.y = spin ? turn(e.root.rotation.y, e.dir, dt * spin) : e.dir;
@@ -3846,7 +4103,7 @@ function updateProjectiles(dt) {
 // He can only be hurt while idle or tired. At half health he summons two toads once.
 function makeBoss(scr) {
   const m = buildToadKing();
-  const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: -Math.PI / 2, state: 'intro', sub: 0, t: 1.8, next: 'slam', summoned: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0, sx: 0, sz: 0, volleys: 0 };
+  const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: -Math.PI / 2, state: 'intro', sub: 0, t: 1.8, next: 'slam', summoned: false, duel: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0, sx: 0, sz: 0, volleys: 0 };
   b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
   m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
@@ -3962,7 +4219,7 @@ function updateBoss(b, dt) {
   if (b.state === 'dying') {
     b.t -= dt; b.g.rotation.y += dt * 12; b.g.scale.setScalar(Math.max(0.01, b.t / 2.4));
     if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0xff5fa2 : 0xffc93c, 2, 3);
-    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; S.flags.bossDead = true; S.mode = 'winwait'; S.endT = 1.2; Sound.play(null); $('bossbar').classList.add('hidden'); }
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; kingReward(!!b.duel, true); }
     return;
   }
   b.t -= dt;
@@ -4034,7 +4291,36 @@ function updateBoss(b, dt) {
 function hitBoss(b, dmg) {
   damageEnemy(b, dmg, 0, 0, true);
   $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
-  if (b.dead) { b.state = 'dying'; b.t = 2.4; b.mark.visible = false; sfx.roar(); S.shake = 0.7; for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false); for (const q of S.proj) q.life = 0; }
+  if (b.dead) {   // el premio se asegura en el golpe final, igual que con el Barón: salir o recargar a mitad de la animación no lo pierde
+    b.state = 'dying'; b.t = 2.4; b.mark.visible = false; sfx.roar(); S.shake = 0.7;
+    S.flags.bossDead = true; if (b.duel) grantPacifico('norte'); $('bossbar').classList.add('hidden');
+    setLook(b.scr); Sound.play(THEMES[b.scr.kind].song);
+    for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false);
+    for (const q of S.proj) q.life = 0;
+    saveGame();
+  }
+}
+function returnToVillage() {   // al vencer o calmar al Rey, Pip vuelve a la plaza frente a la fuente con la gema encendida y los otros portales abiertos
+  S.fade = { t: 0, to: SCREENS.find(d => d.id === 'V'), done: false, at: [10, 9], dir: Math.PI, after() {
+    const f = S.screen.fountains[0];
+    if (f) { burst(f.x, 1.0, f.z, REGION_COLORS.selva, 16, 3.5); ringFx(f.x, f.z, 2.2, REGION_COLORS.selva); }
+    sfx.seal(); toast('¡La gema verde brilla en la fuente! Se abrieron los otros portales.', 3.4);
+  } };
+}
+function kingReward(pacifico, fought = !pacifico) {   // vencer o calmar al Rey ya no termina el juego: da la gema verde, habilita el dash y vuelve al pueblo
+  const s = S.screen, b = s.boss;
+  S.flags.bossDead = true;
+  if (pacifico) grantPacifico('norte');
+  if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+  $('bossbar').classList.add('hidden');
+  for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); freeEnemy(e); }
+  s.enemies.length = 0;
+  setLook(s); Sound.play(THEMES[s.kind].song);
+  sfx.win(); updateHUD(); setObjective(); saveGame();
+  const lines = ['¡Ganaste la gema verde!', '¡Aprendiste el Súper Salto Rápido! Apretá el botón nuevo.'];
+  if (pacifico) lines.push('¡Hay ropa nueva en la tienda de Mila!');
+  const premio = () => say('¡Premio!', lines, returnToVillage);
+  if (fought) say('Rey Gloomcrown', ['Está bien, me ganaste. Tomá la gema.'], premio); else premio();
 }
 
 // ---- interaction & dialogue ----
@@ -4043,13 +4329,50 @@ function setPortal(s, open) {   // el portal cambia de aspecto: cerrado (gris, s
   pt.open = open; s.group.remove(pt.mesh);
   pt.mesh = buildPortal(open ? REGION_COLORS[pt.region] : null); pt.mesh.position.set(pt.x - s.ox, 0, pt.z - s.oz); pt.mesh.rotation.y = pt.rot; s.group.add(pt.mesh);
 }
-function openPortal() { const s = S.screens.find(x => x.portal); if (s) { setPortal(s, true); saveGame(); } }
+function openPortal() { const s = S.screens.find(x => x.portal && x.portal.region === 'selva'); if (s) { setPortal(s, true); saveGame(); } }
+const portalHasDest = (scr) => CRUCES.some(c => c.de === scr.id && c.portal && c.a);
 const BOSS_TALK = { kind: 'boss', label: 'Hablar', x: 0, z: 0 };   // one shared entry: the king moves, so x/z are refreshed every frame from the boss of the current screen
+const FEED_TARGET = { kind: 'feed', label: 'Dar pienso', enemy: null, x: 0, z: 0 };
+const FOUNTAIN_TARGET = { kind: 'fountain', label: 'Ofrenda', region: null, x: 0, z: 0 };
+function ofrendaRegion() {   // primera región con Guardián vivo, bichos vencidos y ofrenda todavía sin usar
+  for (const rid of Object.keys(GUARDIAN_REGIONS)) {
+    if (!REGIONS[rid]) continue;
+    const g = GUARDIAN_REGIONS[rid];
+    if (!S.flags[g.bossFlag] && !S.ofrenda[rid] && regionDeadIds(rid).length > 0) return rid;
+  }
+  return null;
+}
+function doOfrenda(rid) {
+  const p = S.p;
+  if (!rid || S.ofrenda[rid] || p.coins < 40) return;
+  p.coins -= 40;
+  S.ofrenda[rid] = true;
+  S.dead = S.dead.filter(id => regionOf(id.split(':')[0]) !== rid);
+  if (S.regionState[rid]) { S.regionState[rid].dead = []; S.regionState[rid].ofrenda = true; }
+  const f = S.screen.fountains && S.screen.fountains[0];
+  if (f) { burst(f.x, 1.0, f.z, 0x7dffb0, 18, 3.5); ringFx(f.x, f.z, 2.4, 0xffd23c); }
+  sfx.seal();
+  toast('La fuente brilla… ¡volvieron!', 3.2);
+  updateHUD(); saveGame();
+}
 function updateInteraction() {
   const p = S.p; let best = null, bd = 1.35;
-  for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
+  for (const s of S.screens) if (s.group.visible) for (const it of s.interact) { if (it.open && !(it.kind === 'portal' && !portalHasDest(s))) continue; const d = hyp(p.x - it.x, p.z - it.z); if (d < bd) { bd = d; best = it; } }   // signs, chests and villagers on either side of an open border
+  for (const s of S.screens) if (s.group.visible) for (const e of s.enemies) {
+    if (e.dead || e.peace !== 'sleep') continue;
+    const d = hyp(p.x - e.x, p.z - e.z) - e.r;
+    if (d < bd) { bd = d; FEED_TARGET.enemy = e; FEED_TARGET.x = e.x; FEED_TARGET.z = e.z; best = FEED_TARGET; }
+  }
+  const f = S.screen.fountains && S.screen.fountains[0];
+  if (f) {
+    const rid = ofrendaRegion();
+    if (rid) {
+      const d = hyp(Math.max(0, Math.abs(p.x - f.x) - 1.5), Math.max(0, Math.abs(p.z - f.z) - 1.5));
+      if (d < bd) { bd = d; FOUNTAIN_TARGET.region = rid; FOUNTAIN_TARGET.x = f.x; FOUNTAIN_TARGET.z = f.z; best = FOUNTAIN_TARGET; }
+    }
+  }
   const k = S.screen.boss;   // he is solid (Pip stops 1.43 from his centre), so the same reach is measured from his body
-  if (k && k.talk && S.flags.encargoDone && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
+  if (k && k.talk && !k.duel && regionPeaceReady(S.region.id) && k.state !== 'dying') { BOSS_TALK.x = k.x; BOSS_TALK.z = k.z; const d = hyp(p.x - k.x, p.z - k.z) - k.r; if (d < bd) { bd = d; best = BOSS_TALK; } }
   if (best !== S.target) { S.target = best; $('bC').classList.toggle('hot', !!best); if (best) promptEl.innerHTML = ($('touch').classList.contains('hidden') ? '<b>E</b> ' : '') + best.label; }
   promptEl.classList.toggle('on', !!best);   // every frame, so the prompt comes back after a dialogue closes
   if (best && pressed.has('interact')) doInteract(best);
@@ -4067,36 +4390,87 @@ function doInteract(it) {
   } else if (it.kind === 'door') {
     if (!p.hasKey) { say('Puerta cerrada', ['Está bien cerrada. Una llave pequeña debe de estar escondida en algún lugar del templo.']); return; }
     it.open = true; S.solid[it.gi] = 0; p.hasKey = false; S.flags.door = true; sfx.gate(); toast('¡La puerta se abre con un chirrido!'); S.shake = 0.3; saveGame();
-  } else if (it.kind === 'portal') say('Portal', ['Este portal está apagado.']);
-  else if (it.kind === 'boss') say('Rey Gloomcrown', [
-    '¿Hablar? Hace siglos que nadie me habla sin gritar.',
-    'Ya no tengo fuerzas para pelear, Pip. Me dormí bajo el cerro demasiado tiempo.',
-    'Vuelvo a dormir. Ustedes cuiden el bosque.',
-  ], () => {   // peaceful ending: same clean-up as his death, no damage and no drops
-    const s = S.screen, b = s.boss;
-    S.flags.pacifico = true; S.flags.bossDead = true;
-    if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; $('bossbar').classList.add('hidden'); }
-    for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); s.group.remove(e.root); for (const m of e.mats) m.dispose(); }   // the toads he summoned fade away with him: no drop, no hit sound, not recorded in S.dead
-    s.enemies.length = 0;
-    S.mode = 'winwait'; S.endT = 1.2; Sound.play(null);
-  });
+  } else if (it.kind === 'portal') say('Portal', [it.open ? 'Todavía no se puede pasar.' : 'Este portal está apagado.']);
+  else if (it.kind === 'feed') {
+    if (p.pienso <= 0) { toast('Te quedaste sin pienso.'); sfx.tink(); }
+    else feedEnemy(it.enemy);
+  } else if (it.kind === 'piensoTree') {
+    if (p.pienso >= PIENSO_MAX) { toast('Ya llevás el máximo de pienso (' + PIENSO_MAX + ').'); return; }
+    const got = Math.min(3, PIENSO_MAX - p.pienso);
+    p.pienso += got; it.open = true; if (it.fruits) it.fruits.visible = false;
+    sfx.acorn(); burst(it.x, 1.4, it.z, 0xd9a441, 10, 3);
+    toast('¡Recogiste ' + got + ' de pienso!'); updateHUD(); saveGame();
+  } else if (it.kind === 'fountain') {
+    const rid = it.region, canPay = p.coins >= 40;
+    say('Fuente', ['¿Dejás 40 monedas? Los bichos que venciste van a volver.'], null, [
+      { label: canPay ? 'Dejar 40 monedas' : 'Te faltan ' + (40 - p.coins) + ' monedas', disabled: !canPay, action: () => doOfrenda(rid) },
+      { label: 'Ahora no', alt: true, action: null },
+    ]);
+  } else if (it.kind === 'boss') {
+    const b = S.screen.boss; if (!b) return;
+    say('Rey Gloomcrown', [
+      '¿Querés hablar? Nadie me habla sin gritar.',
+      'Vi que cuidaste a mis bichos. ¿Qué buscás?',
+    ], null, [
+      { label: 'Pedir la gema', action: () => say('Rey Gloomcrown', ['Es para ayudar a tu pueblo… Tomá. Me vuelvo a dormir.'], () => kingReward(true, false)) },
+      { label: 'Pelear', alt: true, action: () => say('Rey Gloomcrown', ['¡Ja! Un duelo entre amigos. ¡Vamos!'], () => { b.duel = true; b.state = 'idle'; b.sub = 0; b.t = 0.9; b.y = 0; b.mark.visible = false; S.grace = 0.8; }) },
+    ]);
+  }
 }
 // The untyped rest stays hidden in place, so the box has the size of the whole line from the start.
 function typeLine(line, n) { $('dlgtext').replaceChildren(line.slice(0, n), Object.assign(document.createElement('span'), { className: 'rest', textContent: line.slice(n) })); }
-function say(name, lines, done) {
-  S.mode = 'dialog'; S.p.moving = false; S.dlg = { name, lines, i: 0, n: 0, done };
-  $('dlgname').textContent = name; typeLine(lines[0], 0); $('dlg').classList.remove('hidden'); promptEl.classList.remove('on');
+function say(name, lines, done, choices) {
+  S.mode = 'dialog'; S.p.moving = false; S.p.dash = 0;
+  S.dlg = { name, lines, i: 0, n: 0, done, choices: choices || null, choose: false };
+  $('dlgname').textContent = name; typeLine(lines[0], 0);
+  $('dlg').classList.remove('hidden', 'choose');
+  $('dlgopts').classList.add('hidden'); $('dlgopts').replaceChildren();
+  $('dlgnext').classList.remove('hidden');
+  promptEl.classList.remove('on');
+}
+function showDlgChoices(d) {
+  d.choose = true;
+  $('dlg').classList.add('choose');
+  $('dlgnext').classList.add('hidden');
+  const btns = d.choices.map((c) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'btn' + (c.alt ? ' alt' : '');
+    b.textContent = c.label; b.disabled = !!c.disabled;
+    b.addEventListener('click', (e) => { e.stopPropagation(); pickDlgChoice(c); });
+    return b;
+  });
+  $('dlgopts').replaceChildren(...btns);
+  $('dlgopts').classList.remove('hidden');
+  (btns.find(b => !b.disabled) || btns[0])?.focus();
+}
+function pickDlgChoice(c) {
+  if (!S.dlg || !S.dlg.choose || c.disabled) return;
+  $('dlg').classList.add('hidden'); $('dlg').classList.remove('choose');
+  $('dlgopts').classList.add('hidden'); $('dlgopts').replaceChildren();
+  $('dlgnext').classList.remove('hidden');
+  S.dlg = null; S.mode = 'play'; pressed.clear();
+  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  sfx.blip();
+  if (c.action) c.action();
+  updateHUD(); setObjective(); saveGame();
 }
 function updateDialog(dt) {
   const d = S.dlg, line = d.lines[d.i];
+  if (d.choose) return;
   if (d.n < line.length) {
     const before = Math.floor(d.n); d.n = Math.min(line.length, d.n + dt * 50);
     if (Math.floor(d.n) > before) { typeLine(line, Math.floor(d.n)); if (Math.floor(d.n) % 3 === 0) sfx.blip(); }
   }
+  if (d.choices && d.i === d.lines.length - 1 && d.n >= line.length) { showDlgChoices(d); return; }
   if (pressed.has('interact') || pressed.has('attack')) {
-    if (d.n < line.length) { d.n = line.length; typeLine(line, d.n); }
-    else if (++d.i >= d.lines.length) { $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play'; if (d.done) d.done(); updateHUD(); setObjective(); saveGame(); }
-    else { d.n = 0; typeLine(d.lines[d.i], 0); }
+    if (d.n < line.length) {
+      d.n = line.length; typeLine(line, d.n);
+      if (d.choices && d.i === d.lines.length - 1) showDlgChoices(d);
+    } else if (++d.i >= d.lines.length) {
+      $('dlg').classList.add('hidden'); S.dlg = null; S.mode = 'play';
+      if (d.done) d.done();
+      updateHUD(); setObjective(); saveGame();
+    } else { d.n = 0; typeLine(d.lines[d.i], 0); }
   }
 }
 
@@ -4118,13 +4492,28 @@ const SHOP = [   // una categoría por pestaña del panel; el primer artículo d
     { id: 'sombrero-original', name: 'Original', color: 0xf2a23a, free: true },
     { id: 'gorra', name: 'Gorra', color: 0x3b82f6, price: 10 },
     { id: 'capucha', name: 'Capucha', color: 0x2f8f4e, price: 10 },
-    { id: 'corona', name: 'Corona', color: 0xf5c542, price: 10 } ] },
+    { id: 'corona', name: 'Corona', color: 0xf5c542, price: 20, need: 'bossDead', jefe: 'al Rey Gloomcrown' },
+    { id: 'turbante', name: 'Turbante', color: 0xf6eedc, price: 20, need: 'escorpionDead', jefe: 'al Escorpión' },
+    { id: 'gorro-piel', name: 'Gorro de piel', color: 0x8a6a4a, price: 20, need: 'osoDead', jefe: 'al Oso' },
+    { id: 'sombrero-capitan', name: 'Sombrero de capitán', color: 0x1f4fa8, price: 20, need: 'cangrejoDead', jefe: 'al Cangrejo' },
+    { id: 'corona-hojas', name: 'Corona de hojas', color: 0x3f8a3a, price: 0, need: 'pacificoSelva', region: 'de la selva' },
+    { id: 'tocado-plumas', name: 'Tocado de plumas', color: 0xf5c542, price: 0, need: 'pacificoDesierto', region: 'del desierto' },
+    { id: 'capucha-astas', name: 'Capucha con astas', color: 0x8a6a4a, price: 0, need: 'pacificoNieve', region: 'de la nieve' },
+    { id: 'diadema-coral', name: 'Diadema de coral', color: 0xff6f61, price: 0, need: 'pacificoCosta', region: 'de la costa' } ] },
   { key: 'cape', name: 'Capa', items: [
     { id: 'sin-capa', name: 'Sin capa', color: 0x30364c, free: true },
-    { id: 'capa-roja', name: 'Roja', color: 0xd64545, price: 15 } ] },
+    { id: 'capa-roja', name: 'Roja', color: 0xd64545, price: 30, need: 'bossDead', jefe: 'al Rey Gloomcrown' },
+    { id: 'capa-arena', name: 'Arena', color: 0xe3bd74, price: 30, need: 'escorpionDead', jefe: 'al Escorpión' },
+    { id: 'capa-blanca', name: 'Blanca', color: 0xf4f6fa, price: 30, need: 'osoDead', jefe: 'al Oso' },
+    { id: 'capa-azul', name: 'Azul', color: 0x2f6fd6, price: 30, need: 'cangrejoDead', jefe: 'al Cangrejo' },
+    { id: 'capa-hojas', name: 'De hojas', color: 0x3f8a3a, price: 0, need: 'pacificoSelva', region: 'de la selva' },
+    { id: 'capa-bordada', name: 'Bordada', color: 0x9e3350, price: 0, need: 'pacificoDesierto', region: 'del desierto' },
+    { id: 'capa-celeste', name: 'Celeste', color: 0x8fc7e8, price: 0, need: 'pacificoNieve', region: 'de la nieve' },
+    { id: 'capa-agua', name: 'Agua', color: 0x35bfa6, price: 0, need: 'pacificoCosta', region: 'de la costa' } ] },
 ];
-const priceOf = (it) => it.price ?? 5;   // colours cost 5; hats and the cape have their own price
+const priceOf = (it) => it.price ?? 5;   // colores 5, gorra/capucha 10, sombrero de jefe 20, capa de jefe 30
 const shopItem = (id) => SHOP.flatMap(c => c.items).find(i => i.id === id);
+const isShopLocked = (it) => !!(it.need && !S.flags[it.need] && !S.p.owned.includes(it.id));   // lo comprado antes se conserva aunque el jefe no esté vencido
 const defaultWear = () => Object.fromEntries(SHOP.map(c => [c.key, c.items[0].id]));
 function heroColors(wear) { const t = shopItem(wear.tunic), s = shopItem(wear.scarf); return { tunic: t.color, trim: t.trim, scarf: s.color, hat: wear.hat, cape: wear.cape }; }
 function dressOutfit(h, wear) {   // instant: it only swaps in the geometry already cached for that colour set
@@ -4155,115 +4544,298 @@ function renderShopView() {
   renderer.setScissorTest(false); renderer.setViewport(0, 0, c.width, c.height);
 }
 
+const PIENSO_TAB = SHOP.length;
+const PIENSO_ITEM = { id: 'pienso', name: 'Comida para bichos', color: 0xb9834f, price: 2 };
 let shopTab = 0, shopRows = [], shopTry = null;   // shopTry = { key, it }: only the preview wears it until shopConfirm()
 function openShop() {   // the game stays in 'shop' mode: nothing moves, nothing can hurt
   S.mode = 'shop'; keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false;
   shopTab = 0; shopTry = null;
   dressOutfit(shopHero, S.p.wear);
   $('shopmsg').textContent = '';
-  $('shoptabs').replaceChildren(...SHOP.map((c, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = c.name;
-    b.addEventListener('click', () => { shopTab = i; shopTry = null; buildShopRows(); refreshShop(); });
+  const tabs = [...SHOP.map(c => c.name), 'Pienso'];
+  $('shoptabs').replaceChildren(...tabs.map((name, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+    b.addEventListener('click', () => { shopTab = i; shopTry = null; $('shopmsg').textContent = ''; buildShopRows(); refreshShop(); });
     return b;
   }));
   buildShopRows(); refreshShop();
   $('shop').classList.remove('hidden');
 }
 function buildShopRows() {   // one button per article of the current tab; rebuilt only when the tab changes, so the focused row survives a pick
-  const cat = SHOP[shopTab];
-  shopRows = cat.items.map((it) => {
+  const list = shopTab === PIENSO_TAB ? [PIENSO_ITEM] : SHOP[shopTab].items;
+  const key = shopTab === PIENSO_TAB ? 'pienso' : SHOP[shopTab].key;
+  shopRows = list.map((it) => {
     const row = document.createElement('button'); row.type = 'button'; row.className = 'shopitem';
     const sw = document.createElement('i'); sw.className = 'swatch'; sw.style.background = '#' + it.color.toString(16).padStart(6, '0');
     const name = document.createElement('span'); name.textContent = it.name;
     const st = document.createElement('em');
     row.append(sw, name, st);
-    row.addEventListener('click', () => shopPick(cat.key, it));
+    row.addEventListener('click', () => shopPick(key, it));
     return { it, row, st };
   });
   $('shopitems').replaceChildren(...shopRows.map(r => r.row));
+  if (shopTab === PIENSO_TAB) shopTry = { key: 'pienso', it: PIENSO_ITEM };
 }
 function refreshShop() {
-  const p = S.p, cat = SHOP[shopTab], go = $('shopgo');
+  const p = S.p, go = $('shopgo');
   $('shopcoins').textContent = p.coins;
   $('shoptabs').childNodes.forEach((b, i) => b.classList.toggle('on', i === shopTab));
+  if (shopTab === PIENSO_TAB) {
+    const r = shopRows[0], full = p.pienso >= PIENSO_MAX, falta = PIENSO_ITEM.price - p.coins;
+    if (r) { r.st.textContent = String(PIENSO_ITEM.price); r.row.classList.remove('worn', 'locked'); r.row.classList.add('sel'); }
+    $('shopmsg').textContent = full ? `Ya llevás el máximo (${PIENSO_MAX}).` : `Comida para bichos: ${PIENSO_ITEM.price} monedas. Tenés ${p.pienso}.`;
+    go.textContent = full ? `Lleno (${PIENSO_MAX})` : falta > 0 ? 'Te faltan ' + falta : 'Comprar ' + PIENSO_ITEM.price;
+    go.disabled = full || falta > 0;
+    return;
+  }
+  const cat = SHOP[shopTab];
   for (const r of shopRows) {
-    const worn = p.wear[cat.key] === r.it.id, own = r.it.free || p.owned.includes(r.it.id);
-    r.st.textContent = worn ? 'En uso' : own ? 'Tuyo' : String(priceOf(r.it));
+    const worn = p.wear[cat.key] === r.it.id, own = r.it.free || p.owned.includes(r.it.id), locked = isShopLocked(r.it);
+    r.st.textContent = worn ? 'En uso' : own ? 'Tuyo' : locked ? '🔒' : priceOf(r.it) ? String(priceOf(r.it)) : 'Gratis';
     r.row.classList.toggle('worn', worn);
+    r.row.classList.toggle('locked', locked);
     r.row.classList.toggle('sel', !!shopTry && shopTry.it === r.it);
   }
-  const t = shopTry && shopTry.it, own = t && (t.free || p.owned.includes(t.id)), worn = t && p.wear[shopTry.key] === t.id, falta = t ? priceOf(t) - p.coins : 0;
-  go.textContent = !t ? 'Elegí un artículo' : worn ? 'En uso' : own ? 'Usar' : falta > 0 ? 'Te faltan ' + falta : 'Comprar ' + priceOf(t);
-  go.disabled = !t || worn || (!own && falta > 0);
+  const t = shopTry && shopTry.it, locked = t && isShopLocked(t), own = t && (t.free || p.owned.includes(t.id)), worn = t && p.wear[shopTry.key] === t.id, falta = t ? priceOf(t) - p.coins : 0;
+  go.textContent = !t ? 'Elegí un artículo' : locked ? 'Bloqueado' : worn ? 'En uso' : (own || !priceOf(t)) ? 'Usar' : falta > 0 ? 'Te faltan ' + falta : 'Comprar ' + priceOf(t);
+  go.disabled = !t || locked || worn || (!own && falta > 0);
+  if (locked) $('shopmsg').textContent = t.region ? 'Hacete amigo ' + t.region + ' para tenerlo.' : 'Vencé ' + t.jefe + ' para tenerlo.';
 }
 function shopPick(key, it) {   // try it on: only the preview changes, nothing is spent and nothing is saved
   shopTry = { key, it };
-  dressOutfit(shopHero, { ...S.p.wear, [key]: it.id });
+  if (key !== 'pienso') dressOutfit(shopHero, { ...S.p.wear, [key]: it.id });
   sfx.blip(); $('shopmsg').textContent = '';
   refreshShop();
 }
 function shopConfirm() {   // the only place that spends, dresses Pip and saves
   const p = S.p, t = shopTry && shopTry.it;
   if (!t) return;
+  if (shopTry.key === 'pienso') {
+    if (p.pienso >= PIENSO_MAX || p.coins < PIENSO_ITEM.price) return;
+    p.coins -= PIENSO_ITEM.price; p.pienso += 1; sfx.coin(); updateHUD(); saveGame(); refreshShop();
+    return;
+  }
+  if (isShopLocked(t)) return;
   const own = t.free || p.owned.includes(t.id);
-  if (!own) { if (p.coins < priceOf(t)) return; p.coins -= priceOf(t); p.owned.push(t.id); sfx.coin(); $('shopmsg').textContent = '¡Compraste ' + t.name.toLowerCase() + '!'; }
-  else { sfx.blip(); $('shopmsg').textContent = ''; }
+  if (!own) {
+    const pr = priceOf(t);
+    if (pr > 0) { if (p.coins < pr) return; p.coins -= pr; sfx.coin(); $('shopmsg').textContent = '¡Compraste ' + t.name.toLowerCase() + '!'; }
+    else { sfx.blip(); $('shopmsg').textContent = ''; }
+    p.owned.push(t.id);
+  } else { sfx.blip(); $('shopmsg').textContent = ''; }
   p.wear[shopTry.key] = t.id; applyOutfit(); saveGame();
   refreshShop();
 }
 function closeShop() { if (S.mode !== 'shop') return; shopTry = null; $('shop').classList.add('hidden'); S.mode = 'play'; pressed.clear(); }
+// ============================================================
+//  INTRO EN LA CASA DE PIP (solo en "Nueva partida", salteable)
+// ============================================================
+const INTRO_STEPS = [
+  { name: 'Narrador', lines: ['Una mañana, Pip se despertó…', '…y la cama de papá estaba vacía.'],
+    shots: [{ tx: 0, ty: 0.4, tz: 0, dist: 12.2, pipX: 2.25, pipZ: 0.65, pipDir: -1.9 }, { tx: -1.7, ty: 0.4, tz: -0.6, dist: 8.6, pipX: 2.1, pipZ: 0.6, pipDir: -1.8 }] },
+  { name: 'Pip', lines: ['¿Papá? ¿Dónde estás?', '¡Dejó su espada y su escudo! Y una nota.'],
+    shots: [{ tx: -0.2, ty: 0.45, tz: -0.2, dist: 10.2, pipX: 1.55, pipZ: 0.45, pipDir: -Math.PI / 2 }, { tx: 0.1, ty: 0.5, tz: 0.45, dist: 7.4, pipX: 1.25, pipZ: 0.45, pipDir: -Math.PI / 2 }] },
+  { name: 'Nota', lines: ['"Pip: cuidá del pueblo.', 'No me busques hasta que la fuente esté entera.', 'Te quiero mucho. Papá."'],
+    shots: [{ tx: -0.15, ty: 0.65, tz: 0.5, dist: 5.8, pipX: 1.25, pipZ: 0.45, pipDir: -Math.PI / 2 }] },
+  { name: 'Pip', lines: ['Voy a cuidar el pueblo, papá. ¡Te lo prometo!'], equip: true,
+    shots: [{ tx: 0.85, ty: 0.6, tz: 0.45, dist: 6.6, pipX: 1.25, pipZ: 0.45, pipDir: 0.25 }] },
+];
+
+let introScene = null, introCam = null, introSt = null;
+
+function setIntroShot(cam) {
+  introCam.position.set(cam.tx, cam.ty + Math.sin(TILT) * cam.dist, cam.tz + Math.cos(TILT) * cam.dist);
+  introCam.lookAt(cam.tx, cam.ty, cam.tz);
+}
+
+function startIntro() {
+  if (S.mode !== 'title') return;
+  Sound.init(); Sound.play('village');
+  $('title').classList.add('hidden'); $('hud').classList.add('hidden'); $('pbtn').classList.add('hidden'); $('bossbar').classList.add('hidden');
+  $('introskip').classList.remove('hidden'); $('dlg').classList.remove('hidden');
+  introScene = new THREE.Scene();
+  introScene.background = new THREE.Color(0x1c2032);
+  introScene.environment = scene.environment;
+  introScene.add(new THREE.HemisphereLight(0xfff4e0, 0x7c6854, 0.85));
+  const dl = new THREE.DirectionalLight(0xffe9c2, 1.35);
+  dl.position.set(-4, 9, 6); dl.castShadow = true; dl.shadow.mapSize.set(1024, 1024);
+  Object.assign(dl.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
+  dl.shadow.bias = -0.0004; dl.shadow.normalBias = 0.03;
+  introScene.add(dl, dl.target);
+  const casa = buildCasaPip(); introScene.add(casa);
+  const parts = casa.userData.parts;
+  parts.pip.sword.visible = false; parts.pip.shield.visible = false;
+  parts.espada.visible = true; parts.escudo.visible = true;
+  const s0 = INTRO_STEPS[0], sh0 = s0.shots[0];
+  parts.pip.root.position.set(sh0.pipX, 0, sh0.pipZ);
+  parts.pip.root.rotation.y = sh0.pipDir;
+  introCam = new THREE.PerspectiveCamera(FOV, camera.aspect, 0.1, 100);
+  introSt = { step: 0, line: 0, n: 0, fade: 0, fading: false, casa, parts, cam: { tx: sh0.tx, ty: sh0.ty, tz: sh0.tz, dist: sh0.dist }, walk: 0 };
+  setIntroShot(introSt.cam);
+  S.mode = 'intro'; pressed.clear();
+  $('dlgname').textContent = s0.name; typeLine(s0.lines[0], 0);
+}
+
+function animateIntroPip(pip, shot, dt) {
+  const t = timeU.value, sm = 1 - Math.exp(-14 * dt);
+  const dx = shot.pipX - pip.root.position.x, dz = shot.pipZ - pip.root.position.z, d = hyp(dx, dz);
+  if (d > 0.04) {
+    const step = Math.min(d, 2.6 * dt);
+    pip.root.position.x += dx / d * step; pip.root.position.z += dz / d * step;
+    pip.root.rotation.y = turn(pip.root.rotation.y, Math.atan2(dx, dz), dt * 12);
+    introSt.walk += dt * 12;
+    const sw = Math.sin(introSt.walk);
+    pip.legL.rotation.x = sw * 0.95; pip.legR.rotation.x = -sw * 0.95;
+    pip.armL.rotation.x = -sw * 0.7; pip.armR.rotation.x = sw * 0.7;
+    pip.body.position.y = Math.abs(sw) * 0.06; pip.body.rotation.x = 0.14;
+    for (let i = 0; i < 2; i++) pip.tails[i].rotation.x = 1.0 + Math.sin(t * 5 + i * 1.3) * 0.2;
+    pip.cape.rotation.x = 1.1;
+  } else {
+    pip.legL.rotation.x = lerp(pip.legL.rotation.x, 0, sm); pip.legR.rotation.x = lerp(pip.legR.rotation.x, 0, sm);
+    pip.body.position.y = Math.sin(t * 2.2) * 0.012; pip.body.rotation.x = lerp(pip.body.rotation.x, 0, sm);
+    pip.root.rotation.y = turn(pip.root.rotation.y, shot.pipDir, dt * 10);
+    idlePose(pip, t);
+  }
+  pip.eyes.scale.y = lerp(pip.eyes.scale.y, t % 3.4 < 0.12 ? 0.15 : 1, 1 - Math.exp(-40 * dt));
+}
+
+function updateIntro(dt) {
+  if (!introSt) return;
+  const st = INTRO_STEPS[Math.min(introSt.step, INTRO_STEPS.length - 1)];
+  const shot = st.shots[Math.min(introSt.line, st.shots.length - 1)];
+  const k = 1 - Math.exp(-3.5 * dt);
+  introSt.cam.tx = lerp(introSt.cam.tx, shot.tx, k);
+  introSt.cam.ty = lerp(introSt.cam.ty, shot.ty, k);
+  introSt.cam.tz = lerp(introSt.cam.tz, shot.tz, k);
+  introSt.cam.dist = lerp(introSt.cam.dist, shot.dist, k);
+  setIntroShot(introSt.cam);
+  animateIntroPip(introSt.parts.pip, shot, dt);
+
+  if (introSt.fading) {
+    introSt.fade += dt;
+    fadeEl.style.opacity = clamp(introSt.fade / FADE_T, 0, 1);
+    if (introSt.fade >= FADE_T) finishIntro(true);
+    return;
+  }
+  const line = st.lines[introSt.line];
+  if (introSt.n < line.length) {
+    const before = Math.floor(introSt.n);
+    introSt.n = Math.min(line.length, introSt.n + dt * 50);
+    if (Math.floor(introSt.n) > before) { typeLine(line, Math.floor(introSt.n)); if (Math.floor(introSt.n) % 3 === 0) sfx.blip(); }
+  }
+  if (pressed.has('interact') || pressed.has('attack')) {
+    if (introSt.n < line.length) { introSt.n = line.length; typeLine(line, introSt.n); }
+    else if (++introSt.line < st.lines.length) { introSt.n = 0; typeLine(st.lines[introSt.line], 0); }
+    else if (++introSt.step >= INTRO_STEPS.length) {
+      introSt.fading = true; introSt.fade = 0;
+      $('dlg').classList.add('hidden'); $('introskip').classList.add('hidden');
+    } else {
+      const next = INTRO_STEPS[introSt.step];
+      introSt.line = 0; introSt.n = 0;
+      $('dlgname').textContent = next.name; typeLine(next.lines[0], 0);
+      if (next.equip) {
+        introSt.parts.espada.visible = false; introSt.parts.escudo.visible = false;
+        introSt.parts.pip.sword.visible = true; introSt.parts.pip.shield.visible = true;
+        sfx.acorn();
+      }
+    }
+  }
+}
+
+function disposeIntro() {
+  if (!introScene) return;
+  introScene.traverse((o) => {
+    if (o.geometry && !sharedRes(o.geometry)) o.geometry.dispose();
+    for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+      if (!sharedRes(m)) { if (m.map && !sharedRes(m.map)) m.map.dispose(); m.dispose(); }
+    }
+  });
+  introScene = introCam = introSt = null;
+}
+
+function finishIntro(fadeIn = false) {
+  if (S.mode !== 'intro') return;
+  $('dlg').classList.add('hidden'); $('introskip').classList.add('hidden');
+  disposeIntro();
+  startPlay(); saveGame();
+  if (fadeIn) { S.fadeIn = FADE_T; fadeEl.style.opacity = 1; } else { S.fadeIn = 0; fadeEl.style.opacity = 0; }
+}
+
+function renderIntro() {
+  if (!introScene || !introCam) return;
+  postMat.uniforms.uMax.value = rt.height * 0.011 * 0.25;
+  renderer.setRenderTarget(rt); renderer.render(introScene, introCam);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+}
 // ============================================================
 //  UI, INPUT, MAIN LOOP
 // ============================================================
 const promptEl = $('prompt'), toastEl = $('toast');
 const heartSVG = (v) => `<svg viewBox="0 0 24 24"><defs><linearGradient id="hg${v}" x1="0" x2="1" y1="0" y2="0"><stop offset="50%" stop-color="${v ? '#ff3b5c' : '#4a4f66'}"/><stop offset="50%" stop-color="${v === 2 ? '#ff3b5c' : '#4a4f66'}"/></linearGradient></defs><path fill="url(#hg${v})" stroke="#1b2033" stroke-width="1.6" d="M12 21s-7.5-4.6-10-9.3C.3 8.3 2 4.5 5.6 4.5c2 0 3.4 1 4.4 2.4h4c1-1.4 2.4-2.4 4.4-2.4 3.6 0 5.3 3.8 3.6 7.2C19.5 16.4 12 21 12 21z"/></svg>`;
 function updateHUD() {
-  const p = S.p, key = [p.hp, p.maxHp, p.coins, p.acorns, p.hasKey, p.lvl].join();
+  const p = S.p, hasDash = !!S.flags.bossDead, dashCd = p.dash > 0 || p.dashCd > 0, hasClub = !!S.flags.garrote, isClub = hasClub && p.weapon === 'club';
+  const key = [p.hp, p.maxHp, p.coins, p.acorns, p.pienso, p.hasKey, p.lvl, hasDash, dashCd, hasClub, isClub].join();
   if (key === hudKey) return;
   hudKey = key;
   let h = ''; for (let i = 0; i < p.maxHp / 2; i++) h += heartSVG(clamp(p.hp - i * 2, 0, 2));
   $('hearts').innerHTML = h; $('coins').textContent = p.coins; $('acorns').textContent = p.acorns;
-  $('keypill').classList.toggle('off', !p.hasKey); $('swpill').classList.toggle('off', p.lvl < 2);
+  $('pienso').textContent = p.pienso; $('piensopill').classList.toggle('off', !hasClub && p.pienso <= 0);
+  $('keypill').classList.toggle('off', !p.hasKey); $('swpill').classList.toggle('off', p.lvl < 2); $('swpill').classList.toggle('lvl3', p.lvl >= 3);
+  $('bD').classList.toggle('hidden', !hasDash); $('bD').classList.toggle('cd', dashCd);
+  if (!MUESTRA_ON) {
+    $('bW').classList.toggle('hidden', !hasClub); $('bW').classList.toggle('club', isClub);
+    $('bW').innerHTML = isClub ? SVG_GARROTE : SVG_ESPADA;
+    $('bA').innerHTML = isClub ? SVG_GARROTE : SVG_ESPADA;
+  }
 }
 function toast(msg, dur = 2.6) { toastEl.textContent = msg; toastEl.classList.add('on'); S.toastT = dur; }
-const MISSIONS = [
-  { texto: 'Hablá con Marla', hecha: (f) => f.quest },
-  { texto: 'Cruza el portal verde, al norte', hecha: (f) => f.entered },
-  { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.door },
-  { texto: 'Abrí la puerta del templo', hecha: (f) => f.door },
-  { texto: 'Vencé al Rey Gloomcrown', hecha: (f) => f.bossDead },
-];
+const REGION_MISSIONS = {
+  centro: [
+    { texto: 'Hablá con Marla', hecha: (f) => f.quest },
+    { texto: 'Cruzá el portal verde, al norte', hecha: (f) => f.entered || f.bossDead },
+  ],
+  norte: [
+    { texto: 'Buscá la llave pequeña', hecha: (f, p) => p.hasKey || f.door || f.bossDead },
+    { texto: 'Abrí la puerta del templo', hecha: (f) => f.door || f.bossDead },
+    { texto: 'Vencé al Rey Gloomcrown', hecha: (f) => f.bossDead },
+  ],
+};
 function objective() {
-  const f = S.flags, p = S.p;
-  if (f.bossDead) return '';
-  const m = MISSIONS.find((x) => !x.hecha(f, p));
-  return m ? m.texto : '';
+  const f = S.flags, p = S.p, rid = S.region ? S.region.id : 'centro';
+  const list = REGION_MISSIONS[rid] || [];
+  const m = list.find((x) => !x.hecha(f, p));
+  if (m) return m.texto;
+  if (rid === 'centro') {
+    const rem = REGION_ORDER.length - gemasEncendidas().length;
+    return rem > 1 ? `Quedan ${rem} Guardianes` : rem === 1 ? 'Queda 1 Guardián' : '';
+  }
+  return '';
 }
 function setObjective() { $('obj').textContent = objective(); }
 function showEnd(win) {
   const p = S.p, secs = Math.round(S.time);
   S.mode = win ? 'win' : 'over';
   $('end').classList.remove('hidden'); $('end').classList.toggle('lose', !win);
-  $('endtitle').textContent = win ? '¡Victoria!' : 'Fin del juego';
+  $('endtitle').textContent = win ? '¡Victoria!' : '¡Uy!';
   const winText = S.flags.pacifico
-    ? 'Gloomcrown se retiró a dormir bajo el cerro sin pelear. El bosque está a salvo, y Pip vuelve a casa sin una sola cicatriz.'
-    : 'El Rey Gloomcrown fue derrotado y el Bosque de Elderwood está a salvo.';
+    ? 'Los cuatro Guardianes volvieron a la calma y la fuente brilla otra vez.'
+    : '¡Los cuatro Guardianes volvieron a la calma y la fuente brilla otra vez!';
   $('endtext').innerHTML = win
     ? `${winText}<br>Tiempo ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} &nbsp; Monedas ${p.coins} &nbsp; Bellotas ${p.acorns}/6`
-    : 'Pip cayó en batalla... pero todo héroe merece otra oportunidad.';
+    : '¡Uy! Pip se cansó. ¡Probemos otra vez!';
   $('again').textContent = win ? 'Jugar de nuevo' : 'Seguir desde la aldea';
   if (win) { sfx.win(); clearSave(); }
 }
 function startPlay() {
-  if (S.mode !== 'title') return;
+  if (S.mode !== 'title' && S.mode !== 'intro') return;
   Sound.init();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('pbtn').classList.remove('hidden');
-  S.mode = 'play'; pressed.clear(); Sound.play(THEMES[S.screen.kind].song); setObjective();
+  S.mode = 'play'; pressed.clear(); Sound.play(THEMES[S.screen.kind].song); updateHUD(); setObjective();
 }
 function restart() {
   if (S.mode !== 'win' && S.mode !== 'over') return;
   $('end').classList.add('hidden');
-  if (S.mode === 'over') respawn(); else { newGame(); startPlay(); }   // dying keeps the progress; winning starts over
+  if (S.mode === 'over') respawn(); else { newGame(); startIntro(); }   // dying keeps the progress; winning starts over
 }
 function toggleMute() { $('mute').classList.toggle('off', Sound.toggle()); }
 function setPause(on) {   // only from play; while paused tick() does nothing, so the world, the camera and the fight sounds stay put (the music goes on)
@@ -4290,7 +4862,7 @@ function quitToMenu() {   // pause -> title: the game is saved first, so the tit
 // ============================================================
 
 // Los colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
+const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', p: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
 const mapaFilas = (s) => s.map;
 
 // El minimapa: la región actual con el terreno simplificado (los colores del plano del centro, sin detalles).
@@ -4331,11 +4903,12 @@ function drawMinimapa(g, W, H) { minimapaTerreno(g, W, H); minimapaMarcas(g, W, 
 // El plano del mundo: las 5 regiones con su mazmorra. En el juego: la región actual resaltada, los portales abiertos y las gemas encendidas.
 const REGION_BLOQUES = { centro: [[7, 7, 3, 3]], norte: [[7, 0, 3, 4]], este: [[10, 7, 3, 3]], oeste: [[4, 7, 3, 3]], sur: [[7, 10, 3, 3]] };   // el bloque de cada región en el plano
 const PORTALES_CENTRO = { selva: 'F1', desierto: 'F5', nieve: 'F4', costa: 'F7' };   // el portal de cada lado del centro
-const GEM_FLAGS = { selva: 'bossDead' };   // el jefe de cada región enciende su gema
+const GEM_FLAGS = { selva: 'bossDead', desierto: 'escorpionDead', nieve: 'osoDead', costa: 'cangrejoDead' };   // el jefe de cada región enciende su gema
 function portalAbierto(id) {   // el portal está abierto si se lo abrió en esta partida (la región armada o la que quedó en el estado)
   const d = SCREENS.find(x => x.id === id); if (!d || !d.portal) return false;
   if (S.region && S.region.id === d.region) { const s = S.screens.find(x => x.id === id); if (s && s.portal) return !!s.portal.open; }
-  const st = S.regionState[d.region]; return !!(st && st.seal);
+  if (d.portal === 'selva') { const st = S.regionState[d.region]; return !!(S.flags.quest || S.flags.bossDead || (st && st.seal)); }
+  return !!S.flags.bossDead;
 }
 function gemasEncendidas() { return REGION_ORDER.filter(k => GEM_FLAGS[k] && S.flags[GEM_FLAGS[k]]); }
 function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {
@@ -4447,17 +5020,23 @@ function minimapaInit() {
 }
 minimapaInit();// ---- keyboard ----
 const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: false }, tj = { x: 0, z: 0, b: false };
-const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact' };
-const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE']);
+const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact', KeyI: 'dash', KeyQ: 'swap' };
+const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE', 'KeyI', 'KeyQ']);
 addEventListener('keydown', (e) => {
-  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over' || S.mode === 'shop';   // in the shop a focused button handles Enter and Space itself
+  const dlgChoice = S.mode === 'dialog' && !!S.dlg?.choose;
+  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over' || S.mode === 'shop' || dlgChoice;   // in menus and dialog options a focused button handles Enter and Space itself
   const btn = menu && document.activeElement instanceof HTMLButtonElement;   // a focused button handles Enter and Space itself
   if (GAME_KEYS.has(e.code) && !(btn && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault();
   if (e.repeat) return;
+  if (dlgChoice && (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD')) {
+    const bs = [...$('dlgopts').querySelectorAll('button:not(:disabled)')];
+    if (bs.length > 1) { const i = bs.indexOf(document.activeElement); bs[(i + (e.code === 'ArrowLeft' || e.code === 'KeyA' ? bs.length - 1 : 1)) % bs.length].focus(); }
+    return;
+  }
   keys.add(e.code);
   const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn && S.mode !== 'title') pressed.add(a);   // the key that starts the game is not an attack
   if (e.code === 'KeyM') mapaAlternar();   // el mapa grande: M ya no silencia
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'map') mapaCerrar(); else if (S.mode === 'shop') closeShop(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'map') mapaCerrar(); else if (S.mode === 'shop') closeShop(); else if (S.mode === 'intro' && e.code === 'Escape') finishIntro(); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
   else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });
@@ -4495,9 +5074,9 @@ const stickEnd = (e) => {
   stickId = null; knob.style.transform = ''; tj.x = tj.z = 0; stick.style.left = ''; stick.style.top = ''; stick.style.bottom = '';
 };
 stickZone.addEventListener('pointerup', stickEnd); stickZone.addEventListener('pointercancel', stickEnd);
-for (const [id, act] of [['bA', 'attack'], ['bB', 'block'], ['bC', 'interact']]) {
+for (const [id, act] of [['bA', 'attack'], ['bB', 'block'], ['bC', 'interact'], ['bD', 'dash'], ['bW', 'swap']]) {
   const el = $(id);
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else if (S.mode !== 'title') pressed.add(act); titleStart(); });
+  el.addEventListener('pointerdown', (e) => { if (MUESTRA_ON && act === 'swap') return; e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else if (S.mode !== 'title') pressed.add(act); titleStart(); });
   const up = () => { el.classList.remove('dn'); if (act === 'block') tj.b = false; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
 }
@@ -4578,9 +5157,15 @@ function snapshot() {
   if (prev && prev.regions) for (const id in prev.regions) regions[id] = prev.regions[id];   // the save starts from the previous one
   for (const id in S.regionState) regions[id] = S.regionState[id];   // the regions that were left in this session
   regions[S.region.id] = st;   // only the current region is written again
-  return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
+  for (const id of Object.keys(REGIONS)) {
+    regions[id] = { ...(regions[id] || emptyRegion()),
+      pacified: S.pacified.filter(x => regionOf(x.split(':')[0]) === id),
+      dead: S.dead.filter(x => regionOf(x.split(':')[0]) === id),
+      ofrenda: !!S.ofrenda[id] };
+  }
+  return { v: SAVE_V, flags: { ...S.flags }, hp: p.hp, maxHp: p.maxHp, coins: p.coins, acorns: p.acorns, pienso: p.pienso, weapon: p.weapon, hasKey: p.hasKey, lvl: p.lvl, time: S.time,
     screen: { id: scr.id, tx: Math.floor(p.x - scr.ox), tz: Math.floor(p.z - scr.oz) },
-    taken: [...S.taken], dead: [...S.dead], owned: [...p.owned], wear: { ...p.wear },
+    taken: [...S.taken], dead: [...S.dead], pacified: [...S.pacified], owned: [...p.owned], wear: { ...p.wear },
     visited: [...S.visited],                       // the screens already visited (the minimap)
     regions };
 }
@@ -4616,7 +5201,8 @@ function applyRegionState(st) {   // aplica a la región armada lo que se conser
     s.items = s.items.filter(it => { if (!it.perm || !S.taken.includes(tileId(s, it.x, it.z))) return true; s.group.remove(it.mesh); return false; });
     for (const c of s.chests) if (chests.has(tileId(s, c.x, c.z))) c.open = true;
     for (const o of s.doors) if (doors.has(s.id)) { o.open = true; S.solid[o.gi] = 0; }
-    if (s.portal && (st.seal === true || S.flags.quest)) setPortal(s, true);   // el sello roto de una partida vieja, o haber hablado con Marla: portal norte abierto
+    if (s.portal) setPortal(s, s.portal.region === 'selva' ? (st.seal === true || !!S.flags.quest || !!S.flags.bossDead) : !!S.flags.bossDead);   // norte: sello/Marla; los otros tres se abren al vencer o calmar al Rey
+    if (s.fountain) syncFountain(s);
     if (gates.has(s.id)) solvePuzzle(s);
     else {
       if (s.clear) checkSwitches(s);   // a save with the room already cleared still opens the gate
@@ -4633,13 +5219,18 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   for (const k in d.flags) if (typeof d.flags[k] === 'boolean') S.flags[k] = d.flags[k];   // the flags of the bosses included
   p.maxHp = clamp(Math.round(d.maxHp), 2, 40); p.hp = clamp(Math.round(d.hp), 1, p.maxHp);
   p.coins = clamp(Math.round(d.coins), 0, 99999); p.acorns = clamp(Math.round(d.acorns), 0, 99);
-  p.lvl = d.lvl >= 2 ? 2 : 1; if (p.lvl > 1) p.blade.color.set(0x9fe8ff);
+  p.pienso = (typeof d.pienso === 'number' && isFinite(d.pienso)) ? clamp(Math.round(d.pienso), 0, PIENSO_MAX) : 0;
+  p.lvl = clamp(Math.round(d.lvl), 1, 3); applyBlade();
+  setWeapon(d.weapon === 'club' && S.flags.garrote ? 'club' : 'sword');
   p.hasKey = d.hasKey; S.time = Math.max(0, d.time);
   p.owned = [...ids(d.owned)].filter(id => { const it = shopItem(id); return it && !it.free; });   // old saves and junk: nothing bought
+  if (S.flags.pacifico && S.flags.bossDead && !Object.values(GUARDIAN_REGIONS).some(g => S.flags[g.pacFlag])) grantPacifico('norte');
   for (const c of SHOP) { const w = d.wear && d.wear[c.key]; p.wear[c.key] = c.items.some(i => i.id === w && (i.free || p.owned.includes(w))) ? w : c.items[0].id; }   // worn = the original
   applyOutfit();
   S.taken = [...ids(d.taken)];   // stays an array: picking up a permanent item pushes to it
   S.dead = [...ids(d.dead)].filter(id => known.has(id.split(':')[0]));   // old saves without the field, or junk in it: everybody alive
+  const regPac = d.regions && typeof d.regions === 'object' ? Object.values(d.regions).flatMap(r => strList(r?.pacified)) : [];
+  S.pacified = [...new Set([...strList(d.pacified), ...regPac])].filter(id => known.has(id.split(':')[0]) && !S.dead.includes(id));
   S.visited = [...ids(d.visited)].filter(id => known.has(id));   // the screens already visited
   if (!S.visited.length) { S.visited = [d.screen.id]; const hm = homeScreen(); if (hm && !S.visited.includes(hm.id)) S.visited.push(hm.id); }   // an old save with no visited list: the current screen and the village
   const def = home ? null : SCREENS.find(s => s.id === d.screen.id), rid = def ? def.region : 'centro';
@@ -4650,6 +5241,8 @@ function applySave(d, home) {   // put a save into the freshly built world; home
   if (d.regions && typeof d.regions === 'object') {   // guardado con regiones: cada una con su estado
     for (const id in d.regions) if (byReg[id]) byReg[id] = { ...byReg[id], ...cleanRegion(d.regions[id]) };
   }
+  S.ofrenda = {};
+  for (const id in byReg) if (byReg[id].ofrenda) S.ofrenda[id] = true;
   for (const r of Object.values(REGIONS)) if (r.id !== rid) S.regionState[r.id] = byReg[r.id];   // el estado de las regiones no armadas no se pierde
   for (const s of S.screens) if (s.populated) depopulate(s);   // newGame already filled the screens around the village; enterScreen fills them again without the dead
   applyRegionState(byReg[rid]);
@@ -4667,7 +5260,7 @@ function continueGame() {   // title, with a save: start where it was saved
   if (d) applySave(d);
   startPlay(); saveGame();
 }
-function titleStart() { if (S.mode === 'title' && !hasSave()) startPlay(); }   // any key or tap only starts when nothing is saved
+function titleStart() { if (S.mode === 'title' && !hasSave()) startIntro(); }   // any key or tap only starts when nothing is saved
 function respawn() {   // after dying: the village, full life, everything else kept
   const d = snapshot();
   newGame(); applySave(d, true); startPlay(); saveGame();
@@ -4681,6 +5274,11 @@ function animateFountain(scr, t) {
   f.drops.forEach((d, i) => {
     const u = (t * 1.1 + i / f.drops.length) % 1, a = i * 2.4 + t * 0.5, r = 0.1 + 0.4 * u;   // u: 0 at the tip, 1 in the basin
     d.position.set(f.x + Math.sin(a) * r, top - (top - 0.34) * u * u, f.z + Math.cos(a) * r);
+  });
+  if (f.gems) REGION_ORDER.forEach((k, i) => {
+    const m = f.gems[k]; if (!m) return;
+    if (m.userData.on) { m.rotation.y = t * 1.4 + i; m.position.y = 0.56 + Math.sin(t * 2.5 + i) * 0.03; }
+    else { m.rotation.y = 0; m.position.y = 0.56; }
   });
 }
 function animateWorld(dt) {
@@ -4845,6 +5443,7 @@ function resize() {
   const st = document.documentElement.style;
   st.setProperty('--u', Math.max(w43 / 100, 5.6) + 'px'); st.setProperty('--vwpx', vw + 'px'); st.setProperty('--px', clamp(Math.min(vw, vh) / 70, 4.6, 8) + 'px');   // --u has a floor so the HUD stays readable on phones
   camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (introCam) { introCam.aspect = w / h; introCam.updateProjectionMatrix(); }
   const pr = pixelRatio * Math.min(1, Math.sqrt(1.15 * w43 * h43 / (w * h)));   // 16:9 draws more pixels: keep the count of the 4:3 view
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   const pw = Math.round(w * pr), ph = Math.round(h * pr);
@@ -4866,9 +5465,10 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   readInput();
   if (S.mode !== 'play') hidePrompt();   // end screens, pause and dialogue: no prompt left over from the last frame in play
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
-  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop' || S.mode === 'map');   // the box is at the bottom: keep the pads out of the way while it is open
+  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop' || S.mode === 'map' || S.mode === 'intro');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
-  if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
+  if (S.mode === 'intro') { updateIntro(dt); minimapaUpdate(); pressed.clear(); return; }
+  if (S.mode === 'play') { S.time += dt; if (S.fade) { S.fadeIn = 0; stepFade(dt); } else { if (S.fadeIn > 0) { S.fadeIn = Math.max(0, S.fadeIn - dt); fadeEl.style.opacity = S.fadeIn / FADE_T; } update(dt); } }
   else if (S.mode === 'map') { if (S.fade) stepFade(dt); }   // el mapa grande está abierto: Pip no se mueve, el mundo sigue vivo
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
@@ -4892,9 +5492,10 @@ function frame(now) {
   if (MUESTRA_ON) { stepMuestra(Math.min(raw, 1 / 30)); return; }   // galería: su propia escena, sin tocar el juego
   if (!S.manual) tick(Math.min(raw, 1 / 30));
   renderer.info.reset();
-  if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
+  if (S.mode === 'intro') { renderIntro(); }
+  else if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
   else { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
-  if (S.mode !== 'shop') { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
+  if (S.mode !== 'shop' && S.mode !== 'intro') { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   if ((fpsAcc += Math.min(raw, 0.1)) > 0 && ++fpsN >= 120) {   // drop resolution if the device cannot hold the frame rate, raise it again when there is headroom
     const avg = fpsAcc / fpsN; fpsAcc = fpsN = 0;
     if (avg > 1 / 48 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
@@ -4921,6 +5522,7 @@ function update(dt) {
   if (cr && !S.toque) {
     S.toque = true;
     if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz] };
+    else if (cr.portal && scr.portal.open && !cr.a) say('Portal', ['Todavía no se puede pasar.']);
     else say('Portal', ['Este portal está apagado.']);
   } else if (!cr) S.toque = false;
 }
@@ -4932,15 +5534,16 @@ function stepFade(dt) {
     f.done = true;
     const from = S.screen; let ns = f.to;
     if (!ns.group) { armRegion(ns.region); ns = S.screens.find(s => s.id === ns.id); }   // cruce de región: se suelta una y se arma la otra con la pantalla en negro
-    enterScreen(ns, true);   // light, background, music and camera change while nothing is visible
     if (f.at) { p.x = ns.ox + f.at[0] + 0.5; p.z = ns.oz + f.at[1] + 0.5; } else p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9;   // at: casilla de llegada de un portal
-    p.kx = p.kz = 0;
+    if (f.dir !== undefined) { p.dir = f.dir; p.root.rotation.y = f.dir; }
+    p.kx = p.kz = 0; p.dash = 0;
     p.root.position.set(p.x, 0, p.z);
+    enterScreen(ns, true);   // light, background, music, camera and save use the new coordinates
     keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the crossing
     S.grace = 0.8;
   }
   fadeEl.style.opacity = f.done ? clamp(1 - (f.t - FADE_T) / FADE_T, 0, 1) : clamp(f.t / FADE_T, 0, 1);
-  if (f.t >= FADE_T * 2) { S.fade = null; fadeEl.style.opacity = 0; }
+  if (f.t >= FADE_T * 2) { const after = f.after; S.fade = null; fadeEl.style.opacity = 0; if (after) after(); }
 }
 
 // Phones: on the first tap go fullscreen and lock landscape, so the game fills the screen with the phone held sideways.
@@ -4961,15 +5564,15 @@ const showTitle = () => {   // with a save the title offers Continuar / Nueva pa
   $('menu').classList.toggle('hidden', !has); $('go').classList.toggle('hidden', has); $('ask').classList.add('hidden');
   if (has) $('cont').focus();
 };
-const MUESTRA_ON = new URLSearchParams(location.search).has('muestra');   // galería de piezas: ?muestra
 if (!MUESTRA_ON) showTitle();
 $('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') addEventListener('pointerup', lockLandscape, { once: true }); titleStart(); });   // a touch only grants fullscreen when the finger lifts
 $('muestralink').addEventListener('pointerdown', (e) => e.stopPropagation());   // the link opens the gallery instead of starting the game
 $('cont').addEventListener('click', continueGame);
 $('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); $('no').focus(); });
 $('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });
-$('yes').addEventListener('click', () => { clearSave(); showTitle(); startPlay(); });   // fresh world: nothing was applied at the title
-$('dlg').addEventListener('pointerdown', () => pressed.add('interact'));
+$('yes').addEventListener('click', () => { clearSave(); showTitle(); startIntro(); });   // fresh world: nothing was applied at the title
+$('dlg').addEventListener('pointerdown', (e) => { if (!e.target.closest('#dlgopts')) pressed.add('interact'); });
+$('introskip').addEventListener('click', (e) => { e.stopPropagation(); finishIntro(); });
 $('shopclose').addEventListener('click', closeShop);
 $('shopgo').addEventListener('click', shopConfirm);
 $('again').addEventListener('click', restart);
@@ -4987,7 +5590,7 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero },   // what the automated checks need beyond S and tick
+  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero, syncFountain, kingReward, startIntro, finishIntro, toggleWeapon, setWeapon, putToSleep, feedEnemy, pacifyEnemy, regionEnemyTotal, regionDeadIds, regionPacifiedIds, regionPeaceReady, ofrendaRegion, doOfrenda, grantPacifico },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },
@@ -5093,30 +5696,7 @@ const M6_ROPA = [
 }));
 MUESTRA.push(...M6_ROPA);
 
-// La "Z" flotante del enemigo dormido: un sprite, que siempre mira a la cámara.
-function spriteZ() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-  const g = cv.getContext('2d'); g.font = 'bold 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.strokeStyle = 'rgba(20,30,50,.65)'; g.lineWidth = 6; g.strokeText('Z', 32, 34);
-  g.fillStyle = '#eaf4ff'; g.fillText('Z', 32, 34);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-  s.scale.setScalar(0.42);
-  return s;
-}
-
-// La aureola verde del enemigo pacificado: un anillo que late y un halo suave.
-function aureolaVerde() {
-  const g = new THREE.Group();
-  const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 8, 24), new THREE.MeshBasicMaterial({ color: 0x7dffb0 }));
-  anillo.rotation.x = Math.PI / 2; g.add(anillo);
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), new THREE.MeshBasicMaterial({ color: 0x4dff88, transparent: true, opacity: 0.15, depthWrite: false }));
-  halo.position.y = 0.05; g.add(halo);
-  g.userData.anillo = anillo; g.userData.halo = halo;
-  return g;
-}
-
-// Los tres pasos de la ruta pacífica, lado a lado: dormido, comiendo el pienso y pacificado con aureola verde.
+// Los tres pasos de la ruta pacífica, lado a lado: dormido, comiendo el pienso y pacificado con aureola verde (spriteZ y aureolaVerde en 04b-models-regiones.js).
 function buildRutaPacifica() {
   const root = new THREE.Group();
   const mono = (x) => { const e = buildMono(); e.root.position.set(x, 0, 0); root.add(e.root); return e; };
@@ -5169,16 +5749,16 @@ function buildPlazaCentro() {
   return root;
 }
 
-// El cambio de arma, solo en su pieza: Pip lleva el garrote en vez de la espada y el botón cambia de ícono.
-const SVG_ESPADA = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M19.5 2.5 21.5 4.5 10 16l-2-2L19.5 2.5zM6.2 13.8l4 4-1.4 1.4-1.3-1.3-2.1 2.1-1.4-1.4 2.1-2.1-1.3-1.3z"/></svg>';
-const SVG_GARROTE = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M16.4 2.4c2.4 0 4.3 1.9 4.3 4.2 0 1.9-1.3 3.5-3 3.9l-8.2 8.5-3-2.9 8.6-8.5c.4-1.8 2-3.2 3.9-3.2z"/></svg>';
+// El cambio de arma en la galería reusa el botón #bW y los SVGs de 11-player.js.
 let muestraArma = false, muestraBotonArma = null;
-// El botón vive en el grupo de botones táctiles, arriba de bC: no pisa a nadie y deja libre el lugar del dash.
 function muestraArmaBoton() {
-  if (muestraBotonArma) return muestraBotonArma;
-  const b = document.createElement('button'); b.id = 'bW'; b.setAttribute('aria-label', 'Cambiar arma');
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); muestraArmaSet(!muestraArma); });
-  $('pads').appendChild(b); muestraBotonArma = b; return b;
+  const b = $('bW');
+  if (!muestraBotonArma) {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); muestraArmaSet(!muestraArma); });
+    muestraBotonArma = b;
+  }
+  b.classList.remove('hidden');
+  return b;
 }
 function muestraArmaSet(garrote) {
   const p = S.p;
@@ -5234,7 +5814,6 @@ function startMuestra() {
     '#muestra.juego #muestrainfo{display:none}' +
     '#muestrajuego{display:none;font-weight:800;font-size:14px;max-width:38%}' + '#muestra.juego #muestrajuego{display:block}' +
     'body.muestra #pads{height:calc(var(--px)*37)}' +   // el grupo de botones crece para que quepa el de cambio de arma
-    '#bW{right:calc(var(--px)*3);bottom:calc(var(--px)*26.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}' +
     'body.muestra:not(.juego) #mmmenu{display:none}' +
     '#muestra2d{position:absolute;inset:0;width:100%;height:100%;background:#141826}' +
     '#muestrainfo{position:absolute;left:0;right:0;top:0;padding:8px 12px 14px;background:linear-gradient(#0d101cee,#0d101c00);color:#fff;text-align:center}' +

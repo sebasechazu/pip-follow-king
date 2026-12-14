@@ -11,23 +11,126 @@ const ENEMY_TYPES = {
   6: { build: buildSpider, update: updSpider, r: 0.46, hp: 2, miniR: 0.24, split: true },
 };
 const ENEMY_CH = new Set(Object.keys(ENEMY_TYPES));   // map characters that spawn an enemy
+const GUARDIAN_REGIONS = {
+  norte: { name: 'la selva', bossFlag: 'bossDead', pacFlag: 'pacificoSelva', pacItems: ['corona-hojas', 'capa-hojas'] },
+  este:  { name: 'el desierto', bossFlag: 'escorpionDead', pacFlag: 'pacificoDesierto', pacItems: ['tocado-plumas', 'capa-bordada'] },
+  oeste: { name: 'la nieve', bossFlag: 'osoDead', pacFlag: 'pacificoNieve', pacItems: ['capucha-astas', 'capa-celeste'] },
+  sur:   { name: 'la costa', bossFlag: 'cangrejoDead', pacFlag: 'pacificoCosta', pacItems: ['diadema-coral', 'capa-agua'] },
+};
+function regionEnemyTotal(rid) {   // total de spawns de enemigos en los mapas de la región (jefes e invocados no cuentan)
+  const r = REGIONS[rid]; if (!r) return 0;
+  let n = 0;
+  for (const d of r.screens) for (const row of d.map) for (let i = 0; i < row.length; i++) if (ENEMY_CH.has(row[i])) n++;
+  return n;
+}
+function regionDeadIds(rid) { return S.dead.filter(id => regionOf(id.split(':')[0]) === rid); }
+function regionPacifiedIds(rid) { return S.pacified.filter(id => regionOf(id.split(':')[0]) === rid); }
+function regionPeaceReady(rid) {   // 0 enemigos vencidos en la región y al menos la mitad pacificados
+  const total = regionEnemyTotal(rid);
+  return total > 0 && regionDeadIds(rid).length === 0 && regionPacifiedIds(rid).length >= Math.ceil(total / 2);
+}
+function grantPacifico(rid) {   // marca la región como cerrada por la vía pacífica y entrega su prenda exclusiva
+  const g = GUARDIAN_REGIONS[rid]; if (!g) return;
+  S.flags[g.pacFlag] = true; S.flags.pacifico = true;
+  for (const id of g.pacItems) if (!S.p.owned.includes(id)) S.p.owned.push(id);
+}
 function makeEnemy(scr, type, x, z, mini, sp) {   // sp = the map spawn it came from (null for the king's summons): a killed spawn stays dead
-  const t = ENEMY_TYPES[type], m = t.build(mini);
-  const e = { ...m, type, mini: !!mini, sp: sp || null, scr, x, z, r: mini ? t.miniR : t.r, hp: mini ? 1 : t.hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
+  const t = ENEMY_TYPES[type], m = t.build(mini), hp = mini ? 1 : t.hp;
+  const e = { ...m, type, mini: !!mini, sp: sp || null, scr, x, z, r: mini ? t.miniR : t.r, hp, maxHp: hp, sleepHp: hp, dir: Math.random() * TAU, kx: 0, kz: 0, flash: 0, dead: false, dieT: 0, state: 'idle', peace: 'hostile', sleepT: 0, eatT: 0, zSprite: null, cuenco: null, aura: null, t: Math.random() * 2, cd: 1 + Math.random(), ph: Math.random() * 6, wander: false, cx: 0, cz: 0, rest: mini ? 0.7 : 0 };
   m.root.position.set(x - scr.ox, 0, z - scr.oz); m.root.rotation.y = e.dir; scr.group.add(m.root);
   return e;
 }
+function clearPeaceExtras(e) {
+  for (const k of ['zSprite', 'cuenco', 'aura']) {
+    const o = e[k]; if (!o) continue;
+    e.root.remove(o);
+    o.traverse(n => {
+      if (n.geometry && !sharedRes(n.geometry)) n.geometry.dispose();
+      for (const m of n.material ? (Array.isArray(n.material) ? n.material : [n.material]) : []) if (!sharedRes(m)) { if (m.map && !sharedRes(m.map)) m.map.dispose(); m.dispose(); }
+    });
+    e[k] = null;
+  }
+}
+function freeEnemy(e) {
+  clearPeaceExtras(e);
+  e.scr.group.remove(e.root);
+  for (const m of e.mats) m.dispose();
+}
+function sleepHitEnemy(e, nx, nz) {
+  if (e.flash > 0 || e.dead || e.peace !== 'hostile') return;
+  const d = hyp(nx, nz) || 1, t = ENEMY_TYPES[e.type];
+  if (t.guard && t.guard(e, nx, nz)) { sfx.tink(); burst(e.x - nx / d * 0.4, 0.6, e.z - nz / d * 0.4, 0xffffff, 4, 2); return; }
+  e.sleepHp -= 1; e.flash = 0.14; sfx.bonk(); burst(e.x, 0.5, e.z, 0xdff6ff, 4, 2);
+  e.kx = nx / d * 5; e.kz = nz / d * 5;
+  if (e.sleepHp <= 0) putToSleep(e);
+}
+function putToSleep(e) {
+  clearPeaceExtras(e);
+  e.peace = 'sleep'; e.sleepT = SLEEP_DUR; e.kx = e.kz = 0; e.state = 'idle';
+  e.g.scale.setScalar(1); e.g.rotation.set(0, 0, -1.35); e.g.position.set(0, e.type === 4 ? 0.28 : 0.35, 0);
+  if (e.eyes) e.eyes.visible = false;
+  if (e.arrow) e.arrow.visible = false;
+  e.zSprite = spriteZ(); e.zSprite.position.set(0, 1.0, 0); e.root.add(e.zSprite);
+  sfx.sleep(); toast('¡Se durmió! Dale pienso antes de que despierte.');
+}
+function wakeEnemy(e, angry) {
+  clearPeaceExtras(e);
+  e.peace = 'hostile'; e.sleepHp = e.maxHp; e.sleepT = 0;
+  e.g.scale.setScalar(1); e.g.rotation.set(0, 0, 0); e.g.position.set(0, e.type === 4 ? 0.85 : 0, 0);
+  if (e.eyes) e.eyes.visible = true;
+  if (angry) { e.flash = 0.25; sfx.windup(); burst(e.x, 0.65, e.z, 0xff5c5c, 6, 2.5); }
+}
+function feedEnemy(e) {
+  if (!e || e.dead || e.peace !== 'sleep' || S.p.pienso <= 0) return;
+  S.p.pienso -= 1; updateHUD();
+  clearPeaceExtras(e);
+  e.peace = 'eat'; e.eatT = EAT_DUR; e.sleepT = 0;
+  e.g.scale.setScalar(1); e.g.rotation.set(0.35, 0, 0); e.g.position.set(0, 0, 0);
+  if (e.eyes) e.eyes.visible = true;
+  e.cuenco = buildCuencoPienso(); e.cuenco.scale.setScalar(0.75); e.cuenco.position.set(0, 0, e.r + 0.35);
+  e.root.add(e.cuenco);
+  sfx.acorn(); burst(e.x, 0.35, e.z, 0xd9a441, 5, 2);
+}
+function pacifyEnemy(e, fromSave) {
+  clearPeaceExtras(e);
+  e.peace = 'pacified'; e.eatT = 0; e.sleepT = 0; e.kx = e.kz = 0;
+  e.g.scale.setScalar(1); e.g.rotation.set(0, 0, 0); e.g.position.set(0, e.type === 4 ? 0.85 : 0, 0);
+  if (e.eyes) e.eyes.visible = true;
+  if (e.arrow) e.arrow.visible = false;
+  e.aura = aureolaVerde(); e.aura.position.set(0, e.type === 4 ? 1.45 : 1.15, 0); e.root.add(e.aura);
+  if (!fromSave) {
+    sfx.heart(); burst(e.x, 0.7, e.z, 0x7dffb0, 10, 3);
+    let msg = '¡Ahora es tu amigo!';
+    if (freeAt(e.x, e.z, 0.1) && Math.random() < 0.4) addItem(e.scr, 'coin', e.x, e.z);
+    if (e.sp) {
+      const rid = e.scr.region, wasReady = regionPeaceReady(rid);
+      e.sp.left = e.mini ? e.sp.left - 1 : 0;
+      if (e.sp.left <= 0) {
+        if (!e.sp.killed) { if (!S.pacified.includes(e.sp.id)) S.pacified.push(e.sp.id); }
+        else if (!S.dead.includes(e.sp.id)) S.dead.push(e.sp.id);
+      }
+      const g = GUARDIAN_REGIONS[rid];
+      if (g && !wasReady && !S.flags[g.bossFlag] && regionPeaceReady(rid)) msg = '¡Hiciste amigos en toda la región! El Guardián quiere charlar.';
+      saveGame();
+    }
+    toast(msg, msg.length > 30 ? 3.4 : 2.6);
+    if (e.scr.clear) checkSwitches(e.scr);
+  }
+}
 function damageEnemy(e, dmg, nx, nz, boss) {
   if (e.flash > 0 || e.dead) return;
+  if (!boss && (e.peace === 'pacified' || e.peace === 'eat')) return;
+  if (!boss && e.peace === 'sleep') wakeEnemy(e, false);
   const d = hyp(nx, nz) || 1, t = ENEMY_TYPES[e.type];
   if (!boss && dmg < 99 && t.guard && t.guard(e, nx, nz)) { sfx.tink(); burst(e.x - nx / d * 0.4, 0.6, e.z - nz / d * 0.4, 0xffffff, 4, 2); return; }   // bounces off the shield
   e.hp -= dmg; e.flash = 0.14; sfx.hit(); burst(e.x, 0.5, e.z, 0xffffff, 4, 2.5);
   if (!boss) { e.kx = nx / d * 7; e.kz = nz / d * 7; }
   if (e.hp <= 0) {
-    e.dead = true; e.dieT = 0.3; sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
+    e.dead = true; e.dieT = 0.3; clearPeaceExtras(e); sfx.kill(); burst(e.x, 0.5, e.z, e.color, 10, 3.5);
     if (!boss && freeAt(e.x, e.z, 0.1)) { const r = Math.random(); if (r < 0.4) addItem(e.scr, 'coin', e.x, e.z); else if (r < 0.65 && S.p.hp < S.p.maxHp) addItem(e.scr, 'heart', e.x, e.z); }
     if (!boss && t.split && !e.mini) splitSpider(e);
     if (e.sp) {   // the spawn counts as dead when the big spider and both spiderlings are gone; leaving with one alive brings it back whole
+      e.sp.killed = true;
       e.sp.left = e.mini ? e.sp.left - 1 : (t.split ? 2 : 0);
       if (e.sp.left <= 0 && !S.dead.includes(e.sp.id)) { S.dead.push(e.sp.id); saveGame(); }
     }
@@ -39,22 +142,42 @@ function idleEnemy(e, dt) {   // in a neighbouring screen: stays put, breathes a
   e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
   e.eyes.scale.y = (timeU.value + e.ph) % 3 < 0.12 ? 0.15 : 1;
   if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+  if (e.peace === 'pacified' && e.aura) { e.aura.rotation.y = timeU.value * 0.8; e.aura.userData.halo.scale.setScalar(1 + Math.sin(timeU.value * 2.4) * 0.08); }
 }
 function updateEnemies(dt) {
-  const scr = S.screen, p = S.p;
+  const scr = S.screen, p = S.p, now = timeU.value;
   for (let i = scr.enemies.length - 1; i >= 0; i--) {
     const e = scr.enemies[i];
     if (e.dead) {
       e.dieT -= dt; const k = Math.max(0.01, e.dieT / 0.3);
       e.g.scale.setScalar(k); e.g.rotation.y += dt * 14;
-      if (e.dieT <= 0) { scr.group.remove(e.root); for (const m of e.mats) m.dispose(); scr.enemies.splice(i, 1); }
+      if (e.dieT <= 0) { freeEnemy(e); scr.enemies.splice(i, 1); }
       continue;
     }
     e.flash = Math.max(0, e.flash - dt);
     const k = Math.exp(-9 * dt); e.kx *= k; e.kz *= k;
     e.g.position.x = 0;
     const t = ENEMY_TYPES[e.type], spin = t.spin ?? 12;
-    t.update(e, dt);
+    if (e.peace === 'sleep') {
+      moveEnt(e, e.kx * dt, e.kz * dt);
+      e.sleepT -= dt;
+      if (e.zSprite) e.zSprite.position.y = 0.98 + Math.sin(now * 2.5) * 0.08;
+      if (e.sleepT < 1.5) e.g.position.x = Math.sin(now * 40) * 0.03;
+      if (e.sleepT <= 0) wakeEnemy(e, true);
+    } else if (e.peace === 'eat') {
+      e.eatT -= dt;
+      e.g.rotation.x = 0.35 + Math.sin(now * 14) * 0.12;
+      if (e.eatT <= 0) pacifyEnemy(e, false);
+    } else if (e.peace === 'pacified') {
+      moveEnt(e, e.kx * dt, e.kz * dt);
+      if (hyp(p.x - e.x, p.z - e.z) < 4) e.dir = Math.atan2(p.x - e.x, p.z - e.z);
+      e.ph += dt * 3;
+      e.g.position.y = (e.type === 4 ? 0.85 : 0) + Math.abs(Math.sin(e.ph)) * 0.03;
+      if (e.wingL) { const f = Math.sin(e.ph * 2) * 0.4; e.wingL.rotation.z = 0.35 + f; e.wingR.rotation.z = -0.35 - f; }
+      if (e.aura) { e.aura.rotation.y = now * 0.8; e.aura.userData.halo.scale.setScalar(1 + Math.sin(now * 2.4) * 0.08); }
+    } else {
+      t.update(e, dt);
+    }
     const o = e.scr;   // nobody leaves its own screen, so nothing walks into the village either
     e.x = clamp(e.x, o.ox + e.r + 0.02, o.ox + SW - e.r - 0.02); e.z = clamp(e.z, o.oz + e.r + 0.02, o.oz + SH - e.r - 0.02);
     e.root.position.set(e.x - scr.ox, 0, e.z - scr.oz); e.root.rotation.y = spin ? turn(e.root.rotation.y, e.dir, dt * spin) : e.dir;

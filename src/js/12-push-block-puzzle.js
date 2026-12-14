@@ -1,7 +1,7 @@
 // ---- push-block puzzle ----
 function updatePush(dt) {
   const p = S.p, fx = Math.round(Math.sin(p.dir)), fz = Math.round(Math.cos(p.dir));
-  if (!(p.moving && (fx === 0 || fz === 0) && !p.blocking)) { p.pushT = 0; return; }
+  if (!(p.moving && (fx === 0 || fz === 0) && !p.blocking && p.dash <= 0)) { p.pushT = 0; return; }
   const ax = p.x + fx * 0.06, az = p.z + fz * 0.06;
   for (const b of S.screen.blocks) {
     if (Math.abs(ax - b.x) < p.r + b.hx && Math.abs(az - b.z) < p.r + b.hz) {
@@ -24,7 +24,7 @@ function pushBlock(b, fx, fz) {
   sfx.push(); checkSwitches(scr);
 }
 function checkSwitches(scr) {
-  let all = !scr.clear || scr.spawns.every(sp => S.dead.includes(sp.id));   // `clear: true` rooms also want every enemy of the room dead (dead ones never come back)
+  let all = !scr.clear || scr.spawns.every(sp => S.dead.includes(sp.id) || S.pacified.includes(sp.id));   // `clear: true` rooms also want every enemy of the room dead or pacified
   for (const s of scr.switches) {
     const on = scr.blocks.some(b => Math.floor(b.x) === s.gx && Math.floor(b.z) === s.gz);
     if (on !== s.pressed) { s.pressed = on; s.mesh.material.color.set(on ? 0x4cd964 : 0xe5484d); s.mesh.position.y = on ? 0.02 : 0.04; sfx.click(); }

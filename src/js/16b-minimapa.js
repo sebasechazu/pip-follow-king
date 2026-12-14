@@ -4,7 +4,7 @@
 // ============================================================
 
 // Los colores de las casillas de los mapas (plano del centro y minimapa): lo que no está en la tabla es pasto.
-const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
+const MAPA_COL = { '#': '#4b5263', '.': '#5fae4a', ',': '#d9b779', h: '#b5533c', u: '#3d8fd1', l: '#ffd23c', w: '#8a8f9a', t: '#2f7a34', p: '#2f7a34', s: '#8a5a2b', P: '#ffffff', '~': '#3d8fd1', b: '#2f7a34', r: '#8a8f9a', o: '#8a5a2b', c: '#8a5a2b', O: '#4b5263', j: '#8a8f9a' };
 const mapaFilas = (s) => s.map;
 
 // El minimapa: la región actual con el terreno simplificado (los colores del plano del centro, sin detalles).
@@ -45,11 +45,12 @@ function drawMinimapa(g, W, H) { minimapaTerreno(g, W, H); minimapaMarcas(g, W, 
 // El plano del mundo: las 5 regiones con su mazmorra. En el juego: la región actual resaltada, los portales abiertos y las gemas encendidas.
 const REGION_BLOQUES = { centro: [[7, 7, 3, 3]], norte: [[7, 0, 3, 4]], este: [[10, 7, 3, 3]], oeste: [[4, 7, 3, 3]], sur: [[7, 10, 3, 3]] };   // el bloque de cada región en el plano
 const PORTALES_CENTRO = { selva: 'F1', desierto: 'F5', nieve: 'F4', costa: 'F7' };   // el portal de cada lado del centro
-const GEM_FLAGS = { selva: 'bossDead' };   // el jefe de cada región enciende su gema
+const GEM_FLAGS = { selva: 'bossDead', desierto: 'escorpionDead', nieve: 'osoDead', costa: 'cangrejoDead' };   // el jefe de cada región enciende su gema
 function portalAbierto(id) {   // el portal está abierto si se lo abrió en esta partida (la región armada o la que quedó en el estado)
   const d = SCREENS.find(x => x.id === id); if (!d || !d.portal) return false;
   if (S.region && S.region.id === d.region) { const s = S.screens.find(x => x.id === id); if (s && s.portal) return !!s.portal.open; }
-  const st = S.regionState[d.region]; return !!(st && st.seal);
+  if (d.portal === 'selva') { const st = S.regionState[d.region]; return !!(S.flags.quest || S.flags.bossDead || (st && st.seal)); }
+  return !!S.flags.bossDead;
 }
 function gemasEncendidas() { return REGION_ORDER.filter(k => GEM_FLAGS[k] && S.flags[GEM_FLAGS[k]]); }
 function drawPlanoMundo(g, W, H, top = 70, bot = 74, juego = false) {

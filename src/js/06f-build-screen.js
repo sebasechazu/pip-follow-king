@@ -2,6 +2,20 @@
 //  WORLD 6/6: armado de cada pantalla y del decorado de alrededor
 // ============================================================
 
+function syncFountain(scr) {   // enciende o apaga las cuatro gemas de la fuente según los guardianes vencidos
+  const list = scr ? [scr] : (S ? S.screens : []), enc = S ? gemasEncendidas() : [];
+  for (const s of list) {
+    const g = s.fountain && s.fountain.gems; if (!g) continue;
+    for (const k of REGION_ORDER) {
+      const m = g[k]; if (!m) continue;
+      const on = enc.includes(k), col = on ? REGION_COLORS[k] : GEM_OFF;
+      m.material.color.setHex(col); m.material.roughness = on ? 0.15 : 0.5;
+      m.material.emissive.setHex(on ? col : 0x000000); m.material.emissiveIntensity = on ? 0.9 : 0;
+      m.userData.on = on;
+    }
+  }
+}
+
 function buildScreen(def, idx) {
   const scr = { ...def, idx, ox: def.sx * SW, oz: def.sz * SH, group: new THREE.Group(), spawns: [], npcs: [], items: [], interact: [], bushes: new Map(), blocks: [], switches: [], resets: [], gates: [], doors: [], chests: [], signs: [], torches: [], chimneys: [], houses: [], wells: [], props: [], animals: [], puffs: [], fountain: null, fountains: [], solved: false, portal: null, boss: null, enemies: [] };
   scr.group.position.set(scr.ox, 0, scr.oz);
@@ -90,6 +104,15 @@ function buildScreen(def, idx) {
       case 'm': addCrates(B, lx, lz, rnd); break;
       case 'l': addLamp(B, lx, lz); break;
       case 'o': addStump(B, lx, lz, rnd); break;
+      case 'p': {
+        const m = put(buildArbolPienso()), fruits = new THREE.Group();
+        for (const [fx, fy, fz] of [[-0.42, 1.28, 0.35], [0.38, 1.32, 0.28], [0.02, 1.48, 0.56]]) {
+          const d = new THREE.Mesh(GEO.sph, pmat(0xd99b2e)); d.position.set(fx, fy, fz); d.scale.setScalar(0.11); fruits.add(d);
+        }
+        m.add(fruits);
+        scr.interact.push({ kind: 'piensoTree', x: wx, z: wz, open: false, mesh: m, fruits, label: 'Recoger' });
+        break;
+      }
       case 'M': case 'N': case 'O': case 'T': case 'L': {   // vecinos; en la aldea 'O' es Odo, y en las pantallas con portal es el portal
         if (ch === 'O' && def.portal) {   // portal: se dibuja cerrado (gris) y setPortal() lo cambia a abierto; mira hacia dentro de la pantalla
           const pt = { kind: 'portal', gi, x: wx, z: wz, region: def.portal, open: false, mesh: null, label: 'Examinar', rot: pCol === 0 ? 0.28 : pCol === SW - 1 ? -0.28 : 0 };   // de frente a la cámara: el aro y el centro se leen
@@ -132,7 +155,10 @@ function buildScreen(def, idx) {
     scr.fountains.push({ x: scr.ox + cx, z: scr.oz + cz, tiles: us.length });
     const jet = new THREE.Mesh(GEO.cyl, JET_MAT); jet.position.set(0, 1.2, 0); jet.scale.set(0.08, 0.55, 0.08); g.add(jet);
     const drops = [0, 1, 2, 3].map(() => { const d = new THREE.Mesh(GEO.sph, JET_MAT); d.scale.setScalar(0.065); d.position.set(0, 1.2, 0); g.add(d); return d; });
-    scr.fountain = { jet, drops, x: 0, z: 0 };   // jet and drops live in the scaled group, so the animation stays in the piece's own units
+    const gpos = [[0, -0.72], [0.72, 0], [-0.72, 0], [0, 0.72]], gems = {};   // las cuatro gemas sobre el pretil: norte, este, oeste, sur
+    REGION_ORDER.forEach((n, i) => { const gm = gem(null, 0.9); gm.position.set(gpos[i][0], 0.56, gpos[i][1]); gm.scale.setScalar(2.2); g.add(gm); gems[n] = gm; });
+    scr.fountain = { jet, drops, gems, x: 0, z: 0 };   // jet, drops and gems live in the scaled group, so the animation stays in the piece's own units
+    syncFountain(scr);
   }
   scr.group.add(B.buildChunks(CHUNK));
   if (HB.parts.length) scr.group.add(HB.buildChunks(CHUNK, HOUSE_MAT));

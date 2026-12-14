@@ -8,6 +8,11 @@ function animateFountain(scr, t) {
     const u = (t * 1.1 + i / f.drops.length) % 1, a = i * 2.4 + t * 0.5, r = 0.1 + 0.4 * u;   // u: 0 at the tip, 1 in the basin
     d.position.set(f.x + Math.sin(a) * r, top - (top - 0.34) * u * u, f.z + Math.cos(a) * r);
   });
+  if (f.gems) REGION_ORDER.forEach((k, i) => {
+    const m = f.gems[k]; if (!m) return;
+    if (m.userData.on) { m.rotation.y = t * 1.4 + i; m.position.y = 0.56 + Math.sin(t * 2.5 + i) * 0.03; }
+    else { m.rotation.y = 0; m.position.y = 0.56; }
+  });
 }
 function animateWorld(dt) {
   const scr = S.screen, t = timeU.value, p = S.p;
@@ -171,6 +176,7 @@ function resize() {
   const st = document.documentElement.style;
   st.setProperty('--u', Math.max(w43 / 100, 5.6) + 'px'); st.setProperty('--vwpx', vw + 'px'); st.setProperty('--px', clamp(Math.min(vw, vh) / 70, 4.6, 8) + 'px');   // --u has a floor so the HUD stays readable on phones
   camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (introCam) { introCam.aspect = w / h; introCam.updateProjectionMatrix(); }
   const pr = pixelRatio * Math.min(1, Math.sqrt(1.15 * w43 * h43 / (w * h)));   // 16:9 draws more pixels: keep the count of the 4:3 view
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   const pw = Math.round(w * pr), ph = Math.round(h * pr);
@@ -192,9 +198,10 @@ function tick(dt) {   // one simulation step (also driven manually by the test h
   readInput();
   if (S.mode !== 'play') hidePrompt();   // end screens, pause and dialogue: no prompt left over from the last frame in play
   stickZone.style.pointerEvents = S.mode === 'play' ? 'auto' : 'none';   // menus, dialogue and end screens stay tappable under the stick area
-  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop' || S.mode === 'map');   // the box is at the bottom: keep the pads out of the way while it is open
+  $('touch').classList.toggle('dlg', S.mode === 'dialog' || S.mode === 'pause' || S.mode === 'shop' || S.mode === 'map' || S.mode === 'intro');   // the box is at the bottom: keep the pads out of the way while it is open
   if (S.mode === 'pause') { pressed.clear(); return; }   // paused: nothing moves, the camera stays, no fight sounds
-  if (S.mode === 'play') { S.time += dt; if (S.fade) stepFade(dt); else update(dt); }
+  if (S.mode === 'intro') { updateIntro(dt); minimapaUpdate(); pressed.clear(); return; }
+  if (S.mode === 'play') { S.time += dt; if (S.fade) { S.fadeIn = 0; stepFade(dt); } else { if (S.fadeIn > 0) { S.fadeIn = Math.max(0, S.fadeIn - dt); fadeEl.style.opacity = S.fadeIn / FADE_T; } update(dt); } }
   else if (S.mode === 'map') { if (S.fade) stepFade(dt); }   // el mapa grande está abierto: Pip no se mueve, el mundo sigue vivo
   else if (S.mode === 'dialog') { S.time += dt; updateDialog(dt); }
   else if (S.mode === 'dying' || S.mode === 'winwait') {
@@ -218,9 +225,10 @@ function frame(now) {
   if (MUESTRA_ON) { stepMuestra(Math.min(raw, 1 / 30)); return; }   // galería: su propia escena, sin tocar el juego
   if (!S.manual) tick(Math.min(raw, 1 / 30));
   renderer.info.reset();
-  if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
+  if (S.mode === 'intro') { renderIntro(); }
+  else if (S.mode === 'shop') { shopHero.root.rotation.y += Math.min(raw, 1 / 30) * 0.7; renderShopView(); }   // the shop shows its own studio instead of the world
   else { renderer.setRenderTarget(rt); renderer.render(scene, camera); }
-  if (S.mode !== 'shop') { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
+  if (S.mode !== 'shop' && S.mode !== 'intro') { renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   if ((fpsAcc += Math.min(raw, 0.1)) > 0 && ++fpsN >= 120) {   // drop resolution if the device cannot hold the frame rate, raise it again when there is headroom
     const avg = fpsAcc / fpsN; fpsAcc = fpsN = 0;
     if (avg > 1 / 48 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); resize(); }
@@ -247,6 +255,7 @@ function update(dt) {
   if (cr && !S.toque) {
     S.toque = true;
     if (cr.a && (!cr.portal || scr.portal.open)) S.fade = { t: 0, to: SCREENS.find(d => d.id === cr.a), done: false, at: [cr.tx, cr.tz] };
+    else if (cr.portal && scr.portal.open && !cr.a) say('Portal', ['Todavía no se puede pasar.']);
     else say('Portal', ['Este portal está apagado.']);
   } else if (!cr) S.toque = false;
 }
@@ -258,15 +267,16 @@ function stepFade(dt) {
     f.done = true;
     const from = S.screen; let ns = f.to;
     if (!ns.group) { armRegion(ns.region); ns = S.screens.find(s => s.id === ns.id); }   // cruce de región: se suelta una y se arma la otra con la pantalla en negro
-    enterScreen(ns, true);   // light, background, music and camera change while nothing is visible
     if (f.at) { p.x = ns.ox + f.at[0] + 0.5; p.z = ns.oz + f.at[1] + 0.5; } else p.z = ns.oz < from.oz ? ns.oz + SH - 0.9 : ns.oz + 0.9;   // at: casilla de llegada de un portal
-    p.kx = p.kz = 0;
+    if (f.dir !== undefined) { p.dir = f.dir; p.root.rotation.y = f.dir; }
+    p.kx = p.kz = 0; p.dash = 0;
     p.root.position.set(p.x, 0, p.z);
+    enterScreen(ns, true);   // light, background, music, camera and save use the new coordinates
     keys.clear(); pressed.clear(); tj.x = tj.z = 0; tj.b = false; input.mx = input.mz = 0; input.block = false;   // nothing stays held across the crossing
     S.grace = 0.8;
   }
   fadeEl.style.opacity = f.done ? clamp(1 - (f.t - FADE_T) / FADE_T, 0, 1) : clamp(f.t / FADE_T, 0, 1);
-  if (f.t >= FADE_T * 2) { S.fade = null; fadeEl.style.opacity = 0; }
+  if (f.t >= FADE_T * 2) { const after = f.after; S.fade = null; fadeEl.style.opacity = 0; if (after) after(); }
 }
 
 // Phones: on the first tap go fullscreen and lock landscape, so the game fills the screen with the phone held sideways.
@@ -287,15 +297,15 @@ const showTitle = () => {   // with a save the title offers Continuar / Nueva pa
   $('menu').classList.toggle('hidden', !has); $('go').classList.toggle('hidden', has); $('ask').classList.add('hidden');
   if (has) $('cont').focus();
 };
-const MUESTRA_ON = new URLSearchParams(location.search).has('muestra');   // galería de piezas: ?muestra
 if (!MUESTRA_ON) showTitle();
 $('title').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') addEventListener('pointerup', lockLandscape, { once: true }); titleStart(); });   // a touch only grants fullscreen when the finger lifts
 $('muestralink').addEventListener('pointerdown', (e) => e.stopPropagation());   // the link opens the gallery instead of starting the game
 $('cont').addEventListener('click', continueGame);
 $('new').addEventListener('click', () => { $('ask').classList.remove('hidden'); $('no').focus(); });
 $('no').addEventListener('click', () => { $('ask').classList.add('hidden'); $('cont').focus(); });
-$('yes').addEventListener('click', () => { clearSave(); showTitle(); startPlay(); });   // fresh world: nothing was applied at the title
-$('dlg').addEventListener('pointerdown', () => pressed.add('interact'));
+$('yes').addEventListener('click', () => { clearSave(); showTitle(); startIntro(); });   // fresh world: nothing was applied at the title
+$('dlg').addEventListener('pointerdown', (e) => { if (!e.target.closest('#dlgopts')) pressed.add('interact'); });
+$('introskip').addEventListener('click', (e) => { e.stopPropagation(); finishIntro(); });
 $('shopclose').addEventListener('click', closeShop);
 $('shopgo').addEventListener('click', shopConfirm);
 $('again').addEventListener('click', restart);
@@ -313,7 +323,7 @@ requestAnimationFrame(frame);
 window.__game = {
   get S() { return S; },
   tick,
-  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero },   // what the automated checks need beyond S and tick
+  internals: { nearestFree, freeAt, addItem, openPortal, openShop, closeShop, applyOutfit, shopHero, syncFountain, kingReward, startIntro, finishIntro, toggleWeapon, setWeapon, putToSleep, feedEnemy, pacifyEnemy, regionEnemyTotal, regionDeadIds, regionPacifiedIds, regionPeaceReady, ofrendaRegion, doOfrenda, grantPacifico },   // what the automated checks need beyond S and tick
   kill(e) { damageEnemy(e, 99, 0, 0, false); },   // test hooks: kill an enemy, kill the king, hurt Pip
   hitBoss() { const b = S.screen.boss; if (b) { b.vuln = true; b.hit(99); } },
   hurt(dmg) { return hurtPlayer(dmg, S.p.x + 1, S.p.z); },

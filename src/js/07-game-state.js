@@ -2,7 +2,7 @@
 //  GAME STATE & LOGIC
 // ============================================================
 const world = new THREE.Group(); scene.add(world);
-const SPEED = 4.3, ATK_DUR = 0.24, ATK_CD = 0.3;
+const SPEED = 4.3, ATK_DUR = 0.24, ATK_CD = 0.3, DASH_DUR = 0.2, DASH_SPEED = 15, DASH_CD = 0.8, PIENSO_MAX = 20, SLEEP_DUR = 6, EAT_DUR = 1.1;
 let S = null, hudKey = '';
 
 const fadeEl = document.createElement('div');   // black curtain for the crossing between zones
@@ -38,9 +38,9 @@ function updateFx(dt) {
 
 // ---- regiones: solo se arma la región en la que está Pip; al salir se suelta y se guarda su estado ----
 let regionMs = 0;   // cuánto tardó en armarse la región actual (se muestra en la pausa)
-const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT]);   // lo cacheado y compartido: no se libera al soltar una región
+const SHARED_RES = new Set([...Object.values(GEO), ...BUSH_GEOS, GRASS_GEO, FLOWER_GEO, RING_GEO, ITEM_RING_GEO, ITEM_RING_MAT, ITEM_MAT, HEART_MAT, GLINT_MAT, GRASS_MAT, FLOWER_MAT, POOL_MAT, GLOW_TEX, MAT.static, WATER_MAT, WATER_FULL_MAT, PUFF_MAT, JET_MAT, HOUSE_MAT, AURA_RING_GEO, AURA_HALO_GEO]);   // lo cacheado y compartido: no se libera al soltar una región
 const sharedRes = (r) => {   // lo cacheado se consulta en vivo: hay geometrías y materiales que se crean después de arrancar
-  if (SHARED_RES.has(r) || r === GLINT_MAT) return true;
+  if (SHARED_RES.has(r) || r === GLINT_MAT || (Z_TEX && r === Z_TEX)) return true;
   for (const g of PART_GEOS.values()) if (g === r) return true;
   for (const m of pmats.values()) if (m === r) return true;
   for (const t of SWIRL_TEX.values()) if (t === r) return true;
@@ -51,13 +51,15 @@ function regionState() {   // lo que se conserva de la región armada al soltarl
   for (const s of S.screens) {
     for (const c of s.chests) if (c.open) st.chests.push(tileId(s, c.x, c.z));
     if (s.doors.some(d => d.open)) st.doors.push(s.id);
-    if (s.portal && s.portal.open) st.seal = true;   // el sello del guardado viejo es el portal norte abierto
+    if (s.portal && s.portal.region === 'selva' && s.portal.open) st.seal = true;   // el sello del guardado viejo es el portal norte abierto
     if (s.solved) st.gates.push(s.id);
     if (s.blocks.length) st.blocks[s.id] = s.blocks.map(b => [b.x, b.z]);
     for (const b of s.bushes.values()) st.bushes.push(tileId(s, b.x, b.z));
     for (const it of s.items) if (!it.perm) st.items.push([s.id, it.kind, it.x, it.z]);   // monedas y corazones sueltos: no se pierden al cruzar
   }
+  st.pacified = S.pacified.filter(id => regionOf(id.split(':')[0]) === S.region.id);
   st.dead = S.dead.filter(id => regionOf(id.split(':')[0]) === S.region.id);   // los enemigos muertos en esta región
+  st.ofrenda = !!S.ofrenda[S.region.id];
   return st;
 }
 function dropRegion() {   // saca de la escena la región armada y libera sus geometrías, materiales y texturas propias
@@ -97,11 +99,11 @@ function newGame() {
     world.clear();
   }
   S = { mode: 'title', flags: {}, map: [], solid: null, screens: [], screen: null, solids: [], proj: [], fx: [], rings: [], region: null, regionState: {}, visited: [],
-        shake: 0, hitstop: 0, grace: 0, fade: null, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], p: null, cam: { x: 0, z: 0, snap: true } };
+        shake: 0, hitstop: 0, grace: 0, fade: null, fadeIn: 0, look: null, dlg: null, toastT: 0, endT: 0, time: 0, taken: [], dead: [], pacified: [], ofrenda: {}, p: null, cam: { x: 0, z: 0, snap: true } };
   armRegion('centro');
   const h = buildHero();
-  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
-          atk: 0, atkHit: false, atkCd: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
+  S.p = { ...h, x: S.start.x, z: S.start.z, r: 0.27, dir: Math.PI, hp: 6, maxHp: 6, coins: 0, acorns: 0, pienso: 0, weapon: 'sword', club: null, hasKey: false, lvl: 1, wear: defaultWear(), owned: [],
+          atk: 0, atkHit: false, atkCd: 0, dash: 0, dashCd: 0, dashDir: Math.PI, dashFx: 0, inv: 0, flash: 0, kx: 0, kz: 0, blocking: false, blk: 0, moving: false, walk: 0, run: 0, pushT: 0, dead: false };
   world.add(h.root);
   enterScreen(S.screens.find(s => s.map.some(r => r.includes('P'))), true);   // the screen with P
   h.root.position.set(S.p.x, 0, S.p.z); h.root.rotation.y = S.p.dir;

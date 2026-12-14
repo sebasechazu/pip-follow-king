@@ -7,12 +7,18 @@ const LOOKS = Object.fromEntries(Object.entries(THEMES).map(([k, t]) => [k, { sk
 const LOOK_T = 0.6;   // seconds of light/background cross-fade between zones
 function populate(s) {   // comes into view: fresh enemies, and the king if he is still alive
   s.populated = true;
-  for (const sp of s.spawns) if (!S.dead.includes(sp.id)) s.enemies.push(makeEnemy(s, sp.type, sp.x, sp.z, false, sp));   // killed ones never come back
+  for (const sp of s.spawns) {
+    sp.left = 0; sp.killed = false;
+    if (S.dead.includes(sp.id)) continue;   // killed ones never come back
+    const e = makeEnemy(s, sp.type, sp.x, sp.z, false, sp);
+    if (S.pacified.includes(sp.id)) pacifyEnemy(e, true);
+    s.enemies.push(e);
+  }
   if (bossAlive(s)) s.boss = BOSSES[s.bossKind].make(s);
 }
 function depopulate(s) {   // left behind: everything comes back fresh the next time it is in view
   s.populated = false;
-  for (const e of s.enemies) { s.group.remove(e.root); for (const m of e.mats) m.dispose(); }
+  for (const e of s.enemies) freeEnemy(e);
   s.enemies.length = 0;
   if (s.boss) { s.group.remove(s.boss.root); for (const m of s.boss.mats) m.dispose(); world.remove(s.boss.mark); s.boss.mark.material.dispose(); s.boss = null; }
 }
@@ -45,7 +51,8 @@ function enterScreen(scr, instant) {
   S.toque = false;   // el aviso de un portal no se repite al cambiar de pantalla
   if (!S.visited.includes(scr.id)) S.visited.push(scr.id);   // las pantallas visitadas (el minimapa)
   if (old) {   // the living stay where they were; the dead stay dead while the screen is still a neighbour
-    old.enemies = old.enemies.filter(e => { if (!e.dead) return true; old.group.remove(e.root); for (const m of e.mats) m.dispose(); return false; });
+    for (const e of old.enemies) if (!e.dead && e.peace === 'eat') pacifyEnemy(e, false);
+    old.enemies = old.enemies.filter(e => { if (!e.dead) return true; freeEnemy(e); return false; });
     old.items = old.items.filter(it => { if (!it.perm) old.group.remove(it.mesh); return it.perm; });
   }
   for (const q of S.proj) world.remove(q.mesh);

@@ -1,16 +1,22 @@
 // ---- keyboard ----
 const keys = new Set(), pressed = new Set(), input = { mx: 0, mz: 0, block: false }, tj = { x: 0, z: 0, b: false };
-const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact' };
-const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE']);
+const KEYMAP = { KeyJ: 'attack', Space: 'attack', KeyK: 'block', ShiftLeft: 'block', ShiftRight: 'block', KeyE: 'interact', Enter: 'interact', KeyL: 'interact', KeyI: 'dash', KeyQ: 'swap' };
+const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'KeyJ', 'KeyK', 'KeyL', 'KeyE', 'KeyI', 'KeyQ']);
 addEventListener('keydown', (e) => {
-  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over' || S.mode === 'shop';   // in the shop a focused button handles Enter and Space itself
+  const dlgChoice = S.mode === 'dialog' && !!S.dlg?.choose;
+  const menu = S.mode === 'title' || S.mode === 'win' || S.mode === 'over' || S.mode === 'shop' || dlgChoice;   // in menus and dialog options a focused button handles Enter and Space itself
   const btn = menu && document.activeElement instanceof HTMLButtonElement;   // a focused button handles Enter and Space itself
   if (GAME_KEYS.has(e.code) && !(btn && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault();
   if (e.repeat) return;
+  if (dlgChoice && (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD')) {
+    const bs = [...$('dlgopts').querySelectorAll('button:not(:disabled)')];
+    if (bs.length > 1) { const i = bs.indexOf(document.activeElement); bs[(i + (e.code === 'ArrowLeft' || e.code === 'KeyA' ? bs.length - 1 : 1)) % bs.length].focus(); }
+    return;
+  }
   keys.add(e.code);
   const a = KEYMAP[e.code]; if (a && a !== 'block' && !btn && S.mode !== 'title') pressed.add(a);   // the key that starts the game is not an attack
   if (e.code === 'KeyM') mapaAlternar();   // el mapa grande: M ya no silencia
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'map') mapaCerrar(); else if (S.mode === 'shop') closeShop(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (S.mode === 'play') setPause(true); else if (S.mode === 'pause') setPause(false); else if (S.mode === 'map') mapaCerrar(); else if (S.mode === 'shop') closeShop(); else if (S.mode === 'intro' && e.code === 'Escape') finishIntro(); return; }
   if (S.mode === 'title') { if (btn) return; if (e.code === 'Enter' && hasSave()) continueGame(); else titleStart(); }
   else if ((S.mode === 'win' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !btn) restart();
 });
@@ -48,9 +54,9 @@ const stickEnd = (e) => {
   stickId = null; knob.style.transform = ''; tj.x = tj.z = 0; stick.style.left = ''; stick.style.top = ''; stick.style.bottom = '';
 };
 stickZone.addEventListener('pointerup', stickEnd); stickZone.addEventListener('pointercancel', stickEnd);
-for (const [id, act] of [['bA', 'attack'], ['bB', 'block'], ['bC', 'interact']]) {
+for (const [id, act] of [['bA', 'attack'], ['bB', 'block'], ['bC', 'interact'], ['bD', 'dash'], ['bW', 'swap']]) {
   const el = $(id);
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else if (S.mode !== 'title') pressed.add(act); titleStart(); });
+  el.addEventListener('pointerdown', (e) => { if (MUESTRA_ON && act === 'swap') return; e.preventDefault(); el.classList.add('dn'); if (act === 'block') tj.b = true; else if (S.mode !== 'title') pressed.add(act); titleStart(); });
   const up = () => { el.classList.remove('dn'); if (act === 'block') tj.b = false; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
 }

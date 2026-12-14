@@ -819,6 +819,7 @@ function buildCasaPip() {
   papel.rotation.y = 0.3; papel.position.set(-0.4, 0.805, 0.68); root.add(papel);
   // Pip parado al lado de la mesa
   const pip = buildHero(); pip.root.position.set(1.75, 0, 0.4); pip.root.rotation.y = -1.54; root.add(pip.root);
+  root.userData.parts = { pip, espada, escudo, nota, papel, shaft, luz };
   root.userData.update = (t) => idlePose(pip, t);
   return root;
 }
@@ -964,5 +965,31 @@ function buildArbolPienso() {
     .add(GEO.sph, 0x4fa35a, -0.5, 1.5, 0.22, 0.52, 0.44, 0.52)
     .add(GEO.sph, 0x357a40, 0.45, 1.55, -0.28, 0.47, 0.4, 0.47)), M));
   return root;
+}
+
+// Recursos compartidos de los estados pacíficos (dormido y aureola verde), usados en el juego y en la galería.
+let Z_TEX = null;
+const AURA_RING_GEO = new THREE.TorusGeometry(0.3, 0.055, 8, 24);
+const AURA_HALO_GEO = new THREE.SphereGeometry(0.46, 16, 12);
+function spriteZ() {
+  if (!Z_TEX) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d'); g.font = 'bold 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeStyle = 'rgba(20,30,50,.65)'; g.lineWidth = 6; g.strokeText('Z', 32, 34);
+    g.fillStyle = '#eaf4ff'; g.fillText('Z', 32, 34);
+    Z_TEX = new THREE.CanvasTexture(cv); Z_TEX.colorSpace = THREE.SRGBColorSpace;
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Z_TEX, transparent: true, depthWrite: false }));
+  s.scale.setScalar(0.42);
+  return s;
+}
+function aureolaVerde() {
+  const g = new THREE.Group();
+  const anillo = new THREE.Mesh(AURA_RING_GEO, new THREE.MeshBasicMaterial({ color: 0x7dffb0 }));
+  anillo.rotation.x = Math.PI / 2; g.add(anillo);
+  const halo = new THREE.Mesh(AURA_HALO_GEO, new THREE.MeshBasicMaterial({ color: 0x4dff88, transparent: true, opacity: 0.15, depthWrite: false }));
+  halo.position.y = 0.05; g.add(halo);
+  g.userData.anillo = anillo; g.userData.halo = halo;
+  return g;
 }
 

@@ -94,30 +94,7 @@ const M6_ROPA = [
 }));
 MUESTRA.push(...M6_ROPA);
 
-// La "Z" flotante del enemigo dormido: un sprite, que siempre mira a la cámara.
-function spriteZ() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-  const g = cv.getContext('2d'); g.font = 'bold 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.strokeStyle = 'rgba(20,30,50,.65)'; g.lineWidth = 6; g.strokeText('Z', 32, 34);
-  g.fillStyle = '#eaf4ff'; g.fillText('Z', 32, 34);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
-  s.scale.setScalar(0.42);
-  return s;
-}
-
-// La aureola verde del enemigo pacificado: un anillo que late y un halo suave.
-function aureolaVerde() {
-  const g = new THREE.Group();
-  const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 8, 24), new THREE.MeshBasicMaterial({ color: 0x7dffb0 }));
-  anillo.rotation.x = Math.PI / 2; g.add(anillo);
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), new THREE.MeshBasicMaterial({ color: 0x4dff88, transparent: true, opacity: 0.15, depthWrite: false }));
-  halo.position.y = 0.05; g.add(halo);
-  g.userData.anillo = anillo; g.userData.halo = halo;
-  return g;
-}
-
-// Los tres pasos de la ruta pacífica, lado a lado: dormido, comiendo el pienso y pacificado con aureola verde.
+// Los tres pasos de la ruta pacífica, lado a lado: dormido, comiendo el pienso y pacificado con aureola verde (spriteZ y aureolaVerde en 04b-models-regiones.js).
 function buildRutaPacifica() {
   const root = new THREE.Group();
   const mono = (x) => { const e = buildMono(); e.root.position.set(x, 0, 0); root.add(e.root); return e; };
@@ -170,16 +147,16 @@ function buildPlazaCentro() {
   return root;
 }
 
-// El cambio de arma, solo en su pieza: Pip lleva el garrote en vez de la espada y el botón cambia de ícono.
-const SVG_ESPADA = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M19.5 2.5 21.5 4.5 10 16l-2-2L19.5 2.5zM6.2 13.8l4 4-1.4 1.4-1.3-1.3-2.1 2.1-1.4-1.4 2.1-2.1-1.3-1.3z"/></svg>';
-const SVG_GARROTE = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M16.4 2.4c2.4 0 4.3 1.9 4.3 4.2 0 1.9-1.3 3.5-3 3.9l-8.2 8.5-3-2.9 8.6-8.5c.4-1.8 2-3.2 3.9-3.2z"/></svg>';
+// El cambio de arma en la galería reusa el botón #bW y los SVGs de 11-player.js.
 let muestraArma = false, muestraBotonArma = null;
-// El botón vive en el grupo de botones táctiles, arriba de bC: no pisa a nadie y deja libre el lugar del dash.
 function muestraArmaBoton() {
-  if (muestraBotonArma) return muestraBotonArma;
-  const b = document.createElement('button'); b.id = 'bW'; b.setAttribute('aria-label', 'Cambiar arma');
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); muestraArmaSet(!muestraArma); });
-  $('pads').appendChild(b); muestraBotonArma = b; return b;
+  const b = $('bW');
+  if (!muestraBotonArma) {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); muestraArmaSet(!muestraArma); });
+    muestraBotonArma = b;
+  }
+  b.classList.remove('hidden');
+  return b;
 }
 function muestraArmaSet(garrote) {
   const p = S.p;
@@ -235,7 +212,6 @@ function startMuestra() {
     '#muestra.juego #muestrainfo{display:none}' +
     '#muestrajuego{display:none;font-weight:800;font-size:14px;max-width:38%}' + '#muestra.juego #muestrajuego{display:block}' +
     'body.muestra #pads{height:calc(var(--px)*37)}' +   // el grupo de botones crece para que quepa el de cambio de arma
-    '#bW{right:calc(var(--px)*3);bottom:calc(var(--px)*26.5);width:calc(var(--px)*10.5);height:calc(var(--px)*10.5)}' +
     'body.muestra:not(.juego) #mmmenu{display:none}' +
     '#muestra2d{position:absolute;inset:0;width:100%;height:100%;background:#141826}' +
     '#muestrainfo{position:absolute;left:0;right:0;top:0;padding:8px 12px 14px;background:linear-gradient(#0d101cee,#0d101c00);color:#fff;text-align:center}' +

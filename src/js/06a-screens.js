@@ -51,7 +51,7 @@ const SCREENS = [
     ',,,,,,,,,,,,s.......',
     '..bb....3,,,.t....t.',
     '.t...t...,,,.~~~~.r.',
-    '.........,,,.~~~~...',
+    '......p..,,,.~~~~...',
     '...t....b,,,....o.2.',
     '.b.......,,,.....t..',
     '........r,,,........'
@@ -83,7 +83,7 @@ const SCREENS = [
     '#.....b...,......t..',
     '#..1.....b,.........',
     '#.........,.bb......',
-    '#.........,.........',
+    '#.........,....p....',
     '#.........,...4..b.r',
     'O........c,,,,,,,,,,',
     '#........b..........',
@@ -94,7 +94,7 @@ const SCREENS = [
     '#............1......',
     '#...................'
   ] },
-  { id: 'F5', sx: 2, sz: 5, kind: 'forest', portal: 'desierto', sign: ['NORTE: Bosque Profundo.  OESTE: la aldea.', 'Al este está la laguna: en la orilla hay un cofre. ¡Cuidado con los enemigos!'], map: [
+  { id: 'F5', sx: 2, sz: 5, kind: 'forest', portal: 'desierto', sign: ['Hay un cofre en la orilla. ¡Cuidado con los bichos!'], map: [
     '.........,.........#',
     '.t...tb..,..r...b.t#',
     '...1,,,,,,,,,,t...##',
@@ -116,11 +116,11 @@ const SCREENS = [
     '#...................', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#', '#..................#',
     '####################'] },
   // Optional rooms, walked around the main path: D7 and D8 on the way to D4, and the prize detour D9 -> D10 -> D12. Puzzles mixed with enemies: the gate opens by pushing blocks (D7, D9, D10), by clearing the room (D8, D11, both with clear: true) or by both (D11).
-  { id: 'D7', sx: 2, sz: 2, kind: 'dungeon', torchX: [4, 15], sign: ['Empuja los bloques hasta las placas rojas y la reja se abrirá.', 'La placa violeta reinicia el puzzle.'], map: [
+  { id: 'D7', sx: 2, sz: 2, kind: 'dungeon', torchX: [4, 15], sign: ['Empujá los bloques hasta las placas rojas y la reja se abre.', 'La placa violeta vuelve todo al principio.'], map: [
     '####################', '#..................#', '#..............1...#', '#....##......##S...#', '#....#........#....#', '#..s......B........#', '#......#....#......#',
     'G.........R........#', '#......#....#......#', '#....S...B.........#', '#....#........#....#', '#....##......##....#', '#...1...........3..#', '#..................#',
     '##########.#########'] },
-  { id: 'D8', sx: 1, sz: 2, kind: 'dungeon', torchX: [3, 16], clear: true, sign: ['Esta reja no se abre con bloques:', 'vence a todos los enemigos de la sala.'], map: [
+  { id: 'D8', sx: 1, sz: 2, kind: 'dungeon', torchX: [3, 16], clear: true, sign: ['Esta reja no se abre con bloques:', 'vencé a todos los bichos de la sala.'], map: [
     '##########G#########', '#..................#', '#..##....##....##..#', '#..#...........3#..#', '#..................#', '#....###....###....#', '#..s.#........#....#',
     '....................', '#....#........#....#', '#....###....###....#', '#....1.......1.....#', '#..#...........3#..#', '#..##....##....##..#', '#..................#',
     '####################'] },
@@ -206,7 +206,7 @@ for (const d of SCREENS) {
 }
 // La casilla de cada portal en el mundo: sirve para despejar el terreno alrededor y para los pinos de afuera.
 const PORTAL_TILES = SCREENS.filter(d => d.portal).map(d => { const r = d.map.findIndex(x => x.includes('O')), c = r < 0 ? -1 : d.map[r].indexOf('O'); return { id: d.id, row: r, col: c, x: d.sx * SW + c + 0.5, z: d.sz * SH + r + 0.5 }; });
-const SOLID_CH = new Set('#~trhfbGDcsBMNOTLwlmoujO'.split(''));   // O: portal, j: mojón
+const SOLID_CH = new Set('#~trhfbGDcsBMNOTLwlmoujOp'.split(''));   // O: portal, j: mojón, p: árbol de pienso
 // Portales y cruces entre regiones: Pip pisa la casilla de salida o mira la del portal (de, x, z) y aparece en (tx, tz) de la pantalla `a`; con `portal` solo se cruza si está abierto.
 const CRUCES = [
   { de: 'F1', x: 10, z: 1, a: 'D1', tx: 10, tz: 13, portal: true, p: 0.9 },   // portal norte: del acantilado a la puerta del templo
@@ -230,7 +230,8 @@ const NPCS = {
     after() {
       const p = S.p, f = S.flags;
       if (f.quest && !f.encargoDone && p.coins >= 30) { p.coins -= 30; p.maxHp += 2; p.hp = p.maxHp; f.encargoDone = true; sfx.heart(); toast('¡Obtuviste un contenedor de corazón!'); }   // encargo: 30 monedas por un contenedor
-      if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; p.blade.color.set(0x9fe8ff); sfx.key(); toast('¡Espada mejorada!'); }
+      if (p.lvl < 2 && p.coins >= 25) { p.coins -= 25; p.lvl = 2; applyBlade(); sfx.key(); toast('¡Espada mejorada!'); }
+      else if (p.lvl === 2 && f.ambar && p.coins >= 60) { p.coins -= 60; p.lvl = 3; applyBlade(); sfx.key(); toast('¡Espada mejorada al máximo!'); }
     } },
   O: { name: 'Odo', roam: 1.0, top: 0x4c9a2a, hair: 0xd9a441, acc: 0xf08c2e, hat: 'cap', pack: true,
     after() {
@@ -241,38 +242,43 @@ const NPCS = {
       if (n) { p.maxHp += 2 * n; p.hp = p.maxHp; sfx.heart(); toast(n > 1 ? '¡Obtuviste dos contenedores de corazón!' : '¡Obtuviste un contenedor de corazón!'); }
     } },
   T: { name: 'Tomás', roam: 0.8, top: 0x3f7d4f, bottom: 0x4a3b2a, hair: 0x5a3b22, acc: 0xd9a441, hat: 'cap', pack: true,
-    after() { const f = S.flags; if (f.quest && !f.tomas) f.tomas = true; } },
+    after() { const f = S.flags; if (!f.garrote) { f.garrote = true; sfx.key(); toast('¡Recibiste el garrote! Cambiá con Q o el botón.'); updateHUD(); } if (f.quest && !f.tomas) f.tomas = true; } },
   L: { name: 'Lía', roam: 0.8, top: 0xe07aa8, bottom: 0x5a4a6b, hair: 0xb5651d, acc: 0xffffff, hat: 'bun',
     after() { const f = S.flags; if (f.tomas && !f.lia) f.lia = true; } },
   mila: { name: 'Mila', still: true, top: 0x7c5cbf, bottom: 0x4a3b2a, hair: 0x2b1d14, acc: 0xffd23c, hat: 'bandana', apron: true, skin: 0xe8b98c, after: openShop },   // the vendor: not a map tile, she stands at the stall
 };
 const TALK = {
-  M() { return S.flags.quest
-    ? ['El portal verde está al norte. ¡Andá con cuidado!']
-    : ['¡Pip! La fuente se apagó.', 'Tiene cuatro gemas, y cada una la cuida un Guardián.', 'Los Guardianes se despertaron de muy mal humor.', 'Con las cuatro gemas, la fuente va a estar entera.', 'Empezá por el portal verde, al norte. ¡Yo lo abro!']; },
+  M() {
+    if (gemasEncendidas().length >= REGION_ORDER.length) return ['¡La fuente está entera! Mirá… ¡algo se está abriendo!'];
+    if (S.flags.bossDead) return ['¡La primera gema! Ahora se abren los otros portales.', 'Podés ir por donde quieras.'];
+    return S.flags.quest
+      ? ['El portal verde está al norte. ¡Andá con cuidado!']
+      : ['¡Pip! La fuente se apagó.', 'Tiene cuatro gemas, y cada una la cuida un Guardián.', 'Los Guardianes se despertaron de muy mal humor.', 'Con las cuatro gemas, la fuente va a estar entera.', 'Empezá por el portal verde, al norte. ¡Yo lo abro!'];
+  },
   N() { const p = S.p, f = S.flags;
-    if (f.quest && !f.encargoDone) {   // encargo: 30 monedas por un contenedor de corazón
+    if (f.quest && !f.encargoDone) {   // encargo: 30 monedas por un corazón
       const lines = p.coins >= 30
-        ? ['¡Treinta monedas! Justo lo que andaba buscando. No te muevas...', '¡Listo! Este contenedor de corazón es tuyo: vas a aguantar más golpes.']
-        : ['Estoy juntando monedas para un encargo, y vos tenés con qué ganártelas.', `Traeme 30 monedas y te doy un contenedor de corazón. Llevás ${p.coins}.`];
-      if (p.lvl < 2 && p.coins >= (p.coins >= 30 ? 55 : 25)) lines.push('Y de paso te afilo la espada: tu hoja va a morder el doble de profundo.');
+        ? ['¡Genial! Este corazón es para vos.']
+        : [`Estoy juntando monedas. Traeme 30 y te doy un corazón. Tenés ${p.coins}.`];
+      const rem = p.coins >= 30 ? p.coins - 30 : p.coins;
+      if (p.lvl < 2 && rem >= 25) lines.push('Por 25 monedas te afilo la espada. ¡Va a pegar el doble!', '¡Mirá cómo brilla!');
+      else if (p.lvl === 2 && f.ambar && rem >= 60) lines.push('Con ámbar de la pirámide y 60 monedas, queda mejor todavía.', '¡Mirá cómo brilla!');
       return lines;
     }
-    return p.lvl >= 2 ? ['Ese filo aguantará. Dale un buen pinchazo al Rey del Hollow de mi parte.']
-    : p.coins >= 25 ? ['¿Veinticinco monedas? Es un precio justo. No te muevas...', '¡Listo! Tu hoja ahora muerde el doble de profundo.']
-    : ['Soy Bruna. Afilo hojas y no trabajo gratis.', `Tráeme 25 monedas y haré que tu espada corte el doble de profundo. Llevas ${p.coins}.`]; },
-  T() { const f = S.flags; return f.quest
-    ? ['El bosque del norte está lleno de arbustos espesos: cortalos, que muchos esconden monedas.', 'Al norte, pegado al cerro, está el portal verde. Ya podés cruzarlo.']
-    : ['El portal del norte está apagado: nadie puede pasar.', 'La Anciana Marla sabe cómo abrirlo. Preguntale a ella.']; },
-  L() { const f = S.flags; return f.tomas
-    ? ['Bruna anda buscando monedas para algo que no quiere contar. Si tenés unas de sobra, capaz te conviene ayudarla.', 'Es la única de la aldea que te da algo a cambio.']
-    : ['¡Qué día hermoso! El bosque siempre está más verde después de la lluvia.']; },
-  mila() { return ['¡Hola, Pip! En mi puesto tengo ropa de colores, sombreros y una capa. Los colores valen 5 monedas, los sombreros 10 y la capa 15.', 'Lo que ya compraste lo podés volver a usar cuando quieras.']; },
-  O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Seis bellotas doradas, y el bosque vuelve a estar a salvo! ¡Eres una maravilla, Pip!']
-    : !f.odo1 && p.acorns >= 6 ? ['¡¿Las seis de una vez?! Nunca había visto tal botín. ¡Toma mis dos contenedores de corazón!']
-    : f.odo1 && p.acorns >= 6 ? ['¡¿Las seis?! Nunca había visto tal botín. ¡Toma mi último contenedor de corazón!']
-    : p.acorns >= 3 ? ['¡Tres bellotas doradas! Qué maravilla. Aquí tienes un contenedor de corazón, como te prometí.']
-    : ['¡Soy Odo y colecciono bellotas doradas! El bosque esconde seis.', `Tráeme tres y te cambio un contenedor de corazón. Tienes ${p.acorns}.`]; },
+    if (p.lvl < 2) return p.coins >= 25 ? ['Por 25 monedas te afilo la espada. ¡Va a pegar el doble!', '¡Mirá cómo brilla!'] : ['Por 25 monedas te afilo la espada. ¡Va a pegar el doble!'];
+    if (p.lvl === 2) return f.ambar && p.coins >= 60 ? ['Con ámbar de la pirámide y 60 monedas, queda mejor todavía.', '¡Mirá cómo brilla!'] : ['Con ámbar de la pirámide y 60 monedas, queda mejor todavía.'];
+    return ['¡Mirá cómo brilla!']; },
+  T() { return S.flags.garrote
+    ? ['Cambiá entre espada y garrote cuando quieras.', 'Si hacés amigos a muchos, el Guardián va a querer charlar.']
+    : ['Tomá este garrote. No lastima: hace dormir.', 'Si le das comida a un dormido, se despierta contento.', 'Y ya no te va a atacar. ¡Es tu amigo!']; },
+  L() { return ['Mila vende comida para los bichos.', 'También crece en los árboles de pienso.']; },
+  mila() { return ['¡Hola, Pip! Tengo ropa y comida para bichos.', 'La ropa con candado se abre cuando vencés a un Guardián.']; },
+  O() { const p = S.p, f = S.flags; return f.odo2 ? ['¡Las seis! Sos increíble, Pip.']
+    : !f.odo1 && p.acorns >= 6 ? ['¡Tres bellotas! Tomá tu corazón.', '¡Las seis! Sos increíble, Pip.']
+    : f.odo1 && p.acorns >= 6 ? ['¡Las seis! Sos increíble, Pip.']
+    : !f.odo1 && p.acorns >= 3 ? ['¡Tres bellotas! Tomá tu corazón.']
+    : f.odo1 ? ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme las que faltan y te doy otro corazón. Tenés ${p.acorns}.`]
+    : ['Junto bellotas doradas. ¡Hay seis escondidas!', `Traeme tres y te doy un corazón. Tenés ${p.acorns}.`]; },
 };
 
 const BASE_CH = new Set([...SOLID_CH, ...'.,PakSR']);

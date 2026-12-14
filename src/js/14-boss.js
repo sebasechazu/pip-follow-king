@@ -3,7 +3,7 @@
 // He can only be hurt while idle or tired. At half health he summons two toads once.
 function makeBoss(scr) {
   const m = buildToadKing();
-  const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: -Math.PI / 2, state: 'intro', sub: 0, t: 1.8, next: 'slam', summoned: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0, sx: 0, sz: 0, volleys: 0 };
+  const b = { ...m, isBoss: true, scr, x: scr.ox + 11.5, z: scr.oz + 7.5, r: 1.15, hp: 12, maxHp: 12, dir: -Math.PI / 2, state: 'intro', sub: 0, t: 1.8, next: 'slam', summoned: false, duel: false, flash: 0, vuln: false, dead: false, y: 0, kx: 0, kz: 0, tx: 0, tz: 0, sx: 0, sz: 0, volleys: 0 };
   b.mark = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
   b.mark.rotation.x = -Math.PI / 2; b.mark.visible = false; world.add(b.mark);
   m.root.position.set(b.x - scr.ox, 0, b.z - scr.oz); m.root.rotation.y = b.dir; scr.group.add(m.root);
@@ -119,7 +119,7 @@ function updateBoss(b, dt) {
   if (b.state === 'dying') {
     b.t -= dt; b.g.rotation.y += dt * 12; b.g.scale.setScalar(Math.max(0.01, b.t / 2.4));
     if (Math.random() < 0.6) burst(b.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, b.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? 0xff5fa2 : 0xffc93c, 2, 3);
-    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; S.flags.bossDead = true; S.mode = 'winwait'; S.endT = 1.2; Sound.play(null); $('bossbar').classList.add('hidden'); }
+    if (b.t <= 0) { scr.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); scr.boss = null; kingReward(!!b.duel, true); }
     return;
   }
   b.t -= dt;
@@ -191,6 +191,35 @@ function updateBoss(b, dt) {
 function hitBoss(b, dmg) {
   damageEnemy(b, dmg, 0, 0, true);
   $('bossfill').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%';
-  if (b.dead) { b.state = 'dying'; b.t = 2.4; b.mark.visible = false; sfx.roar(); S.shake = 0.7; for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false); for (const q of S.proj) q.life = 0; }
+  if (b.dead) {   // el premio se asegura en el golpe final, igual que con el Barón: salir o recargar a mitad de la animación no lo pierde
+    b.state = 'dying'; b.t = 2.4; b.mark.visible = false; sfx.roar(); S.shake = 0.7;
+    S.flags.bossDead = true; if (b.duel) grantPacifico('norte'); $('bossbar').classList.add('hidden');
+    setLook(b.scr); Sound.play(THEMES[b.scr.kind].song);
+    for (const e of S.screen.enemies) if (!e.dead) damageEnemy(e, 99, 0, 0, false);
+    for (const q of S.proj) q.life = 0;
+    saveGame();
+  }
+}
+function returnToVillage() {   // al vencer o calmar al Rey, Pip vuelve a la plaza frente a la fuente con la gema encendida y los otros portales abiertos
+  S.fade = { t: 0, to: SCREENS.find(d => d.id === 'V'), done: false, at: [10, 9], dir: Math.PI, after() {
+    const f = S.screen.fountains[0];
+    if (f) { burst(f.x, 1.0, f.z, REGION_COLORS.selva, 16, 3.5); ringFx(f.x, f.z, 2.2, REGION_COLORS.selva); }
+    sfx.seal(); toast('¡La gema verde brilla en la fuente! Se abrieron los otros portales.', 3.4);
+  } };
+}
+function kingReward(pacifico, fought = !pacifico) {   // vencer o calmar al Rey ya no termina el juego: da la gema verde, habilita el dash y vuelve al pueblo
+  const s = S.screen, b = s.boss;
+  S.flags.bossDead = true;
+  if (pacifico) grantPacifico('norte');
+  if (b) { s.group.remove(b.root); world.remove(b.mark); b.mark.material.dispose(); s.boss = null; }
+  $('bossbar').classList.add('hidden');
+  for (const e of s.enemies) { burst(e.x, 0.5, e.z, e.color, 10, 3.5); freeEnemy(e); }
+  s.enemies.length = 0;
+  setLook(s); Sound.play(THEMES[s.kind].song);
+  sfx.win(); updateHUD(); setObjective(); saveGame();
+  const lines = ['¡Ganaste la gema verde!', '¡Aprendiste el Súper Salto Rápido! Apretá el botón nuevo.'];
+  if (pacifico) lines.push('¡Hay ropa nueva en la tienda de Mila!');
+  const premio = () => say('¡Premio!', lines, returnToVillage);
+  if (fought) say('Rey Gloomcrown', ['Está bien, me ganaste. Tomá la gema.'], premio); else premio();
 }
 
